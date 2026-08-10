@@ -1,0 +1,22 @@
+# Українські повідомлення. Формат MiniMessage. Плейсхолдери — <name>.
+prefix: "<gray>[<gradient:#c1121f:#f08a5d>Моби</gradient>]</gray> "
+
+command:
+  no-permission: "<red>У вас немає дозволу на цю дію."
+  unknown: "<red>Невідома команда. Використайте <yellow>/ucmobs reload|info|swarm</yellow>."
+  reload:
+    success: "<green>Конфігурацію та мову перезавантажено."
+    failed: "<red>Помилка перезавантаження — перевірте консоль."
+  info:
+    header: "<gray>--- <white>Локальна складність</white> ---"
+    difficulty: "<gray>Складність тут: <white><value></white>"
+    tier: "<gray>Рівень: <white><tier></white>"
+    metric: "<gray>Ваш показник: <white><value></white>"
+  swarm:
+    forced: "<green>На вашу групу призвано рій."
+    no-cluster: "<yellow>Ви зараз не в кластері гравців."
+
+event:
+  swarm:
+    spawned: "<red>Рій з <white><count></white> істот насувається на вашу групу!"
+    cleared: "<green>Рій переможено."

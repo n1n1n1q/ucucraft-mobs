@@ -1,0 +1,83 @@
+package net.ucucraft.mobs;
+
+import java.util.List;
+import java.util.random.RandomGenerator;
+
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import net.ucucraft.mobs.cluster.ClusterFinder;
+import net.ucucraft.mobs.command.MobsCommand;
+import net.ucucraft.mobs.config.ConfigManager;
+import net.ucucraft.mobs.difficulty.DifficultyService;
+import net.ucucraft.mobs.hook.CountriesHook;
+import net.ucucraft.mobs.hook.MythicHook;
+import net.ucucraft.mobs.lang.LangManager;
+import net.ucucraft.mobs.metric.MetricService;
+import net.ucucraft.mobs.mob.MobTags;
+import net.ucucraft.mobs.reward.RewardService;
+import net.ucucraft.mobs.scaling.IgnoreTargetListener;
+import net.ucucraft.mobs.scaling.ScalingService;
+import net.ucucraft.mobs.scaling.SpawnGuard;
+import net.ucucraft.mobs.scaling.SpawnScalingListener;
+import net.ucucraft.mobs.swarm.SwarmDeathListener;
+import net.ucucraft.mobs.swarm.SwarmService;
+import org.bukkit.plugin.java.JavaPlugin;
+
+@SuppressWarnings("UnstableApiUsage")
+public final class MobsPlugin extends JavaPlugin {
+
+    private final RandomGenerator random = RandomGenerator.getDefault();
+
+    private ConfigManager config;
+    private LangManager lang;
+    private MetricService metrics;
+    private DifficultyService difficulty;
+    private SpawnScalingListener spawnScaling;
+    private RewardService rewards;
+    private SwarmService swarm;
+
+    @Override
+    public void onEnable() {
+        config = new ConfigManager(this);
+        lang = new LangManager(this);
+
+        CountriesHook countries = new CountriesHook();
+        MythicHook mythic = new MythicHook();
+        MobTags tags = new MobTags(this);
+        SpawnGuard guard = new SpawnGuard();
+
+        metrics = new MetricService(countries);
+        difficulty = new DifficultyService(metrics);
+        ScalingService scaling = new ScalingService(tags);
+        spawnScaling = new SpawnScalingListener(difficulty, scaling, mythic, tags, guard, random);
+        rewards = new RewardService(random);
+        swarm = new SwarmService(this, new ClusterFinder(), mythic, tags, guard, lang, random);
+
+        reloadAll();
+
+        getServer().getPluginManager().registerEvents(spawnScaling, this);
+        getServer().getPluginManager().registerEvents(new IgnoreTargetListener(difficulty, tags), this);
+        getServer().getPluginManager().registerEvents(new SwarmDeathListener(tags, rewards), this);
+
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar()
+                .register("ucmobs", "UCUCraft mobs", List.of("ucm"),
+                        new MobsCommand(lang, difficulty, swarm, this::reloadAll)));
+    }
+
+    @Override
+    public void onDisable() {
+        if (swarm != null) {
+            swarm.stop();
+        }
+    }
+
+    /** Reloads config, language and every service's settings. */
+    public void reloadAll() {
+        config.reload();
+        lang.reload(config.language(), config.prefixEnabled());
+        metrics.reload(config.section("difficulty"));
+        difficulty.reload(config.section("difficulty"));
+        spawnScaling.reload(config.section("scaling"));
+        rewards.reload(config.section("rewards"));
+        swarm.reload(config.section("events.swarm"));
+    }
+}

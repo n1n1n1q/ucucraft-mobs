@@ -1,0 +1,141 @@
+# UCUCraftMobs — dynamic mob scaling and swarm events.
+# All user-facing text lives in lang/<language>.yml.
+
+messages:
+  language: en
+  prefix-enabled: true
+
+# ---------------------------------------------------------------------------
+# Difficulty: every mob is scaled to the "local difficulty" at its spawn point,
+# derived from the players nearby. Metrics are combined into a per-player score
+# (in "points"); the local difficulty aggregates the scores of players within
+# influence-radius. Higher mean era / playtime around a spot => harder mobs.
+# ---------------------------------------------------------------------------
+difficulty:
+  # Each metric contributes weight * min(raw / scale, overshoot). The weighted
+  # sum is multiplied by "points" so tier thresholds read as round numbers.
+  overshoot: 1.5
+  points: 100.0
+  metrics:
+    era:            # Country era index from the Countries plugin (0 when absent).
+      enabled: true
+      weight: 0.6
+      scale: 8.0    # Era index that counts as "maxed" (contributes 1.0).
+    playtime:       # Hours played (vanilla statistic).
+      enabled: true
+      weight: 0.4
+      scale: 100.0  # Hours that count as "maxed".
+
+  influence-radius: 80.0   # Blocks. Players within this range of a spawn feed its difficulty.
+  aggregation: mean        # mean | max — how nearby players' scores combine.
+  baseline: 0.0            # Difficulty used when no players are near.
+
+  # If (local difficulty - a player's own score) exceeds this gap, scaled mobs
+  # stop targeting that player. Set to 0 to disable the "ignore weak players" rule.
+  ignore-gap: 60.0
+
+  # Difficulty tiers, applied to the mob whose local difficulty is >= threshold.
+  # extra-mobs are additional MythicMob types that may spawn alongside the mob
+  # once the tier is reached (must match mobs defined in MythicMobs).
+  tiers:
+    calm:
+      threshold: 0.0
+      health-multiplier: 1.0
+      damage-multiplier: 1.0
+      speed-multiplier: 1.0
+    rising:
+      threshold: 60.0
+      health-multiplier: 1.3
+      damage-multiplier: 1.2
+      speed-multiplier: 1.05
+      extra-mobs: [SkeletalMinion]
+      extra-chance: 0.15
+      extra-count: 1
+    harsh:
+      threshold: 120.0
+      health-multiplier: 1.8
+      damage-multiplier: 1.5
+      speed-multiplier: 1.1
+      extra-mobs: [SkeletalMinion, InfernalArcher]
+      extra-chance: 0.3
+      extra-count: 2
+    brutal:
+      threshold: 200.0
+      health-multiplier: 2.6
+      damage-multiplier: 2.0
+      speed-multiplier: 1.15
+      extra-mobs: [SkeletalMinion, InfernalArcher, VoidStalker]
+      extra-chance: 0.5
+      extra-count: 3
+
+# Scaling behaviour toggles.
+scaling:
+  enabled: true
+  extra-radius: 4.0   # Blocks around the origin mob where extra mobs appear.
+
+# ---------------------------------------------------------------------------
+# Swarm event: on an interval, clusters of nearby players get a pack of mobs
+# spawned on them. Killing swarm mobs rolls the "swarm" reward table below.
+# ---------------------------------------------------------------------------
+events:
+  swarm:
+    enabled: true
+    interval-seconds: 600
+    cluster:
+      radius-chunks: 10    # Players within this range are linked into one cluster.
+      min-players: 2       # Smallest cluster that triggers a swarm.
+    per-cluster-chance: 1.0
+    mobs: [SwarmWraith]    # MythicMob types spawned by the swarm (must exist in MythicMobs).
+    base-count: 4
+    per-player-count: 2
+    max-count: 30
+    spawn-radius: 12.0
+    level: 1
+    reward-table: swarm
+    announce: true
+
+# ---------------------------------------------------------------------------
+# Reward tables. Each entry rolls independently by "chance". On a hit it drops
+# its items at the death location (and may also run commands).
+#   - Runes drop natively as their vanilla smithing-template material.
+#   - Scrolls drop natively too: a PAPER item tagged pdc-key/pdc-value is a real
+#     skills class scroll (ucucraftskills:scroll_class = <class id>). Right-click
+#     to use it, exactly like one from /skills scroll.
+#   - Commands are still supported per entry: "commands: [...]" with "as: player"
+#     (runs as the killer) or "as: console"; placeholders <player> <world> <x> <y> <z>.
+# ---------------------------------------------------------------------------
+rewards:
+  swarm:
+    scroll-warrior:
+      chance: 0.15
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<gradient:#c1121f:#f08a5d>Warrior Scroll</gradient>"
+          pdc-key: "ucucraftskills:scroll_class"
+          pdc-value: warrior
+    scroll-hunter:
+      chance: 0.15
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<gradient:#3a7d34:#8fd14f>Hunter Scroll</gradient>"
+          pdc-key: "ucucraftskills:scroll_class"
+          pdc-value: hunter
+    rune-bolt:
+      chance: 0.25
+      items:
+        - material: BOLT_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+    rune-flow:
+      chance: 0.2
+      items:
+        - material: FLOW_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+    rune-ward:
+      chance: 0.2
+      items:
+        - material: WARD_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1

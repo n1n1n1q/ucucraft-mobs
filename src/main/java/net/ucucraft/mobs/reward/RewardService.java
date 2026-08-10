@@ -1,0 +1,163 @@
+package net.ucucraft.mobs.reward;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.random.RandomGenerator;
+
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+/**
+ * Weighted reward tables driven entirely by config. Each entry rolls independently: on a hit it
+ * drops its items at the death location and runs its commands. Runes drop natively as their vanilla
+ * smithing-template material; scrolls are handed out through a configurable command.
+ */
+public final class RewardService {
+
+    private record Entry(double chance, boolean asPlayer, List<String> commands, List<ItemStack> items) {
+    }
+
+    private final RandomGenerator random;
+    private final MiniMessage miniMessage = MiniMessage.miniMessage();
+    private final Map<String, List<Entry>> tables = new java.util.HashMap<>();
+
+    public RewardService(RandomGenerator random) {
+        this.random = random;
+    }
+
+    public void reload(ConfigurationSection section) {
+        tables.clear();
+        if (section == null) {
+            return;
+        }
+        for (String tableId : section.getKeys(false)) {
+            ConfigurationSection table = section.getConfigurationSection(tableId);
+            if (table != null) {
+                tables.put(tableId.toLowerCase(Locale.ROOT), parseTable(table));
+            }
+        }
+    }
+
+    public void give(String tableId, Location location, Player killer) {
+        List<Entry> entries = tables.get(tableId == null ? "" : tableId.toLowerCase(Locale.ROOT));
+        if (entries == null || location.getWorld() == null) {
+            return;
+        }
+        for (Entry entry : entries) {
+            if (random.nextDouble() >= entry.chance()) {
+                continue;
+            }
+            for (ItemStack item : entry.items()) {
+                location.getWorld().dropItemNaturally(location, item.clone());
+            }
+            runCommands(entry, location, killer);
+        }
+    }
+
+    private void runCommands(Entry entry, Location location, Player killer) {
+        if (entry.commands().isEmpty()) {
+            return;
+        }
+        if (entry.asPlayer() && killer == null) {
+            return;
+        }
+        for (String raw : entry.commands()) {
+            String command = fill(raw, location, killer);
+            if (entry.asPlayer()) {
+                Bukkit.dispatchCommand(killer, command);
+            } else {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+            }
+        }
+    }
+
+    private String fill(String command, Location location, Player killer) {
+        return command
+                .replace("<player>", killer != null ? killer.getName() : "")
+                .replace("<world>", location.getWorld().getName())
+                .replace("<x>", Integer.toString(location.getBlockX()))
+                .replace("<y>", Integer.toString(location.getBlockY()))
+                .replace("<z>", Integer.toString(location.getBlockZ()));
+    }
+
+    private List<Entry> parseTable(ConfigurationSection table) {
+        List<Entry> entries = new ArrayList<>();
+        for (String entryId : table.getKeys(false)) {
+            ConfigurationSection entry = table.getConfigurationSection(entryId);
+            if (entry == null) {
+                continue;
+            }
+            boolean asPlayer = "player".equalsIgnoreCase(entry.getString("as", "console"));
+            entries.add(new Entry(
+                    entry.getDouble("chance", 1.0),
+                    asPlayer,
+                    entry.getStringList("commands"),
+                    parseItems(entry.getMapList("items"))));
+        }
+        return entries;
+    }
+
+    private List<ItemStack> parseItems(List<Map<?, ?>> raw) {
+        List<ItemStack> items = new ArrayList<>();
+        for (Map<?, ?> map : raw) {
+            ItemStack item = parseItem(map);
+            if (item != null) {
+                items.add(item);
+            }
+        }
+        return items;
+    }
+
+    private ItemStack parseItem(Map<?, ?> map) {
+        Object materialName = map.get("material");
+        Material material = materialName != null ? Material.matchMaterial(materialName.toString()) : null;
+        if (material == null) {
+            return null;
+        }
+        int amount = map.get("amount") instanceof Number number ? number.intValue() : 1;
+        ItemStack item = new ItemStack(material, Math.max(1, amount));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            if (map.get("name") != null) {
+                meta.displayName(miniMessage.deserialize(map.get("name").toString()));
+            }
+            if (map.get("lore") instanceof List<?> lore) {
+                List<net.kyori.adventure.text.Component> lines = new ArrayList<>();
+                for (Object line : lore) {
+                    lines.add(miniMessage.deserialize(line.toString()));
+                }
+                meta.lore(lines);
+            }
+            if (Boolean.TRUE.equals(map.get("glow"))) {
+                meta.setEnchantmentGlintOverride(true);
+            }
+            applyPdc(meta, map.get("pdc-key"), map.get("pdc-value"));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Writes a string tag onto the item so other plugins recognise it — e.g.
+     * {@code ucucraftskills:scroll_class = warrior} makes a plain paper a real skills class scroll.
+     */
+    private void applyPdc(ItemMeta meta, Object key, Object value) {
+        if (key == null || value == null) {
+            return;
+        }
+        NamespacedKey namespaced = NamespacedKey.fromString(key.toString());
+        if (namespaced != null) {
+            meta.getPersistentDataContainer().set(namespaced, PersistentDataType.STRING, value.toString());
+        }
+    }
+}

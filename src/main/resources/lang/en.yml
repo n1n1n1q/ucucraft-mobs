@@ -1,0 +1,22 @@
+# English messages. MiniMessage format. Placeholders use <name>.
+prefix: "<gray>[<gradient:#c1121f:#f08a5d>Mobs</gradient>]</gray> "
+
+command:
+  no-permission: "<red>You don't have permission to do that."
+  unknown: "<red>Unknown command. Use <yellow>/ucmobs reload|info|swarm</yellow>."
+  reload:
+    success: "<green>Configuration and language reloaded."
+    failed: "<red>Reload failed — check the console."
+  info:
+    header: "<gray>--- <white>Local difficulty</white> ---"
+    difficulty: "<gray>Difficulty here: <white><value></white>"
+    tier: "<gray>Tier: <white><tier></white>"
+    metric: "<gray>Your score: <white><value></white>"
+  swarm:
+    forced: "<green>A swarm has been summoned on your group."
+    no-cluster: "<yellow>You are not in a player cluster right now."
+
+event:
+  swarm:
+    spawned: "<red>A swarm of <white><count></white> creatures descends on your group!"
+    cleared: "<green>The swarm has been defeated."

@@ -1,0 +1,100 @@
+package net.ucucraft.mobs.command;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+import io.papermc.paper.command.brigadier.BasicCommand;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.ucucraft.mobs.difficulty.DifficultyService;
+import net.ucucraft.mobs.difficulty.DifficultyTier;
+import net.ucucraft.mobs.lang.LangManager;
+import net.ucucraft.mobs.lang.Msg;
+import net.ucucraft.mobs.swarm.SwarmService;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+
+/** {@code /ucmobs reload|info|swarm}. */
+@SuppressWarnings("UnstableApiUsage")
+public final class MobsCommand implements BasicCommand {
+
+    private final LangManager lang;
+    private final DifficultyService difficulty;
+    private final SwarmService swarm;
+    private final Runnable reload;
+
+    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, Runnable reload) {
+        this.lang = lang;
+        this.difficulty = difficulty;
+        this.swarm = swarm;
+        this.reload = reload;
+    }
+
+    @Override
+    public void execute(@NotNull CommandSourceStack source, @NotNull String[] args) {
+        CommandSender sender = source.getSender();
+        String sub = args.length == 0 ? "" : args[0].toLowerCase();
+        switch (sub) {
+            case "reload" -> reload(sender);
+            case "info" -> info(sender);
+            case "swarm" -> swarm(sender);
+            default -> lang.send(sender, Msg.UNKNOWN_COMMAND);
+        }
+    }
+
+    @Override
+    public @NotNull java.util.Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
+        if (args.length <= 1) {
+            String prefix = args.length == 0 ? "" : args[0].toLowerCase();
+            return Stream.of("reload", "info", "swarm").filter(s -> s.startsWith(prefix)).toList();
+        }
+        return List.of();
+    }
+
+    @Override
+    public boolean canUse(@NotNull CommandSender sender) {
+        return sender.hasPermission("mobs.command");
+    }
+
+    private void reload(CommandSender sender) {
+        if (!sender.hasPermission("mobs.command.reload")) {
+            lang.send(sender, Msg.NO_PERMISSION);
+            return;
+        }
+        try {
+            reload.run();
+            lang.send(sender, Msg.RELOAD_SUCCESS);
+        } catch (RuntimeException e) {
+            lang.send(sender, Msg.RELOAD_FAILED);
+        }
+    }
+
+    private void info(CommandSender sender) {
+        if (!sender.hasPermission("mobs.command.info")) {
+            lang.send(sender, Msg.NO_PERMISSION);
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            return;
+        }
+        double local = difficulty.localDifficulty(player.getLocation());
+        DifficultyTier tier = difficulty.tierFor(local);
+        lang.send(player, Msg.INFO_HEADER);
+        lang.sendRaw(player, Msg.INFO_DIFFICULTY, Formatter.number("value", local));
+        lang.sendRaw(player, Msg.INFO_TIER, Placeholder.unparsed("tier", tier != null ? tier.id() : "-"));
+        lang.sendRaw(player, Msg.INFO_METRIC, Formatter.number("value", difficulty.playerScore(player)));
+    }
+
+    private void swarm(CommandSender sender) {
+        if (!sender.hasPermission("mobs.command.swarm")) {
+            lang.send(sender, Msg.NO_PERMISSION);
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            return;
+        }
+        lang.send(sender, swarm.forceAt(player) ? Msg.SWARM_FORCED : Msg.SWARM_NO_CLUSTER);
+    }
+}
