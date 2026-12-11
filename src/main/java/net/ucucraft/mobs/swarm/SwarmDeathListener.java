@@ -1,5 +1,6 @@
 package net.ucucraft.mobs.swarm;
 
+import org.bukkit.entity.LivingEntity;
 import io.lumine.mythic.bukkit.events.MythicMobDeathEvent;
 import net.ucucraft.mobs.mob.MobTags;
 import net.ucucraft.mobs.reward.RewardService;
@@ -24,7 +25,7 @@ public final class SwarmDeathListener implements Listener {
         if (table == null) {
             return;
         }
-        Player killer = event.getKiller() instanceof Player player ? player : null;
-        rewards.give(table, event.getEntity().getLocation(), killer);
+        Player killer = event.getEntity() instanceof LivingEntity mob ? mob.getKiller() : null;
+        if (killer != null) rewards.give(table, event.getEntity().getLocation(), killer, tags.difficulty(event.getEntity()));
     }
 }

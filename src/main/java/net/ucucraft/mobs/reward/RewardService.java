@@ -48,13 +48,13 @@ public final class RewardService {
         }
     }
 
-    public void give(String tableId, Location location, Player killer) {
+    public void give(String tableId, Location location, Player killer, double difficulty) {
         List<Entry> entries = tables.get(tableId == null ? "" : tableId.toLowerCase(Locale.ROOT));
         if (entries == null || location.getWorld() == null) {
             return;
         }
         for (Entry entry : entries) {
-            if (random.nextDouble() >= entry.chance()) {
+            if (random.nextDouble() >= entry.chance() * (1.0 + Math.clamp(difficulty, 0, 100) / 100.0)) {
                 continue;
             }
             for (ItemStack item : entry.items()) {

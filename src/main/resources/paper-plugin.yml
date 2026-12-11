@@ -1,9 +1,9 @@
 name: UCUCraftMobs
 version: '${version}'
 main: net.ucucraft.mobs.MobsPlugin
-description: Dynamic mob scaling and swarm events for the UCUCraft ecosystem.
+description: Biome-specific mob variants, regional loot, and MythicMobs encounters scaled to country era and equipped gear.
 author: UCUCraft
-api-version: '26.2'
+api-version: '26.4'
 
 dependencies:
   server:

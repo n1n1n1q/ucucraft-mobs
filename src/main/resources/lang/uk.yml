@@ -18,5 +18,6 @@ command:
 
 event:
   swarm:
+    nearby: '<gold>Поблизу досі триває навала · живих мобів: <count>.</gold>'
     spawned: "<red>Рій з <white><count></white> істот насувається на вашу групу!"
     cleared: "<green>Рій переможено."

@@ -3,3 +3,5 @@ plugins {
 }
 
 rootProject.name = "ucucraft-mobs"
+
+if (file("../ucucraft-countries").isDirectory) includeBuild("../ucucraft-countries")

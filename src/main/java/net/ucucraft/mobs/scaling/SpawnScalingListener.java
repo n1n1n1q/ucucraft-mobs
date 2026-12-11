@@ -1,5 +1,7 @@
 package net.ucucraft.mobs.scaling;
 
+import org.bukkit.entity.Enemy;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
@@ -62,11 +64,21 @@ public final class SpawnScalingListener implements Listener {
         if (tier == null) {
             return;
         }
-        scaling.apply(entity, tier, local);
+        if (tags.difficulty(entity) < 0) scaling.apply(entity, tier, local);
 
         if (origin == Origin.NATURAL) {
             rollExtras(location, tier);
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onNaturalSpawn(CreatureSpawnEvent event) {
+        var mob = event.getEntity();
+        if (!enabled || event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL
+                || !(mob instanceof Enemy) || mythic.isMythicMob(mob) || tags.difficulty(mob) >= 0) return;
+        double local = difficulty.localDifficulty(mob.getLocation());
+        var tier = difficulty.tierFor(local);
+        if (tier != null) scaling.apply(mob, tier, local);
     }
 
     private void rollExtras(Location location, DifficultyTier tier) {

@@ -25,7 +25,7 @@ import org.bukkit.scheduler.BukkitTask;
  * MythicMobs around each one. Those mobs are tagged {@link Origin#SWARM} and carry a reward table so
  * killing them drops class scrolls and runesmith runes.
  */
-public final class SwarmService {
+public final class SwarmService implements org.bukkit.event.Listener {
 
     private final JavaPlugin plugin;
     private final ClusterFinder clusters;
@@ -77,6 +77,21 @@ public final class SwarmService {
         rewardTable = section.getString("reward-table", "swarm");
         announce = section.getBoolean("announce", true);
         reschedule();
+    }
+
+    @org.bukkit.event.EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent join) {
+        Player player = join.getPlayer();
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline()) return;
+            double radius = Math.clamp(linkRadius, 1, 160);
+            var center = player.getLocation();
+            var nearby = player.getWorld().getNearbyEntitiesByType(org.bukkit.entity.LivingEntity.class, center, radius,
+                    mob -> !mob.isDead() && mob.getLocation().distanceSquared(center) <= radius * radius
+                            && tags.rewardTable(mob) != null);
+            if (!nearby.isEmpty()) lang.send(player, Msg.SWARM_NEARBY,
+                    Placeholder.unparsed("count", Integer.toString(nearby.size())));
+        });
     }
 
     public void stop() {

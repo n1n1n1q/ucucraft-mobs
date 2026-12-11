@@ -1,0 +1,7 @@
+# UCUCraft Mobs agent guide
+
+Start with `src/main/resources/variants.yml` for habitats and drops, and `config.yml` for scaling and swarms. Match reward tags against Skills and gear IDs against Items. Countries supplies the era component of encounter difficulty.
+
+[Regional variants and field guide](REGIONAL_VARIANTS.md) · [Workspace map](https://github.com/n1n1n1q/ucucraft-map/blob/main/WORKSPACE_MAP.md)
+
+Build from this checkout with Java 25 and `sh gradlew build`.

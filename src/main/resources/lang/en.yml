@@ -18,5 +18,6 @@ command:
 
 event:
   swarm:
+    nearby: '<gold>A swarm is still nearby · <count> living swarm mobs.</gold>'
     spawned: "<red>A swarm of <white><count></white> creatures descends on your group!"
     cleared: "<green>The swarm has been defeated."

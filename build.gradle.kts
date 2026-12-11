@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "net.ucucraft"
-version = "1.0.0"
+version = "1.3.0"
 
 repositories {
     mavenCentral()
@@ -13,9 +13,13 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.2.build.87-stable")
-    compileOnly("io.lumine:Mythic-Dist:5.9.1")
-    compileOnly(files("libs/countries-1.0.0.jar"))
+    compileOnly("io.papermc.paper:paper-api:26.4.build.61-alpha")
+    compileOnly("io.lumine:Mythic-Dist:5.14.1-SNAPSHOT")
+    if (file("../ucucraft-countries").isDirectory) {
+        compileOnly("com.ucucraft:countries:1.3.0")
+    } else {
+        compileOnly(files("libs/countries-1.3.0.jar"))
+    }
 }
 
 java {
@@ -34,6 +38,6 @@ tasks {
     }
 
     runServer {
-        minecraftVersion("26.2")
+        minecraftVersion("26.4")
     }
 }

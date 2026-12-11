@@ -13,6 +13,7 @@ import net.ucucraft.mobs.hook.MythicHook;
 import net.ucucraft.mobs.lang.LangManager;
 import net.ucucraft.mobs.metric.MetricService;
 import net.ucucraft.mobs.mob.MobTags;
+import net.ucucraft.mobs.variant.RegionalVariants;
 import net.ucucraft.mobs.reward.RewardService;
 import net.ucucraft.mobs.scaling.IgnoreTargetListener;
 import net.ucucraft.mobs.scaling.ScalingService;
@@ -32,6 +33,7 @@ public final class MobsPlugin extends JavaPlugin {
     private MetricService metrics;
     private DifficultyService difficulty;
     private SpawnScalingListener spawnScaling;
+    private RegionalVariants variants;
     private RewardService rewards;
     private SwarmService swarm;
 
@@ -52,8 +54,11 @@ public final class MobsPlugin extends JavaPlugin {
         rewards = new RewardService(random);
         swarm = new SwarmService(this, new ClusterFinder(), mythic, tags, guard, lang, random);
 
+        variants = new RegionalVariants(this, random, tags);
         reloadAll();
 
+        getServer().getPluginManager().registerEvents(variants, this);
+        getServer().getPluginManager().registerEvents(swarm, this);
         getServer().getPluginManager().registerEvents(spawnScaling, this);
         getServer().getPluginManager().registerEvents(new IgnoreTargetListener(difficulty, tags), this);
         getServer().getPluginManager().registerEvents(new SwarmDeathListener(tags, rewards), this);
@@ -77,6 +82,7 @@ public final class MobsPlugin extends JavaPlugin {
         metrics.reload(config.section("difficulty"));
         difficulty.reload(config.section("difficulty"));
         spawnScaling.reload(config.section("scaling"));
+        variants.reload();
         rewards.reload(config.section("rewards"));
         swarm.reload(config.section("events.swarm"));
     }
