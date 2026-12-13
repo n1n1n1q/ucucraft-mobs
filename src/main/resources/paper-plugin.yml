@@ -1,13 +1,22 @@
 name: UCUCraftMobs
 version: '${version}'
 main: net.ucucraft.mobs.MobsPlugin
-description: Biome-specific mob variants, regional loot, and MythicMobs encounters scaled to country era and equipped gear.
+description: Biome-specific mob variants, regional loot, and BetterMob encounters scaled to country era and equipped gear.
 author: UCUCraft
 api-version: '26.4'
 
 dependencies:
   server:
-    MythicMobs:
+    BetterModel:
+      required: true
+      load: BEFORE
+    UcucraftWeather:
+      required: false
+      load: BEFORE
+    UcucraftNaturalResources:
+      required: false
+      load: BEFORE
+    BetterMob:
       required: true
       load: BEFORE
     Countries:
@@ -22,6 +31,8 @@ permissions:
       mobs.command.reload: true
       mobs.command.info: true
       mobs.command.swarm: true
+  mobs.command.test:
+    default: op
   mobs.command.reload:
     default: op
   mobs.command.info:

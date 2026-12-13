@@ -1,0 +1,248 @@
+# Pool, accessory colour, trim, accent, map regions (or * for an event, ~ for open water)
+# Species, headdress, trait, name. New mobs add | role=elemental|sea from=SPAWNS,IT,REPLACES weight=N
+[heartland 9e663d ebbe59 fff5aa heartland]
+zombie brim bulky Harvest Warden
+skeleton honey scout Apiary Lookout
+zombie stitch swift Scarecrow Drifter
+spider honey drain Orchard Skitter
+creeper sprout root Thistle Creeper
+creeper brim mark Firefly Creeper
+
+[westwood 53402d 7b9a4b dcf071 westwood mirewood]
+zombie antlers bulky Hollow Oak
+skeleton cap root Bracket Cap
+skeleton hood scout Leafblind Scout
+spider sprout swift Mossback Weaver
+creeper cap spore Puffball Creeper
+zombie crown drain Briar Regent
+
+[silverbirch e2dbc4 53554b ffb940 silverbirch]
+zombie stitch swift Paperbark Walker
+skeleton sprout mark Catkin Watcher
+skeleton antlers scout Whitehart Ranger
+spider wings slow Birch Moth
+creeper crown root Sapwell Creeper
+zombie hood sturdy Charcoal Burner
+
+[stormcrown 596478 a6b2bb b4faff stormcrown breezespire kharadun]
+skeleton cairn sturdy Cairn Keeper
+zombie visor scout Lichen Surveyor
+spider horns swift Crag Leaper
+creeper fins gust Squall Creeper
+creeper cairn slow Hailstone Creeper
+skeleton wings gust Gale Herald
+stray wind gust Gale Sprite | role=elemental from=zombie,skeleton weight=1
+
+[blackmere 504c32 819345 c4f397 blackmere]
+zombie hood sturdy Peat Cutter
+bogged antlers root Rootblind Archer
+drowned visor slow Siltmask Diver
+spider cap spore Lily Pad Lurker
+creeper honey drain Leech Creeper
+bogged lantern mark Fen Lamplighter
+
+[glacier 5584af c1edfc e7ffff glacier]
+stray lantern mark Rime Lantern
+zombie pack bulky Snowbound Porter
+stray crystal slow Frostglass Archer
+spider crystal swift Blue Ice Scuttler
+creeper horns frost Hoarfrost Creeper
+skeleton hood scout Whiteout Watcher
+stray wind frost Rime Sprite | role=elemental from=stray,skeleton,zombie weight=1
+
+[snowpine 253f40 86a895 ffac53 snowpine]
+skeleton crown scout Pinecone Sentry
+zombie brim root Pitchwood Trapper
+spider antlers swift Needleglen Tick
+creeper sprout slow Pitch Creeper
+zombie antlers sturdy Elkhide Walker
+skeleton visor frost Snowshoe Hunter
+
+[shiverfjord 244565 61baba d9fbff shiverfjord floes skerry]
+drowned crystal frost Ice Keel Diver
+drowned honey bulky Barnacled Pilot
+drowned fins swift Tuskfin
+drowned crown gust Floe Admiral
+drowned pack sturdy Anchor Bearer
+drowned lantern mark Deepwater Flare
+
+[dunesea c38340 f3cf83 76ffe7 dunesea sunscar]
+husk hood scout Dune Scribe
+husk lantern ember Kiln Keeper
+skeleton sprout sturdy Cactus Sentinel
+spider visor swift Sandglass Scarab
+creeper crown dust Sandveil Creeper
+husk stitch drain Salt Mummy
+stray wind gust Dune Zephyr | role=elemental from=husk,zombie,skeleton weight=1
+
+[aurum 8d3528 e59947 fff47a aurum rustreach pyre]
+zombie lantern sturdy Ochre Prospector
+skeleton brim scout Mesa Cartographer
+creeper crystal ember Cinder Creeper
+silverfish cairn bulky Terracotta Crab | from=spider
+skeleton visor mark Copper Assayer
+zombie horns gust Bullhide Drifter
+
+[verdhollow 22604c 85bf49 ffea6f verdhollow emberleaf]
+zombie wings swift Canopy Runner
+skeleton pack scout Bamboo Surveyor
+zombie stitch drain Melon Thief
+creeper wings spore Orchid Creeper
+spider honey root Silkfruit Weaver
+skeleton crown slow Parrot Mask
+stray wind spore Petal Zephyr | role=elemental from=zombie,skeleton weight=1
+
+[wreckers 22586a b08549 87ffe5 wreckers coralmere lanternport]
+drowned brim scout Bilge Keeper
+drowned cairn bulky Ballast Diver
+drowned horns gust Reef Breaker
+drowned visor sturdy Bell Diver
+drowned sprout root Kelp Entangler
+drowned fins drain Moray Corsair
+silverfish shell sturdy Cask Hermit | from=spider
+
+[palehollow 858187 d5d2cd ff9e3d palehollow whisperdeep]
+skeleton hood mark Ashen Ranger
+zombie honey bulky Resin Gatherer
+spider wings swift Ghost Moth
+creeper antlers hush Hushwood Creeper
+zombie lantern slow Wax Mourner
+skeleton stitch root Knotted Archer
+
+[geodehaven 524571 b792e1 fff2ca geodehaven deepeye beryl marblehold verdigris starfall]
+skeleton crystal scout Geode Listener
+zombie pack sturdy Calcite Delver
+spider lantern mark Glowmite
+creeper crystal gust Shard Creeper
+zombie cairn bulky Basalt Mason
+skeleton horns hush Echo Singer
+
+[mooshroom 952f45 f1d4ac ffdf7c mooshroom]
+mooshroom cap gentle Spotted Puffcap
+mooshroom sprout gentle Mycelium Grazer
+
+[sandstorm b46025 f1ba50 bffff1 *]
+husk visor swift Glasswind Courier
+husk crown sturdy Buried Vizier
+husk stitch drain Thirstbound
+husk hood dust Mirage Walker
+skeleton horns gust Dune Horncaller
+skeleton lantern mark Amber Signal
+skeleton brim slow Saltpan Tracker
+spider wings swift Sailback Scarab
+spider cairn bulky Shale Crawler
+spider fins root Sand Skimmer
+zombie pack sturdy Lost Caravaner
+zombie hood slow Sirocco Pilgrim
+creeper visor gust Bellows Creeper
+creeper honey dust Hourglass Creeper
+creeper horns root Quicksand Creeper
+creeper lantern ember Sun Kiln Creeper
+stray wind dust Simoom | role=elemental from=husk,skeleton,stray weight=3
+
+[solar_eclipse 292442 efac46 fff9cf *]
+zombie halo mark Corona Witness
+zombie hood drain Umbra Pilgrim
+zombie crown bulky Black Sun Regent
+skeleton halo ember Zenith Archer
+skeleton visor scout Sunspot Observer
+skeleton wings hush Dusk Harrier
+stray crystal frost Cold Ray
+stray lantern mark Last Light
+husk horns gust Horizon Ox
+husk brim slow Shadow Sundial
+spider halo swift Orbit Weaver
+spider wings drain Velvet Occultor
+creeper halo hush Totality Creeper
+creeper wings gust Solar Wind Creeper
+creeper crystal mark Diamond Ring Creeper
+creeper lantern ember Flare Creeper
+
+[blood_moon 501b34 c73543 ffb482 *]
+zombie antlers drain Red Hart
+zombie hood swift Crimson Courier
+zombie stitch sturdy Marrow Stitcher
+skeleton crown mark Scarlet Herald
+skeleton horns drain Sanguine Piper
+skeleton hood scout Rust Moon Ranger
+stray antlers frost Garnet Widow
+bogged cap spore Red Rot
+drowned lantern drain Crimson Angler
+husk visor slow Moonblind Nomad
+spider horns swift Vein Runner
+spider wings root Shroud Weaver
+creeper honey drain Leechheart Creeper
+creeper halo mark Red Moon Creeper
+creeper hood hush Nightfall Creeper
+creeper antlers root Thornheart Creeper
+
+[volcanic_eruption 382f32 a34028 ffe250 *]
+zombie cairn bulky Lava Crust
+skeleton crystal ember Obsidian Caller
+creeper horns ember Magma Vent Creeper
+stray wind ember Cinder Wraith | role=elemental from=zombie,skeleton,husk weight=3
+
+[tsunami 1c4866 54cacc f7ffd6 *]
+drowned fins gust Riptide Herald
+drowned horns sturdy Breakwater Ox
+silverfish visor slow Foam Crab | from=spider
+creeper fins gust Undertow Creeper
+stray wind gust Spindrift | role=elemental from=drowned,zombie,skeleton weight=3
+
+[heat_wave ae5033 ffce59 fffff1 *]
+husk brim drain Salt Harvester
+zombie lantern ember Fever Bearer
+creeper sprout dust Drought Creeper
+stray wind ember Mirage Flame | role=elemental from=husk,zombie,skeleton weight=3
+
+[cold_snap 3b5d8c 9dd4f7 f6fbff *]
+skeleton visor frost Ice Needle
+zombie pack slow Drifting Snow
+creeper cairn frost Black Ice Creeper
+
+[aurora 214665 37e0a5 ffaafa *]
+stray wings mark Ribbon Dancer
+zombie halo scout Polar Surveyor
+creeper antlers mark Prism Creeper
+stray wind mark Aurora Veil | role=elemental from=stray,skeleton,zombie weight=3
+
+[meteor_shower 3e345a b380cf ffbd4c *]
+spider crystal swift Comet Tail
+skeleton visor mark Falling Star
+creeper cairn gust Crater Creeper
+
+[earthquake 493830 b29770 ffb941 *]
+zombie horns gust Fault Walker
+spider pack sturdy Rubble Hauler
+creeper stitch slow Aftershock Creeper
+
+# Open water. Voyages.java brings these to players at sea. Weights are relative within the waters that apply.
+[open_sea 2c85a8 c4d6f7 fff4cf ~open]
+parrot none calm Harbor Gull | role=sea weight=5
+cod none slow Moon Jelly | role=sea weight=5
+dolphin none drain Wreckmaw Shark | role=sea weight=4
+
+[warm_sea 2c85b5 ffc95c fffbe0 ~warm]
+cod none calm Sunscale Flyingfish | role=sea weight=5
+dolphin none calm Sailwing Manta | role=sea weight=4
+cod none spore Stormcap Jelly | role=sea weight=3
+turtle none fortune Isleback Turtle | role=sea weight=1
+
+[cold_sea 6f92b5 c2dbec 7fe0ff ~cold]
+dolphin none frost Frostfin Shark | role=sea weight=4
+dolphin none fortune Floeback Whale | role=sea weight=2
+
+[deep_sea 213d5c 74457c ffb13d ~deep]
+dolphin none fortune Lantern Whale | role=sea weight=2
+dolphin none hush Gulper Angler | role=sea weight=2
+
+[storm_sea 17565c d45a38 ffe24a ~storm]
+parrot none gust Squall Petrel | role=sea weight=5
+dolphin none gust Tidecoil Serpent | role=sea weight=1
+
+# Existing configured encounter IDs remain valid.
+[encounters 39274f 736ca4 e77cff -]
+skeleton stitch swift SkeletalMinion
+skeleton horns ember InfernalArcher
+zombie hood hush VoidStalker
+zombie wings drain SwarmWraith

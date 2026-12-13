@@ -32,3 +32,7 @@ build/
 # IDE
 .idea/
 *.iml
+
+# Content generator
+__pycache__/
+*.pyc

@@ -3,7 +3,7 @@ prefix: "<gray>[<gradient:#c1121f:#f08a5d>Моби</gradient>]</gray> "
 
 command:
   no-permission: "<red>У вас немає дозволу на цю дію."
-  unknown: "<red>Невідома команда. Використайте <yellow>/ucmobs reload|info|swarm</yellow>."
+  unknown: "<red>Невідома команда. Використайте <yellow>/ucmobs reload|info|swarm|test</yellow>."
   reload:
     success: "<green>Конфігурацію та мову перезавантажено."
     failed: "<red>Помилка перезавантаження — перевірте консоль."

@@ -12,11 +12,12 @@ import net.ucucraft.mobs.difficulty.DifficultyTier;
 import net.ucucraft.mobs.lang.LangManager;
 import net.ucucraft.mobs.lang.Msg;
 import net.ucucraft.mobs.swarm.SwarmService;
+import net.ucucraft.mobs.variant.MobShowcase;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /ucmobs reload|info|swarm}. */
+/** {@code /ucmobs reload|info|swarm|test}. */
 @SuppressWarnings("UnstableApiUsage")
 public final class MobsCommand implements BasicCommand {
 
@@ -24,12 +25,14 @@ public final class MobsCommand implements BasicCommand {
     private final DifficultyService difficulty;
     private final SwarmService swarm;
     private final Runnable reload;
+    private final MobShowcase showcase;
 
-    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, Runnable reload) {
+    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, MobShowcase showcase, Runnable reload) {
         this.lang = lang;
         this.difficulty = difficulty;
         this.swarm = swarm;
         this.reload = reload;
+        this.showcase = showcase;
     }
 
     @Override
@@ -40,6 +43,10 @@ public final class MobsCommand implements BasicCommand {
             case "reload" -> reload(sender);
             case "info" -> info(sender);
             case "swarm" -> swarm(sender);
+            case "test" -> {
+                if (sender.hasPermission("mobs.command.test")) showcase.execute(sender, args);
+                else lang.send(sender, Msg.NO_PERMISSION);
+            }
             default -> lang.send(sender, Msg.UNKNOWN_COMMAND);
         }
     }
@@ -48,7 +55,12 @@ public final class MobsCommand implements BasicCommand {
     public @NotNull java.util.Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
         if (args.length <= 1) {
             String prefix = args.length == 0 ? "" : args[0].toLowerCase();
-            return Stream.of("reload", "info", "swarm").filter(s -> s.startsWith(prefix)).toList();
+            return Stream.of("reload", "info", "swarm", "test")
+                    .filter(s -> !s.equals("test") || source.getSender().hasPermission("mobs.command.test"))
+                    .filter(s -> s.startsWith(prefix)).toList();
+        }
+        if (args[0].equalsIgnoreCase("test") && source.getSender().hasPermission("mobs.command.test")) {
+            return showcase.suggest(args);
         }
         return List.of();
     }

@@ -1,0 +1,10 @@
+// Legacy Paper remappers cannot read JDK 25's standard library.
+gradle.beforeProject { p ->
+    if (p.path.startsWith(':nms:v1_21_')) {
+        p.pluginManager.withPlugin('io.papermc.paperweight.userdev') {
+            p.paperweight.javaLauncher.set(p.javaToolchains.launcherFor {
+                languageVersion = JavaLanguageVersion.of(21)
+            })
+        }
+    }
+}

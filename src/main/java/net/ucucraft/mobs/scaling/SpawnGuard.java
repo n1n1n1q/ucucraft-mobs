@@ -1,21 +1,30 @@
 package net.ucucraft.mobs.scaling;
 
+import eu.northsoft.bettermob.api.BetterMobAPI;
 import net.ucucraft.mobs.mob.MobTags.Origin;
+import org.bukkit.Location;
+import org.bukkit.entity.LivingEntity;
 
-/**
- * Carries the intended {@link Origin} into the MythicMobs spawn call. MythicMobs fires its spawn
- * event synchronously from inside {@code spawnMythicMob}, so the listener reads the pending origin
- * reentrantly instead of us having to tag the entity after the fact. Main-thread only.
- */
+/** BetterMob fires its spawn event synchronously. Scope the origin to that API call. */
 public final class SpawnGuard {
-
     private Origin pending;
+    private String expected;
 
-    public void expect(Origin origin) {
-        this.pending = origin;
+    public LivingEntity spawn(BetterMobAPI engine, String id, Location where, Origin origin) {
+        Origin previous = pending;
+        String previousId = expected;
+        pending = origin;
+        expected = id;
+        try {
+            return engine.spawn(id, where).filter(LivingEntity::isValid).orElse(null);
+        } finally {
+            pending = previous;
+            expected = previousId;
+        }
     }
 
-    public Origin consume() {
+    public Origin consume(String id) {
+        if (!id.equalsIgnoreCase(expected)) return null;
         Origin origin = pending;
         pending = null;
         return origin;

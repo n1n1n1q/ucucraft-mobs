@@ -1,25 +1,41 @@
-# Sundered Sea field guide
+# Sundered Sea spawn guide
 
-The [variant catalogue](src/main/resources/variants.yml) groups 34 looks into 14 habitats from the [authored map](../ucucraft-map/world_data_meta.json). Inspired by the way [Tschipcraft’s More Mobs](https://github.com/Tschipcraft/more_mobs) gives familiar mobs distinctive silhouettes, these variants use vanilla block models as masks. The Bilge Keeper carries the outline of a wreck’s barrel, while the Dune Scribe has a carved sandstone face.
+[Full roster and model IDs](BESTIARY.md) · [Build and setup](README.md)
 
-The actual spawn biome and vanilla species select the pool. For example, naturally spawned husks in a desert can become Dune Scribes or Kiln Keepers. Habitat names describe design origins; eligible biomes elsewhere also work. The default chance is 18% per eligible natural spawn. The chosen look persists across chunk loads and is sent when each player starts tracking the mob. Existing helmets take precedence. Cosmetic masks never enter entity equipment, loot tables or inventories. Regional variants killed by players can also carry a local supply, trim template, or profession scroll. See the [progression guide](../ucucraft-map/PROGRESSION.md) for chances and scaling.
+## Ordinary spawns
 
-| Map area | Eligible biomes | Local variants |
-|---|---|---|
-| Heartland | Plains, meadow, sunflower plains | Harvest Warden, Apiary Lookout, Scarecrow Drifter |
-| Westwood | Forest, dark forest | Hollow Oak, Bracket Cap, Leafblind Scout |
-| Silverbirch | Birch forest, old growth birch forest | Paperbark Walker, Catkin Watcher |
-| Stormcrown | Windswept hills, stony peaks, jagged peaks | Cairn Keeper, Lichen Surveyor |
-| Blackmere | Swamp, mangrove swamp | Peat Cutter, Rootblind Archer, Siltmask Diver |
-| Glacier | Snowy plains, ice spikes, snowy slopes | Rime Lantern, Snowbound Porter, Frostglass Archer |
-| Snowpine | Snowy taiga, taiga, old growth pine taiga | Pinecone Sentry, Pitchwood Trapper |
-| Shiverfjord | Cold ocean, deep cold ocean, frozen ocean, deep frozen ocean | Ice Keel Diver, Barnacled Pilot |
-| Dunesea | Desert | Dune Scribe, Kiln Keeper, Cactus Sentinel |
-| Aurum | Badlands, eroded badlands, wooded badlands | Ochre Prospector, Mesa Cartographer |
-| Verdhollow | Jungle, sparse jungle, bamboo jungle | Canopy Runner, Bamboo Surveyor, Melon Thief |
-| Wreckers | Ocean, deep ocean, lukewarm ocean, deep lukewarm ocean | Bilge Keeper, Ballast Diver |
-| Palehollow | Pale garden | Ashen Ranger, Resin Gatherer |
-| Geodehaven | Dripstone caves, lush caves | Geode Listener, Calcite Delver |
+The 91 regional variants share 15 habitats across 32 map regions. The default chance is 18% per eligible natural Overworld spawn. Natural Resources selects the habitat from the authored region. If the species has no match, the actual biome selects a fallback. Mushroom fields use the two peaceful grazers. Hostile variants use normal distance despawning.
+
+A replacement runs one tick later and needs a matching BetterMob definition and loaded BetterModel asset. A failed lookup leaves the original alone. Replacements receive a new entity ID, carry over active effects and use the new definition's equipment. Named, hurt, mounted, leashed and baby mobs are skipped. Managed encounters, spawners and unrelated custom spawns never enter the natural roll.
+
+## Event spawns
+
+Weather's location API gates the 75 event variants. The first active event with a matching species in roster order wins. Each eligible spawn rolls once at 65%. A failed event roll stays ordinary. Eclipse reinforcements tagged by Weather always use the eclipse pool for that roll, with Weather's buffs preserved. Both local and global eruptions use the volcanic set.
+
+Daylight sandstorms also roll once every 30 seconds per exposed survival or adventure player. A patrol is one husk or skeleton about 26 blocks away in the same storm. The destination must already be loaded, inside the world border and at least 16 blocks from players. Eight nearby monsters within 48 blocks suppress the attempt. Set `sandstorm-patrols` to false to remove these additional attempts.
+
+The blood moon is a spawn schedule. It leaves the sky unchanged. By default it runs from tick 13000 through 22999 on Overworld days 0, 24, 48 and so on. `blood-moon-every` counts eight-day lunar cycles. Zero turns off this fallback. An explicit `blood_moon` from Weather also activates the pool. Existing mobs keep their identity after an event ends.
+
+The 33 specialized creepers keep their normal blast damage. Their burst clears the block damage list and adds a short effect only to visible players within four blocks. Other attack traits trigger on damaging hits, including projectiles. The four remaining models serve difficulty extras and swarms. Swarm drops use their own reward table.
+
+## Elementals
+
+Nine wind, ice, fire and water spirits float, keep their distance and throw their element. They replace some of the zombies and skeletons in their pool at a low weight. The Simoom belongs to sandstorms and the Dune Zephyr to the Dunesea region.
+
+## Open water
+
+Every 20 seconds each survival or adventure player on an ocean has a 35% chance of an encounter. Creatures arrive 26 to 38 blocks away, usually ahead of the ship, in loaded water that is deep enough. Warm, cold, deep and stormy water each add their own kinds. They circle the ship, leave when no player is near and are not saved with the world. Peaceful difficulty removes those that hunt. The gamerule for natural mob spawning also applies.
+
+| Creature | Behavior |
+|---|---|
+| Harbor Gull, Squall Petrel | Circle overhead. Petrels dive at sailors in storms. |
+| Lantern Whale, Floeback Whale, Isleback Turtle | Harmless. Sailors within 24 blocks get Luck. Whales sometimes breach. |
+| Sailwing Manta, Sunscale Flyingfish | Leap beside the ship. |
+| Moon Jelly, Stormcap Jelly | Drift and sting swimmers who touch them. |
+| Wreckmaw Shark, Frostfin Shark, Gulper Angler | Hunt players who are in the water. |
+| Tidecoil Serpent | Stalks ships in storms, spits and rams. |
+
+Creatures attack players and never damage blocks or ships. Change `sea-encounters` in `config.yml` to adjust or disable them.
 
 ## Regional finds
 

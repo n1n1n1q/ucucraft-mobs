@@ -6,7 +6,7 @@ import java.util.random.RandomGenerator;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.ucucraft.mobs.cluster.ClusterFinder;
 import net.ucucraft.mobs.cluster.PlayerCluster;
-import net.ucucraft.mobs.hook.MythicHook;
+import eu.northsoft.bettermob.api.BetterMobAPI;
 import net.ucucraft.mobs.lang.LangManager;
 import net.ucucraft.mobs.lang.Msg;
 import net.ucucraft.mobs.mob.MobTags;
@@ -22,14 +22,14 @@ import org.bukkit.scheduler.BukkitTask;
 
 /**
  * The swarm event: on a fixed interval it looks for clusters of nearby players and spawns a pack of
- * MythicMobs around each one. Those mobs are tagged {@link Origin#SWARM} and carry a reward table so
+ * BetterMobs around each one. Those mobs are tagged {@link Origin#SWARM} and carry a reward table so
  * killing them drops class scrolls and runesmith runes.
  */
 public final class SwarmService implements org.bukkit.event.Listener {
 
     private final JavaPlugin plugin;
     private final ClusterFinder clusters;
-    private final MythicHook mythic;
+    private final BetterMobAPI engine;
     private final MobTags tags;
     private final SpawnGuard guard;
     private final LangManager lang;
@@ -46,15 +46,14 @@ public final class SwarmService implements org.bukkit.event.Listener {
     private int perPlayerCount = 2;
     private int maxCount = 30;
     private double spawnRadius = 12.0;
-    private int level = 1;
     private String rewardTable = "swarm";
     private boolean announce = true;
 
-    public SwarmService(JavaPlugin plugin, ClusterFinder clusters, MythicHook mythic, MobTags tags,
+    public SwarmService(JavaPlugin plugin, ClusterFinder clusters, BetterMobAPI engine, MobTags tags,
                         SpawnGuard guard, LangManager lang, RandomGenerator random) {
         this.plugin = plugin;
         this.clusters = clusters;
-        this.mythic = mythic;
+        this.engine = engine;
         this.tags = tags;
         this.guard = guard;
         this.lang = lang;
@@ -73,7 +72,6 @@ public final class SwarmService implements org.bukkit.event.Listener {
         perPlayerCount = section.getInt("per-player-count", 2);
         maxCount = section.getInt("max-count", 30);
         spawnRadius = section.getDouble("spawn-radius", 12.0);
-        level = section.getInt("level", 1);
         rewardTable = section.getString("reward-table", "swarm");
         announce = section.getBoolean("announce", true);
         reschedule();
@@ -134,18 +132,18 @@ public final class SwarmService implements org.bukkit.event.Listener {
             return;
         }
         int count = Math.min(maxCount, baseCount + perPlayerCount * cluster.size());
+        int spawned = 0;
         for (int i = 0; i < count; i++) {
             String type = mobs.get(random.nextInt(mobs.size()));
-            guard.expect(Origin.SWARM);
-            Entity entity = mythic.spawn(type, scatter(cluster.centroid()), level);
-            guard.consume();
+            Entity entity = guard.spawn(engine, type, scatter(cluster.centroid()), Origin.SWARM);
             if (entity != null) {
+                spawned++;
                 tags.setRewardTable(entity, rewardTable);
             }
         }
-        if (announce) {
+        if (announce && spawned > 0) {
             for (Player member : cluster.members()) {
-                lang.send(member, Msg.SWARM_SPAWNED, Placeholder.unparsed("count", Integer.toString(count)));
+                lang.send(member, Msg.SWARM_SPAWNED, Placeholder.unparsed("count", Integer.toString(spawned)));
             }
         }
     }

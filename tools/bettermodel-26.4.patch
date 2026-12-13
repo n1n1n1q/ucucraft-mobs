@@ -1,0 +1,28 @@
+diff --git a/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt b/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt
+index ea990de..e0a9e19 100644
+--- a/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt
++++ b/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt
+@@ -49,6 +49,14 @@ import org.incendo.cloud.suggestion.SuggestionProvider.blockingStrings
+ private val MODEL_SUGGESTION = blockingStrings<Audience> { _, _ -> BetterModel.modelKeys() }
+ private val LIMB_SUGGESTION = blockingStrings<Audience> { _, _ -> BetterModel.limbKeys() }
+
++// Cloud 2.0.1 still needs this legacy argument registry for its native UUID mapper.
++private fun hasArgumentRegistry(): Boolean = try {
++    Class.forName("net.minecraft.commands.synchronization.ArgumentTypeInfos", false, PLUGIN.javaClass.classLoader)
++    true
++} catch (_: ClassNotFoundException) {
++    false
++}
++
+ fun startBukkitCommand() {
+     LegacyPaperCommandManager(
+         PLUGIN,
+@@ -58,7 +66,7 @@ fun startBukkitCommand() {
+             { audience -> (audience as BukkitAudience).sender }
+         )
+     ).apply {
+-        if (hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
++        if (hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER) && hasArgumentRegistry()) {
+             registerBrigadier()
+             brigadierManager().setNativeNumberSuggestions(true)
+         } else if (hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) registerAsynchronousCompletions()

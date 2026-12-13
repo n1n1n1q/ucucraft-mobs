@@ -1,0 +1,13 @@
+// Run in the pinned BetterModel checkout. Use its own API dependency versions.
+gradle.beforeProject { p ->
+    if (p.path == ':bettermodel-api') {
+        p.pluginManager.withPlugin('java') {
+            p.tasks.register('verifySea', JavaExec) {
+                dependsOn p.tasks.named('classes')
+                classpath = p.sourceSets.main.output + p.configurations.testRuntimeClasspath
+                mainClass = new File(p.findProperty('seaRoot'), 'tools/CheckModels.java').absolutePath
+                args new File(p.findProperty('seaRoot'), 'build/sea/sea-content.zip').absolutePath, new File(p.findProperty('seaRoot'), 'build/sea/roster.tsv').readLines().size()
+            }
+        }
+    }
+}

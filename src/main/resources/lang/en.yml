@@ -3,7 +3,7 @@ prefix: "<gray>[<gradient:#c1121f:#f08a5d>Mobs</gradient>]</gray> "
 
 command:
   no-permission: "<red>You don't have permission to do that."
-  unknown: "<red>Unknown command. Use <yellow>/ucmobs reload|info|swarm</yellow>."
+  unknown: "<red>Unknown command. Use <yellow>/ucmobs reload|info|swarm|test</yellow>."
   reload:
     success: "<green>Configuration and language reloaded."
     failed: "<red>Reload failed — check the console."
