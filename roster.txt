@@ -240,6 +240,19 @@ dolphin none hush Gulper Angler | role=sea weight=2
 parrot none gust Squall Petrel | role=sea weight=5
 dolphin none gust Tidecoil Serpent | role=sea weight=1
 
+# Black Sail crews. The pirate package puts these aboard ships; they never spawn on their own.
+[black_sails 2c2a38 a23b35 e6b53c -]
+zombie bandana swift Deckhand
+creeper keg ember Powder Monkey
+skeleton tricorn mark Crowsnest Marksman
+husk kerchief ember Sooty Gunner
+husk hook bulky Chainhook Boatswain
+husk tricorn bulky Captain Blacktide
+drowned chains root Keelhauled
+silverfish none spore Bilge Rat
+silverfish cannon sturdy Broadside Hermit
+parrot none mark Plunder Macaw | role=sea
+
 # Existing configured encounter IDs remain valid.
 [encounters 39274f 736ca4 e77cff -]
 skeleton stitch swift SkeletalMinion

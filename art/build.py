@@ -48,9 +48,9 @@ def guide_entry(mob, data):
                 channels.setdefault(k['channel'][0], []).append([k['time'], float(p['x']), float(p['y']), float(p['z'])])
             tracks.append([index[uid], channels])
         clips[a['name']] = [a['length'], a['loop'] == 'loop', tracks]
-    place = {'*': 'Event', '-': 'Encounter'}.get(mob.regions[0], 'Open water' if mob.regions[0][0] == '~' else 'Region')
+    place = {'*': 'Event', '-': 'Pirate ship' if mob.pool == 'black_sails' else 'Encounter'}.get(mob.regions[0], 'Open water' if mob.regions[0][0] == '~' else 'Region')
     return dict(id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=mob.pool.replace('_', ' ').title(), place=place,
-                base={'elemental': 'elemental', 'sea': 'sea creature'}.get(mob.role, 'crab' if mob.species == 'silverfish' else mob.species), trait=build_pack.TRAITS[mob.trait],
+                base={'elemental': 'elemental', 'sea': 'sea creature'}.get(mob.role, 'rat' if mob.slug == 'bilge_rat' else 'crab' if mob.species == 'silverfish' else mob.species), trait=build_pack.TRAITS[mob.trait],
                 size=data['resolution']['width'], png=data['textures'][0]['source'].split(',')[1],
                 bones=[[g['origin'], g['rotation'], parents[i]] for i, g in enumerate(data['groups'])], cubes=cubes, clips=clips)
 

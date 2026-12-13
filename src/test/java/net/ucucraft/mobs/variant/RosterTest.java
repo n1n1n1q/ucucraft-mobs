@@ -35,15 +35,15 @@ class RosterTest {
     }
 
     @Test void completeness() {
-        assertEquals(183, roster.byId.size());
+        assertEquals(193, roster.byId.size());
         assertEquals(9, roster.byId.values().stream().filter(Roster.Variant::elemental).count());
-        assertEquals(13, roster.byId.values().stream().filter(Roster.Variant::sea).count());
-        assertEquals(33, roster.byId.values().stream().filter(v -> v.species().equals("CREEPER")).count());
+        assertEquals(14, roster.byId.values().stream().filter(Roster.Variant::sea).count());
+        assertEquals(34, roster.byId.values().stream().filter(v -> v.species().equals("CREEPER")).count());
         for (String pool : List.of("blood_moon","sandstorm","solar_eclipse"))
             assertEquals(16, roster.byId.values().stream().filter(v -> v.pool().equals(pool) && !v.elemental()).count());
         for (String key : List.of("SkeletalMinion", "SwarmWraith", "InfernalArcher", "VoidStalker"))
             assertTrue(roster.byId.containsKey(key));
-        assertEquals(183, roster.byId.values().stream().map(Roster.Variant::slug).distinct().count());
+        assertEquals(193, roster.byId.values().stream().map(Roster.Variant::slug).distinct().count());
     }
 
     @Test void elementalsReplaceLocalSpawns() {
@@ -63,7 +63,8 @@ class RosterTest {
 
     @Test void everySeaCreatureKnowsHowToMove() {
         for (var v : roster.byId.values()) if (v.sea()) assertTrue(SeaLife.of(v.slug()).speed > 0);
-        assertEquals(SeaLife.values().length, roster.waters(List.of("open", "warm", "cold", "deep", "storm")).size());
+        // The macaw only comes with a pirate ship.
+        assertEquals(SeaLife.values().length - 1, roster.waters(List.of("open", "warm", "cold", "deep", "storm")).size());
         assertTrue(roster.waters(List.of("open", "cold")).stream().noneMatch(v -> v.slug().equals("isleback_turtle")));
         // Vanilla spawns never turn into sea life.
         assertFalse(roster.eligible("DOLPHIN"));

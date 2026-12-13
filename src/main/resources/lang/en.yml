@@ -3,7 +3,7 @@ prefix: "<gray>[<gradient:#c1121f:#f08a5d>Mobs</gradient>]</gray> "
 
 command:
   no-permission: "<red>You don't have permission to do that."
-  unknown: "<red>Unknown command. Use <yellow>/ucmobs reload|info|swarm|test</yellow>."
+  unknown: "<red>Unknown command. Use <yellow>/ucmobs reload|info|swarm|test|pirates</yellow>."
   reload:
     success: "<green>Configuration and language reloaded."
     failed: "<red>Reload failed — check the console."
@@ -21,3 +21,21 @@ event:
     nearby: '<gold>A swarm is still nearby · <count> living swarm mobs.</gold>'
     spawned: "<red>A swarm of <white><count></white> creatures descends on your group!"
     cleared: "<green>The swarm has been defeated."
+
+  pirates:
+    sloop: "<white>Black Sail sloop</white>"
+    brig: "<white>brig of Captain Blacktide</white>"
+    coffer: "Pirate coffer"
+    bar: "<red>☠ <ship></red><gray> · crew <white><crew></white></gray>"
+    bar-plunder: "<gold>The <ship> is adrift. She sinks in <white><seconds></white> s</gold>"
+    sighted: "<red>Black sails ahead! A <ship> is bearing down on you."
+    boarding: "<red>Grapples! They are coming aboard."
+    snapped: "<gold>The lines snap. You are free, for now."
+    taunt: "<gold>Their boarders are dead, but the leader still guards the coffer. Cross over and take it."
+    beaten: "<green>The leader has fallen and the crew of the <ship> goes over the side. The coffer on the quarterdeck is yours."
+    sunk: "<green>The <ship> is going down! Look for what floats free."
+    gone: "<gray>The black sails slip over the horizon."
+    locked: "<red>The leader still holds the key."
+    need-ship: "<yellow>Stand or sit on a BlockShips ship at sea first."
+    no-room: "<yellow>No open water for a pirate ship here, or one is already close."
+    off: "<yellow>Pirate ships need the BlockShips and DefCoreLib plugins."

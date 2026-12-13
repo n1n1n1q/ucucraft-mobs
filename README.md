@@ -1,8 +1,8 @@
 # UCUCraft Mobs
 
-[Browse the 183 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md)
+[Browse the 193 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
 
-Targets Paper 26.4 build 61 and Java 25. BetterMob manages the native Minecraft mobs. UCUCraft puts a full animated BetterModel body over each one, hides the vanilla body, selects pools, applies combat traits, steers sea creatures, scales difficulty and runs swarms.
+Targets Paper 26.4 build 61 and Java 25. BetterMob manages the native Minecraft mobs. UCUCraft puts a full animated BetterModel body over each one, hides the vanilla body, selects pools, applies combat traits, steers sea creatures, sends pirate ships, scales difficulty and runs swarms.
 
 ## Visual design
 
@@ -12,7 +12,7 @@ Every mob starts from the proportions of its vanilla counterpart and gets its ow
 |---|---|
 | `art/paint.py`, `art/kit.py`, `art/parts.py` | Palettes, materials, shading and reusable props |
 | `art/rigs.py`, `art/creatures.py` | Skeletons and animations for land mobs, elementals and sea life |
-| `art/mobs_a.py` to `art/mobs_e.py` | One function per mob |
+| `art/mobs_a.py` to `art/mobs_f.py` | One function per mob |
 | `art/sheet.py` | Contact sheets for checking models without the game |
 | `art/guide.html` | Template for the interactive field guide |
 
@@ -27,6 +27,7 @@ The client still draws some parts of an invisible mob, so a few species stand in
 - Spiders are scaled to 0.86 so their glowing eyes sit inside the new head.
 - Crabs replace spiders but run on a silverfish, which has no glowing eyes.
 - Elementals run on a stray. Its arrows become thrown sand, ice, embers and so on.
+- The Bilge Rat and the hermit crabs also run on a silverfish.
 - Sea creatures run on a dolphin, cod, turtle or parrot with its AI off. `Voyages.java` steers them.
 
 ## Build
@@ -41,7 +42,7 @@ sh gradlew build
 python3 tools/test_content.py
 ```
 
-The engine script checks out [BetterMob d92cdd6](https://github.com/HyperGaming99/bettermob/tree/d92cdd670c5302db770e5b4f011e904461d143a9) and [BetterModel ef208f2](https://github.com/toxicity188/BetterModel/tree/ef208f2025e3d0ebf0277e9b4369fb8bedf977b6) under `build/upstream`. The included Paper 26.4 patch uses Cloud's asynchronous completion fallback when the legacy argument registry is absent. Gradle resolves JDK 21 for older Paper remappers. The BetterMob compiler targets Java 21 using JDK 25. Keep the resulting two jars in `libs/`. The project uses sibling Countries, Weather and Natural Resources builds or the matching compile-only jars named in [build.gradle.kts](build.gradle.kts).
+The engine script checks out [BetterMob d92cdd6](https://github.com/HyperGaming99/bettermob/tree/d92cdd670c5302db770e5b4f011e904461d143a9) and [BetterModel ef208f2](https://github.com/toxicity188/BetterModel/tree/ef208f2025e3d0ebf0277e9b4369fb8bedf977b6) under `build/upstream`. The included Paper 26.4 patch uses Cloud's asynchronous completion fallback when the legacy argument registry is absent. Gradle resolves JDK 21 for older Paper remappers. The BetterMob compiler targets Java 21 using JDK 25. Keep the resulting two jars in `libs/`. The project uses sibling Countries, Weather and Natural Resources builds or the matching compile-only jars named in [build.gradle.kts](build.gradle.kts). Pirate ships also need `BlockShips-0.0.19-ucucraft.1.jar` and `defCoreLib-0.5.0.jar` in `libs/` to compile. On the server both are optional. Without them no pirate ships sail and everything else works.
 
 To verify geometry, head rotation tags and required clips in BetterModel's strict parser with a stub platform, run this after building both repositories.
 
@@ -60,7 +61,9 @@ root=$PWD
 
 ## Authoring
 
-Edit [roster.txt](roster.txt) for traits, weights and spawn pools. An asterisk marks an event pool, a tilde marks open water, and a dash marks encounter-only definitions. Add a drawing function with the same slug in `art/`. [variants.yml](src/main/resources/variants.yml) controls biome fallbacks and regional finds.
+Edit [roster.txt](roster.txt) for traits, weights and spawn pools. An asterisk marks an event pool, a tilde marks open water, and a dash marks encounter-only definitions. Add a drawing function with the same slug in `art/`. [MOB_DESIGN.md](MOB_DESIGN.md) has the requirements and the steps. [variants.yml](src/main/resources/variants.yml) controls biome fallbacks and regional finds.
+
+Pirate ships are drawn in [ships/sloop.txt](src/main/resources/ships/sloop.txt) and `ships/brig.txt` as stretched blocks, invisible colliders, guns and crew stations. The header of the sloop explains the format. A copy in `plugins/UCUCraftMobs/ships/` overrides the bundled drawing and is read again for every raid, so a ship can be changed without a restart.
 
 `$ART_PYTHON art/build.py` redraws everything into `build/sea`, including `field-guide.html`. Copy `build/sea/BESTIARY.md` here and rebuild the plugin. The guide shows the real models, textures and clips and works offline.
 
@@ -83,8 +86,8 @@ Operators with `mobs.command` and `mobs.command.test` can stand on flat ground a
 
 | Command | Action |
 |---|---|
-| `/ucm test auto` | Show all 183 in order for six seconds each. Stay facing an open spot. |
-| `/ucm test 87` | Jump to a number from 1 to 183. |
+| `/ucm test auto` | Show all 193 in order for six seconds each. Stay facing an open spot. |
+| `/ucm test 87` | Jump to a number from 1 to 193. |
 | `/ucm test sea_totality_creeper` | View an ID directly. Use Tab for suggestions. |
 | `/ucm test next` or `/ucm test prev` | Step through the current models or heads. |
 | `/ucm test live` | Replace the current model with an active version seven blocks ahead. Use an isolated test area. |
@@ -95,6 +98,9 @@ Operators with `mobs.command` and `mobs.command.test` can stand on flat ground a
 | `ucm test verify` | Empty server console only. Briefly spawn and remove one test mob per tick above world spawn. Check the server log for the visibility result. |
 | `/ucm test pack` | Request the configured client pack again. |
 
-Single previews expire after two minutes. Leaving or changing worlds clears your test. Test mobs cannot drop loot or roll difficulty companions. Live mobs can damage players. The 89 player heads are preview-only, separate from the 183 models.
+| `/ucm pirates sloop` or `/ucm pirates brig` | Call a pirate ship while you stand on or sit in a BlockShips vessel at sea. |
+| `/ucm pirates info` or `/ucm pirates clear` | List or remove pirate ships. Both work from console. |
+
+Single previews expire after two minutes. Leaving or changing worlds clears your test. Test mobs cannot drop loot or roll difficulty companions. Live mobs can damage players. The 89 player heads are preview-only, separate from the 193 models.
 
 To send the BetterModel pack on join, publish the generated client ZIP and set `model-pack.url` and `model-pack.sha1` in UCUCraftMobs/config.yml. Run `/ucm reload` after updating them. Use a new URL and SHA-1 whenever the generated pack changes.

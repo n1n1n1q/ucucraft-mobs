@@ -35,7 +35,7 @@ ELEMENTAL = (24, .27, 4)
 SEA = dict(harbor_gull=(6, 0), squall_petrel=(14, 3), moon_jelly=(8, 2), stormcap_jelly=(14, 3),
            sunscale_flyingfish=(4, 0), sailwing_manta=(30, 0), isleback_turtle=(80, 0),
            wreckmaw_shark=(34, 6), frostfin_shark=(38, 6), gulper_angler=(44, 8),
-           lantern_whale=(160, 0), floeback_whale=(160, 0), tidecoil_serpent=(120, 8))
+           plunder_macaw=(10, 3), lantern_whale=(160, 0), floeback_whale=(160, 0), tidecoil_serpent=(120, 8))
 # What each body wears under its decorations, for the bestiary.
 BODY = dict(elemental='Elemental', sea='Sea creature')
 
@@ -83,16 +83,18 @@ def definition(mob):
         hp, speed = hp - 2, speed * 1.15
     elif mob.trait == 'bulky':
         hp, speed = round(hp * 1.35), speed * .88
+    if mob.slug == 'captain_blacktide':
+        hp, speed, damage = 90, .23, 6
     fields = [f'{mob.key}:', f'  Type: {mob.species.upper()}', f"  Display: '&f{mob.name}'",
               # Empty on purpose. A missing field makes BetterMob attach its own model.
               "  Model: ''", f'  Health: {hp}', f'  Damage: {damage}', '  Options:']
     if speed:
         fields.append(f'    MovementSpeed: {speed:.4f}')
-    immune = mob.species in ('husk', 'stray', 'bogged') or mob.pool == 'sandstorm' or mob.role != '-'
+    immune = mob.species in ('husk', 'stray', 'bogged') or mob.pool in ('sandstorm', 'black_sails') or mob.role != '-'
     fields.append(f'    PreventSunburn: {str(immune).lower()}')
     if mob.trait == 'scout':
         fields.append('    FollowRange: 36')
-    if mob.trait == 'sturdy' or mob.slug in ('tidecoil_serpent', 'lantern_whale', 'floeback_whale', 'isleback_turtle'):
+    if mob.trait == 'sturdy' or mob.slug in ('captain_blacktide', 'tidecoil_serpent', 'lantern_whale', 'floeback_whale', 'isleback_turtle'):
         fields.append('    KnockbackResistance: 0.6')
     if mob.species in ('stray', 'skeleton', 'bogged'):
         fields.extend(['  Equipment:', '    - BOW:HAND'])
@@ -115,13 +117,13 @@ def build(out):
         if m.pool != last:
             last = m.pool
             first = m.regions[0]
-            place = {'*': 'Event', '-': 'Swarm and difficulty extras'}.get(first)
+            place = {'*': 'Event', '-': 'Pirate ships' if m.pool == 'black_sails' else 'Swarm and difficulty extras'}.get(first)
             if first.startswith('~'):
                 place = {'open': 'Any ocean', 'warm': 'Temperate and warm oceans', 'cold': 'Cold and frozen oceans',
                          'deep': 'Deep oceans', 'storm': 'Any ocean in rain or thunder'}[first[1:]]
             guide.extend(['', '## ' + m.pool.replace('_', ' ').title(), '', place or ', '.join(m.regions), '',
                           '| Mob | Body | Behaviour | BetterMob ID |', '|---|---|---|---|'])
-        body = BODY.get(m.role, 'Crab' if m.species == 'silverfish' else m.species.title())
+        body = BODY.get(m.role, 'Rat' if m.slug == 'bilge_rat' else 'Crab' if m.species == 'silverfish' else m.species.title())
         if m.role == 'elemental':
             body += ' (' + ', '.join(m.replaces) + ' spawns)'
         guide.append(f'| {m.name} | {body} | {TRAITS[m.trait]} | `{m.key}` |')

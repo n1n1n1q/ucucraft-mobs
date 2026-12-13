@@ -19,7 +19,24 @@ public enum Msg {
 
     SWARM_NEARBY("event.swarm.nearby"),
     SWARM_SPAWNED("event.swarm.spawned"),
-    SWARM_CLEARED("event.swarm.cleared");
+    SWARM_CLEARED("event.swarm.cleared"),
+
+    PIRATES_SLOOP("event.pirates.sloop"),
+    PIRATES_BRIG("event.pirates.brig"),
+    PIRATES_COFFER("event.pirates.coffer"),
+    PIRATES_BAR("event.pirates.bar"),
+    PIRATES_BAR_PLUNDER("event.pirates.bar-plunder"),
+    PIRATES_SIGHTED("event.pirates.sighted"),
+    PIRATES_BOARDING("event.pirates.boarding"),
+    PIRATES_SNAPPED("event.pirates.snapped"),
+    PIRATES_TAUNT("event.pirates.taunt"),
+    PIRATES_BEATEN("event.pirates.beaten"),
+    PIRATES_SUNK("event.pirates.sunk"),
+    PIRATES_GONE("event.pirates.gone"),
+    PIRATES_LOCKED("event.pirates.locked"),
+    PIRATES_NEED_SHIP("event.pirates.need-ship"),
+    PIRATES_NO_ROOM("event.pirates.no-room"),
+    PIRATES_OFF("event.pirates.off");
 
     private final String path;
 

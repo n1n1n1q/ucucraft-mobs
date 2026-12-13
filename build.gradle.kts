@@ -14,6 +14,8 @@ repositories {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.4.build.61-alpha")
     compileOnly(files("libs/bettermob-1.3.0.jar", "libs/bettermodel-3.9.0-paper.jar"))
+    // Pirate ships. Optional on the server, needed to compile.
+    compileOnly(files("libs/BlockShips-0.0.19-ucucraft.1.jar", "libs/defCoreLib-0.5.0.jar"))
     if (file("../ucucraft-weather").isDirectory) {
         compileOnly("net.ucucraft:ucucraft-weather:0.1.0")
     } else {
@@ -25,6 +27,8 @@ dependencies {
         compileOnly(files("libs/UcucraftNaturalResources-0.1.0.jar"))
     }
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    // Vectors, for the ship and cannonball arithmetic.
+    testImplementation("io.papermc.paper:paper-api:26.4.build.61-alpha")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     if (file("../ucucraft-countries").isDirectory) {
         compileOnly("com.ucucraft:countries:1.3.0")

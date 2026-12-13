@@ -6,6 +6,7 @@ import eu.northsoft.bettermob.api.event.mob.BetterMobLoadEvent;
 import kr.toxicity.model.api.BetterModel;
 import net.kyori.adventure.text.Component;
 import net.ucucraft.mobs.mob.MobTags;
+import net.ucucraft.mobs.pirate.Stage;
 import net.ucucraft.mobs.scaling.SpawnGuard;
 import net.ucucraft.mobs.variant.Roster.Variant;
 import org.bukkit.*;
@@ -26,7 +27,7 @@ import java.io.File;
 import java.util.*;
 import java.util.random.RandomGenerator;
 
-public final class RegionalVariants implements Listener {
+public final class RegionalVariants implements Listener, Stage {
     private record Find(Material supply, Material template, String customPattern, String profession) {}
     private final Map<String, Find> finds = new HashMap<>();
     private final MobTags tags;
@@ -160,6 +161,14 @@ public final class RegionalVariants implements Listener {
     }
 
     Bodies bodies() { return bodies; }
+
+    @Override public LivingEntity enlist(String slug, Location at) {
+        var v = roster.byId.get("sea_" + slug);
+        return v == null || !installed(v) ? null : guard.spawn(engine, v.id(), at, MobTags.Origin.VARIANT);
+    }
+    @Override public void play(LivingEntity mob, String clip) { bodies.play(mob, clip); }
+    @Override public void hold(LivingEntity mob, String clip, boolean on) { bodies.hold(mob, clip, on); }
+    @Override public void carried(LivingEntity mob, double dx, double dz) { bodies.carried(mob, dx, dz); }
 
     /** Every 20 seconds. Wildlife and raiders that meet players on the open sea. */
     public void voyages() { voyages.encounters(roster, this::installed); }

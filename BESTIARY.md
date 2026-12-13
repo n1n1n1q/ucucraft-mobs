@@ -1,6 +1,6 @@
 # Sundered Sea bestiary
 
-183 mobs. Each one is a full animated model over a hidden vanilla mob that keeps its usual AI and hitbox. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
+193 mobs. Each one is a full animated model over a hidden vanilla mob that keeps its usual AI and hitbox. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
 
 Land pools use map regions and fall back to local biomes. Event pools take priority. Effects trigger on a successful hit against a player, including arrows. Creepers affect players within four blocks when they burst. Their bursts leave terrain intact.
 
@@ -395,6 +395,23 @@ Any ocean in rain or thunder
 |---|---|---|---|
 | Squall Petrel | Sea creature | Pushes away | `sea_squall_petrel` |
 | Tidecoil Serpent | Sea creature | Pushes away | `sea_tidecoil_serpent` |
+
+## Black Sails
+
+Pirate ships
+
+| Mob | Body | Behaviour | BetterMob ID |
+|---|---|---|---|
+| Deckhand | Zombie | 15% faster, lighter build | `sea_deckhand` |
+| Powder Monkey | Creeper | Burns for 2s | `sea_powder_monkey` |
+| Crowsnest Marksman | Skeleton | Glowing for 6s | `sea_crowsnest_marksman` |
+| Sooty Gunner | Husk | Burns for 2s | `sea_sooty_gunner` |
+| Chainhook Boatswain | Husk | 35% more health, 12% slower | `sea_chainhook_boatswain` |
+| Captain Blacktide | Husk | 35% more health, 12% slower | `sea_captain_blacktide` |
+| Keelhauled | Drowned | Slowness III for 1s | `sea_keelhauled` |
+| Bilge Rat | Rat | Poison for 3s | `sea_bilge_rat` |
+| Broadside Hermit | Crab | Resists knockback | `sea_broadside_hermit` |
+| Plunder Macaw | Sea creature | Glowing for 6s | `sea_plunder_macaw` |
 
 ## Encounters
 

@@ -16,6 +16,12 @@ dependencies:
     UcucraftNaturalResources:
       required: false
       load: BEFORE
+    BlockShips:
+      required: false
+      load: BEFORE
+    DefCoreLib:
+      required: false
+      load: BEFORE
     BetterMob:
       required: true
       load: BEFORE

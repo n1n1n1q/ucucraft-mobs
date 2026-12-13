@@ -15,6 +15,7 @@ import net.ucucraft.mobs.metric.MetricService;
 import net.ucucraft.mobs.mob.MobTags;
 import net.ucucraft.mobs.variant.RegionalVariants;
 import net.ucucraft.mobs.variant.MobShowcase;
+import net.ucucraft.mobs.pirate.Pirates;
 import net.ucucraft.mobs.reward.RewardService;
 import net.ucucraft.mobs.scaling.IgnoreTargetListener;
 import net.ucucraft.mobs.scaling.ScalingService;
@@ -38,6 +39,7 @@ public final class MobsPlugin extends JavaPlugin {
     private MobShowcase showcase;
     private RewardService rewards;
     private SwarmService swarm;
+    private Pirates pirates;
 
     @Override
     public void onEnable() {
@@ -60,6 +62,8 @@ public final class MobsPlugin extends JavaPlugin {
         showcase = new MobShowcase(this, engine, guard, tags, variants);
         getServer().getPluginManager().registerEvents(showcase, this);
         reloadAll();
+        if (Pirates.possible()) pirates = new Pirates(this, variants, lang, rewards, difficulty, random);
+        else getLogger().info("BlockShips is not installed, so no pirate ships will sail.");
         getServer().getScheduler().runTaskTimer(this, variants::patrols, 600, 600);
         getServer().getScheduler().runTaskTimer(this, variants::voyages, 400, 400);
 
@@ -71,11 +75,12 @@ public final class MobsPlugin extends JavaPlugin {
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar()
                 .register("ucmobs", "UCUCraft mobs", List.of("ucm"),
-                        new MobsCommand(lang, difficulty, swarm, showcase, this::reloadAll)));
+                        new MobsCommand(lang, difficulty, swarm, showcase, pirates, this::reloadAll)));
     }
 
     @Override
     public void onDisable() {
+        if (pirates != null) pirates.stop();
         if (showcase != null) showcase.stop();
         if (variants != null) variants.stop();
         if (swarm != null) {

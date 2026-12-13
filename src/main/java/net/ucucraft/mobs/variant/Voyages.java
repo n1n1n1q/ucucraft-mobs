@@ -2,6 +2,7 @@ package net.ucucraft.mobs.variant;
 
 import eu.northsoft.bettermob.api.BetterMobAPI;
 import net.ucucraft.mobs.mob.MobTags;
+import net.ucucraft.mobs.pirate.Hulls;
 import net.ucucraft.mobs.scaling.SpawnGuard;
 import net.ucucraft.mobs.variant.Roster.Variant;
 import net.ucucraft.mobs.variant.SeaLife.Mood;
@@ -155,7 +156,9 @@ final class Voyages {
             }
             if (!s.entity.hasAI()) continue; // A showcase exhibit stays put.
             s.age += 2;
-            Player near = nearest(s.entity.getLocation(), 72);
+            // A macaw belongs to its ship, which appears further away than wildlife does.
+            boolean crew = s.life == SeaLife.PLUNDER_MACAW;
+            Player near = nearest(s.entity.getLocation(), crew ? 130 : 72);
             if (near == null ? s.age > 100 : s.age > 20 * 300 && near.getLocation().distanceSquared(s.entity.getLocation()) > 40 * 40) {
                 s.entity.remove();
                 all.remove();
@@ -178,7 +181,10 @@ final class Voyages {
             fall(s, at, surface);
             return;
         }
-        if (life.leaps() && (s.leap -= 2) <= 0 && at.getY() > surface - life.depth - 2) {
+        Hulls.Hull hull = Hulls.of(near);
+        double room = entity.getWidth() / 2 + .7;
+        boolean crowded = hull != null && hull.clear(at.toVector().add(s.heading.clone().multiply(7)), room + 1) != null;
+        if (life.leaps() && (s.leap -= 2) <= 0 && !crowded && at.getY() > surface - life.depth - 2) {
             s.leap = 240 + random.nextInt(500);
             s.airborne = true;
             boolean huge = life.size > 2;
@@ -199,10 +205,14 @@ final class Voyages {
         if (boarding) {
             goal = prey.getLocation().add(0, life.mood == Mood.STALK ? 0 : .4, 0).toVector();
             speed *= life.mood == Mood.HUNT ? 1.25 : 1.7;
+            // Nothing swims through a hull. A serpent rises at the rail and strikes over it.
+            boolean over = hull != null && life.mood == Mood.STALK;
+            if (over) goal = hull.beside(at.toVector(), goal, room - .4);
             s.strike -= 2;
             if (life.mood != Mood.HUNT && s.strike <= 0) s.cooldown = 60; // Missed. Climb or dive away first.
             double reach = 1.2 + entity.getWidth() / 2;
-            if (entity.getBoundingBox().getCenter().distance(prey.getBoundingBox().getCenter()) < reach + 1) {
+            if (entity.getBoundingBox().getCenter().distance(prey.getBoundingBox().getCenter()) < reach + 1
+                    || over && at.toVector().distance(goal) < 1.8 && at.distance(prey.getLocation()) < reach + 5) {
                 bite(s, prey);
                 s.strike = 0;
             }
@@ -211,9 +221,11 @@ final class Voyages {
                 if (life.mood == Mood.STALK && at.distance(prey.getLocation()) > 8 && random.nextBoolean()) spit(s, prey);
                 else s.strike = 44;
             }
-            s.angle += s.side * speed * 2 / life.orbit;
+            s.angle += s.side * speed * 2 / (life.orbit + (hull == null ? 0 : hull.length()));
             double wobble = life.orbit * (1 + .25 * Math.sin(s.age * .013 + s.side));
-            goal = person.toVector().add(new Vector(Math.cos(s.angle) * wobble, 0, Math.sin(s.angle) * wobble));
+            // Around a ship the lane follows the hull, so nothing cuts across the deck.
+            goal = hull != null ? hull.lane(s.angle, wobble)
+                    : person.toVector().add(new Vector(Math.cos(s.angle) * wobble, 0, Math.sin(s.angle) * wobble));
             goal.setY(surface - life.depth + Math.sin(s.age * .03) * Math.min(1.2, Math.abs(life.depth) * .25 + .15));
             // A creature left behind swims faster to rejoin the ship instead of cutting across it.
             if (at.distanceSquared(person) > life.orbit * life.orbit * 4) speed *= 1.6;
@@ -221,6 +233,10 @@ final class Voyages {
         Vector want = goal.subtract(at.toVector());
         if (want.lengthSquared() > .01) want.normalize();
         if (life.mood != Mood.DRIFT) avoid(s, at, want, surface);
+        if (hull != null && !life.mood.flies() && s.strike <= 0 && at.getY() + entity.getHeight() > hull.keel()) {
+            Vector out = hull.clear(at.toVector().add(s.heading.clone().multiply(2)), room);
+            if (out != null) want.multiply(.4).add(out.multiply(1.4));
+        }
         s.heading = s.heading.multiply(.86).add(want.multiply(.14));
         if (s.heading.lengthSquared() < .02) s.heading = new Vector(random.nextDouble(-1, 1), 0, random.nextDouble(-1, 1));
         s.heading.normalize();

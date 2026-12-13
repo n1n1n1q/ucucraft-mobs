@@ -16,7 +16,9 @@ enum SeaLife {
     GULPER_ANGLER(Mood.HUNT, 1.3f, 2, .24, 7, 12, 12, 1, 1, "entity.guardian.ambient", "GLOW_INK_SAC", 1),
     TIDECOIL_SERPENT(Mood.STALK, 1.35f, 2.6, .34, -.3, 10, 8, 1, 1, "entity.elder_guardian.ambient", "PRISMARINE_CRYSTALS", 1),
     HARBOR_GULL(Mood.SOAR, .55f, .9, .34, -9, 12, 1, 3, 5, "entity.parrot.ambient", "FEATHER", .6),
-    SQUALL_PETREL(Mood.SWOOP, .7f, 1.2, .46, -8, 12, 1, 2, 3, "entity.parrot.imitate.phantom", "FEATHER", 1);
+    SQUALL_PETREL(Mood.SWOOP, .7f, 1.2, .46, -8, 12, 1, 2, 3, "entity.parrot.imitate.phantom", "FEATHER", 1),
+    /** Comes with a pirate ship, never alone. */
+    PLUNDER_MACAW(Mood.SWOOP, .8f, 1, .42, -7, 10, 1, 1, 1, "entity.parrot.ambient", "GOLD_NUGGET", 1);
 
     enum Mood {
         /** Barely moves and stings on touch. */ DRIFT,

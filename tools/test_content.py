@@ -35,8 +35,8 @@ class IndexTest(unittest.TestCase):
 
     def test_coverage(self):
         mobs = list(roster())
-        self.assertEqual(183, len(mobs))
-        self.assertEqual(160, sum(m.role == '-' for m in mobs) - 1)  # The Cask Hermit is new but keeps native AI.
+        self.assertEqual(193, len(mobs))
+        self.assertEqual(169, sum(m.role == '-' for m in mobs) - 1)  # The Cask Hermit is new but keeps native AI.
         self.assertEqual(set(SEA), {m.slug for m in mobs if m.role == 'sea'})
         self.assertEqual(32, len({r for m in mobs for r in m.regions if r[0] not in '-*~'}))
 
@@ -79,7 +79,7 @@ class ModelTest(unittest.TestCase):
 
     def test_every_mob_has_a_distinct_model(self):
         self.assertEqual({m.slug for m in roster()}, set(self.models))
-        self.assertEqual(183, len({d['textures'][0]['source'] for d in self.models.values()}))
+        self.assertEqual(193, len({d['textures'][0]['source'] for d in self.models.values()}))
 
     def test_clips(self):
         need = {'zombie': {'aggro', 'attack', 'swim'}, 'husk': {'aggro', 'attack'}, 'drowned': {'aggro', 'attack', 'swim'},

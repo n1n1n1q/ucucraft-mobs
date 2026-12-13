@@ -16,7 +16,7 @@ Daylight sandstorms also roll once every 30 seconds per exposed survival or adve
 
 The blood moon is a spawn schedule. It leaves the sky unchanged. By default it runs from tick 13000 through 22999 on Overworld days 0, 24, 48 and so on. `blood-moon-every` counts eight-day lunar cycles. Zero turns off this fallback. An explicit `blood_moon` from Weather also activates the pool. Existing mobs keep their identity after an event ends.
 
-The 33 specialized creepers keep their normal blast damage. Their burst clears the block damage list and adds a short effect only to visible players within four blocks. Other attack traits trigger on damaging hits, including projectiles. The four remaining models serve difficulty extras and swarms. Swarm drops use their own reward table.
+The 34 specialized creepers keep their normal blast damage. Their burst clears the block damage list and adds a short effect only to visible players within four blocks. Other attack traits trigger on damaging hits, including projectiles. The four remaining models serve difficulty extras and swarms. Swarm drops use their own reward table.
 
 ## Elementals
 
@@ -35,7 +35,28 @@ Every 20 seconds each survival or adventure player on an ocean has a 35% chance 
 | Wreckmaw Shark, Frostfin Shark, Gulper Angler | Hunt players who are in the water. |
 | Tidecoil Serpent | Stalks ships in storms, spits and rams. |
 
-Creatures attack players and never damage blocks or ships. Change `sea-encounters` in `config.yml` to adjust or disable them.
+Creatures attack players and never damage blocks or ships. Around a BlockShips vessel they follow a lane outside the hull and turn away from it. The serpent rises at the rail and strikes over it. Change `sea-encounters` in `config.yml` to adjust or disable them.
+
+## Pirate ships
+
+With BlockShips and DefCoreLib installed, the Black Sails hunt crewed ships in ocean biomes. Each ship with a survival or adventure player aboard has a 4% chance every 20 seconds. Everyone aboard then has 30 quiet minutes. At most two pirate ships are out at once. They need open water between both ships, and never come on peaceful difficulty or with natural mob spawning off.
+
+| Ship | Hull | Leader | Crew |
+|---|---|---|---|
+| Sloop | 90 | Chainhook Boatswain | Two gunners, a marksman in the nest and five boarders |
+| Brig | 170 | Captain Blacktide | Three gunners, a marksman, a Broadside Hermit and eight boarders |
+
+Each extra sailor aboard makes a brig more likely. Hulls are up to 50% stronger where the local difficulty is high.
+
+1. **Chase.** The ship appears 56 to 74 blocks away. Outrun it by 130 blocks and it gives up.
+2. **Broadsides.** It circles at 24 blocks. A gunner holds a match to the gun for a second, then fires. A hit takes 8% of your ship's health. Below 35% they aim wide, because they want the cargo. Killing every gunner silences the guns.
+3. **Boarding.** After three volleys, or sooner if your ship stops or is badly hurt, they come alongside and throw grapples. The lines slow your ship. They snap if you still get 10 blocks clear. Boarders leap across one at a time.
+4. **The leader.** The leader stays on the quarterdeck. Cross over and fight, or hold your deck for about half a minute and the leader comes to you. The captain also raises the Keelhauled from the water.
+5. **The coffer.** When the leader falls the crew goes overboard and the coffer unlocks. The ship sinks two minutes later.
+
+You can also sink them. A dispensed arrow takes 6 from the hull, a fire charge 10, a trident 8, an arrow from a hand bow 2.5 and a melee hit up to 3. Half of the hoard floats free and the rest is lost.
+
+Pirate ships never damage blocks. They cannot be piloted, packed up or claimed, and are not saved with the world. Change `pirates` in `config.yml` for the odds and damage, and `pirate-sloop` and `pirate-brig` under `rewards` for the loot.
 
 ## Regional finds
 

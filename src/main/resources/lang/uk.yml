@@ -3,7 +3,7 @@ prefix: "<gray>[<gradient:#c1121f:#f08a5d>Моби</gradient>]</gray> "
 
 command:
   no-permission: "<red>У вас немає дозволу на цю дію."
-  unknown: "<red>Невідома команда. Використайте <yellow>/ucmobs reload|info|swarm|test</yellow>."
+  unknown: "<red>Невідома команда. Використайте <yellow>/ucmobs reload|info|swarm|test|pirates</yellow>."
   reload:
     success: "<green>Конфігурацію та мову перезавантажено."
     failed: "<red>Помилка перезавантаження — перевірте консоль."
@@ -21,3 +21,21 @@ event:
     nearby: '<gold>Поблизу досі триває навала · живих мобів: <count>.</gold>'
     spawned: "<red>Рій з <white><count></white> істот насувається на вашу групу!"
     cleared: "<green>Рій переможено."
+
+  pirates:
+    sloop: "<white>шлюп Чорних Вітрил</white>"
+    brig: "<white>бриг капітана Чорноприпливного</white>"
+    coffer: "Піратська скриня"
+    bar: "<red>☠ <ship></red><gray> · екіпаж: <white><crew></white></gray>"
+    bar-plunder: "<gold>Піратський <ship> дрейфує. Потоне за <white><seconds></white> с</gold>"
+    sighted: "<red>Чорні вітрила на обрії! На вас іде <ship>."
+    boarding: "<red>Абордаж! Вони лізуть на палубу."
+    snapped: "<gold>Канати лопнули. Ви вільні, поки що."
+    taunt: "<gold>Абордажну команду вбито, але ватажок досі стереже скриню. Перебирайтеся до нього й заберіть її."
+    beaten: "<green>Ватажка вбито, екіпаж стрибає за борт. Скриня на кормі тепер ваша."
+    sunk: "<green>Піратське судно йде на дно! Шукайте вцілілу здобич на воді."
+    gone: "<gray>Чорні вітрила зникли за обрієм."
+    locked: "<red>Ключ досі у ватажка."
+    need-ship: "<yellow>Спершу станьте або сядьте на корабель BlockShips у морі."
+    no-room: "<yellow>Тут замало відкритої води для піратів, або вони вже поруч."
+    off: "<yellow>Для піратських кораблів потрібні плагіни BlockShips і DefCoreLib."

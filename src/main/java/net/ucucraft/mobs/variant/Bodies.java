@@ -41,6 +41,8 @@ final class Bodies implements Runnable {
         Location last;
         boolean swelling;
         int dead;
+        /** Ground covered by a ship underneath since the last look. */
+        double rideX, rideZ;
         // Written on the server thread and read by BetterModel's animation thread.
         volatile float pace;
         volatile boolean moving, hostile, swimming;
@@ -109,6 +111,7 @@ final class Bodies implements Runnable {
             Bukkit.getMobGoals().removeGoal(crab, VanillaGoal.SILVERFISH_WAKE_UP_FRIENDS);
             entity.setSilent(true);
         }
+        if (v.slug().equals("captain_blacktide")) attribute(entity, Attribute.SCALE, 1.16);
         if (v.elemental()) {
             attribute(entity, Attribute.STEP_HEIGHT, 1.1);
             attribute(entity, Attribute.SAFE_FALL_DISTANCE, 64);
@@ -150,8 +153,9 @@ final class Bodies implements Runnable {
             body.dead = 0;
             Location now = entity.getLocation();
             double step = now.getWorld() == body.last.getWorld()
-                    ? Math.hypot(now.getX() - body.last.getX(), now.getZ() - body.last.getZ()) / 2 : 0;
+                    ? Math.hypot(now.getX() - body.last.getX() - body.rideX, now.getZ() - body.last.getZ() - body.rideZ) / 2 : 0;
             body.last = now;
+            body.rideX = body.rideZ = 0;
             boolean sea = body.variant.sea();
             // The clips were drawn for a zombie's 0.1 blocks per tick. Large swimmers stroke more slowly.
             body.pace = (float) Math.clamp(step / (sea ? .22 : .1), .45, 1.9);
@@ -167,6 +171,24 @@ final class Bodies implements Runnable {
             if (body.variant.elemental() && Math.random() < .012) voice(entity, body.variant, "idle");
             if (entity instanceof Cow && !body.moving && Math.random() < .006) play(body, "graze", 6, AIM, 1, false);
         }
+    }
+
+    void play(Entity entity, String clip) { play(entity, clip, 1, STRIKE, 1); }
+
+    /** Loop a clip over the stride until it is switched off. */
+    void hold(LivingEntity entity, String clip, boolean on) {
+        var body = bodies.get(entity.getUniqueId());
+        if (body == null) return;
+        body.tracker.stopAnimation(clip);
+        if (on && body.dead == 0) body.tracker.animate(clip, AnimationModifier.builder().start(2).end(3).priority(SWELL)
+                .type(AnimationIterator.Type.LOOP).build());
+    }
+
+    void carried(LivingEntity entity, double dx, double dz) {
+        var body = bodies.get(entity.getUniqueId());
+        if (body == null) return;
+        body.rideX += dx;
+        body.rideZ += dz;
     }
 
     void strike(Entity entity) { play(entity, "attack", 1, STRIKE, 1); }
@@ -185,7 +207,7 @@ final class Bodies implements Runnable {
         if (body == null) return;
         body.dead = 1;
         body.hostile = body.moving = body.swimming = false;
-        for (String clip : List.of("aggro", "swim", "attack", "shoot", "hurt", "swell", "graze")) body.tracker.stopAnimation(clip);
+        for (String clip : List.of("aggro", "swim", "attack", "shoot", "hurt", "swell", "graze", "leap")) body.tracker.stopAnimation(clip);
         if (body.variant.elemental()) voice(entity, body.variant, "death");
     }
 

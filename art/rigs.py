@@ -419,8 +419,27 @@ def _zombie(m, opt):
         if raise_(base) == base:
             return ease([(0, (base, 0, 0)), (.3, (base + 14, 0, 0)), (.55, (base - 8, 0, 0)), (1, (base, 0, 0))])
         return ease([(0, (base, 0, 0)), (.3, (150, 0, 0)), (.55, (42, 0, 0)), (1, (base, 0, 0))])
-    m.anim('attack', .6, {('arm_r', 'rotation'): swing(ar), ('arm_l', 'rotation'): swing(al),
-                          ('body', 'rotation'): ease([(0, (0, 0, 0)), (.3, (8, 0, 0)), (.55, (-13, 0, 0)), (1, (0, 0, 0))])}, False)
+    # A blade is drawn back over the shoulder and cut across, with the hips behind it.
+    slash = ease([(0, (ar, 0, 0)), (.32, (158, 0, -24)), (.52, (26, 0, 30)), (.68, (18, 0, 34)), (1, (ar, 0, 0))])
+    twist = [(0, (0, 0, 0)), (.32, (9, -22, 0)), (.52, (-14, 26, 0)), (.68, (-12, 24, 0)), (1, (0, 0, 0))]
+    m.anim('attack', .6, {('arm_r', 'rotation'): slash if opt.get('blade') else swing(ar), ('arm_l', 'rotation'): swing(al),
+                          ('body', 'rotation'): ease(twist if opt.get('blade') else [(0, (0, 0, 0)), (.3, (8, 0, 0)), (.55, (-13, 0, 0)), (1, (0, 0, 0))])}, False)
+    rest = (0, 0, 0)
+    if opt.get('leap'):  # Held through the air while boarding.
+        m.anim('leap', .8, {('arm_r', 'rotation'): lambda t: (150 + 6 * sin(t), 0, -14), ('arm_l', 'rotation'): lambda t: (128 - 8 * sin(t), 0, -24),
+                            ('leg_r', 'rotation'): lambda t: (46 + 5 * sin(t), 0, 6), ('leg_l', 'rotation'): lambda t: (-40 + 5 * sin(t), 0, -6),
+                            ('body', 'rotation'): lambda t: (-10 + 2 * sin(t), 0, 0)})
+    if opt.get('touch'):  # Match to the touch hole, then a flinch from the blast.
+        m.anim('shoot', .9, {('arm_r', 'rotation'): ease([(0, (ar, 0, 0)), (.3, (64, -12, 0)), (.5, (66, -12, 0)), (.58, (34, 18, 8)), (1, (ar, 0, 0))]),
+                             ('arm_l', 'rotation'): ease([(0, (al, 0, 0)), (.5, (al, 0, 0)), (.6, (138, -40, 0)), (.8, (134, -40, 0)), (1, (al, 0, 0))]),
+                             ('body', 'rotation'): ease([(0, rest), (.3, (-12, 0, 0)), (.5, (-12, 0, 0)), (.6, (12, -10, 0)), (1, rest)])}, False)
+    if opt.get('lash'):  # Swing the chain overhead and cast it.
+        m.anim('shoot', .9, {('arm_r', 'rotation'): ease([(0, (ar, 0, 0)), (.3, (176, 0, 18)), (.5, (200, 0, -16)), (.62, (84, 0, 0)), (.8, (80, 0, 0)), (1, (ar, 0, 0))]),
+                             ('chain_r', 'rotation'): ease([(0, rest), (.3, (-60, 0, 50)), (.5, (-90, 0, -40)), (.62, (0, 0, 0)), (1, rest)]),
+                             ('body', 'rotation'): ease([(0, rest), (.4, (12, -18, 0)), (.62, (-16, 20, 0)), (1, rest)])}, False)
+    if opt.get('signal'):  # Blade to the sky, then down at the enemy.
+        m.anim('shoot', 1.2, {('arm_r', 'rotation'): ease([(0, (ar, 0, 0)), (.25, (168, 0, 8)), (.55, (170, 0, 8)), (.7, (62, 0, 0)), (.88, (60, 0, 0)), (1, (ar, 0, 0))]),
+                              ('body', 'rotation'): ease([(0, rest), (.25, (9, 0, 0)), (.55, (9, 0, 0)), (.7, (-8, 0, 0)), (1, rest)])}, False)
     m.anim('hurt', .3, {('body', 'rotation'): ease([(0, (0, 0, 0)), (.35, (11, 0, 4)), (1, (0, 0, 0))])}, False)
     flutter = lambda k, p: lambda t: (k + 18 * sin(2 * t + p), 0, 0)
     m.anim('swim', 1.2, {('root', 'rotation'): [(0, (-74, 0, 0)), (1.2, (-74, 0, 0))], ('root', 'position'): lambda t: (0, 8 + .8 * sin(t), 8),

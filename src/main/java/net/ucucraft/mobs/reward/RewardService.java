@@ -46,6 +46,14 @@ public final class RewardService {
                 tables.put(tableId.toLowerCase(Locale.ROOT), parseTable(table));
             }
         }
+        // A config from before the pirates has no hoards. Use the bundled ones instead of an empty coffer.
+        ConfigurationSection bundled = section.getDefaultSection();
+        for (String hoard : List.of("pirate-sloop", "pirate-brig")) {
+            ConfigurationSection table = bundled == null ? null : bundled.getConfigurationSection(hoard);
+            if (table != null && !tables.containsKey(hoard)) {
+                tables.put(hoard, parseTable(table));
+            }
+        }
     }
 
     public void give(String tableId, Location location, Player killer, double difficulty) {
@@ -62,6 +70,17 @@ public final class RewardService {
             }
             runCommands(entry, location, killer);
         }
+    }
+
+    /** Roll a table without dropping anything. Commands still run for the player. */
+    public List<ItemStack> roll(String tableId, Player player, double difficulty) {
+        List<ItemStack> found = new ArrayList<>();
+        for (Entry entry : tables.getOrDefault(tableId, List.of())) {
+            if (random.nextDouble() >= entry.chance() * (1.0 + Math.clamp(difficulty, 0, 100) / 100.0)) continue;
+            entry.items().forEach(item -> found.add(item.clone()));
+            runCommands(entry, player.getLocation(), player);
+        }
+        return found;
     }
 
     private void runCommands(Entry entry, Location location, Player killer) {

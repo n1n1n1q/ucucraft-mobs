@@ -11,13 +11,14 @@ import net.ucucraft.mobs.difficulty.DifficultyService;
 import net.ucucraft.mobs.difficulty.DifficultyTier;
 import net.ucucraft.mobs.lang.LangManager;
 import net.ucucraft.mobs.lang.Msg;
+import net.ucucraft.mobs.pirate.Pirates;
 import net.ucucraft.mobs.swarm.SwarmService;
 import net.ucucraft.mobs.variant.MobShowcase;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /ucmobs reload|info|swarm|test}. */
+/** {@code /ucmobs reload|info|swarm|test|pirates}. */
 @SuppressWarnings("UnstableApiUsage")
 public final class MobsCommand implements BasicCommand {
 
@@ -26,13 +27,16 @@ public final class MobsCommand implements BasicCommand {
     private final SwarmService swarm;
     private final Runnable reload;
     private final MobShowcase showcase;
+    /** Null without BlockShips. */
+    private final Pirates pirates;
 
-    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, MobShowcase showcase, Runnable reload) {
+    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, MobShowcase showcase, Pirates pirates, Runnable reload) {
         this.lang = lang;
         this.difficulty = difficulty;
         this.swarm = swarm;
         this.reload = reload;
         this.showcase = showcase;
+        this.pirates = pirates;
     }
 
     @Override
@@ -47,6 +51,11 @@ public final class MobsCommand implements BasicCommand {
                 if (sender.hasPermission("mobs.command.test")) showcase.execute(sender, args);
                 else lang.send(sender, Msg.NO_PERMISSION);
             }
+            case "pirates" -> {
+                if (!sender.hasPermission("mobs.command.test")) lang.send(sender, Msg.NO_PERMISSION);
+                else if (pirates == null) lang.send(sender, Msg.PIRATES_OFF);
+                else pirates.command(sender, args);
+            }
             default -> lang.send(sender, Msg.UNKNOWN_COMMAND);
         }
     }
@@ -55,12 +64,15 @@ public final class MobsCommand implements BasicCommand {
     public @NotNull java.util.Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
         if (args.length <= 1) {
             String prefix = args.length == 0 ? "" : args[0].toLowerCase();
-            return Stream.of("reload", "info", "swarm", "test")
-                    .filter(s -> !s.equals("test") || source.getSender().hasPermission("mobs.command.test"))
+            return Stream.of("reload", "info", "swarm", "test", "pirates")
+                    .filter(s -> !s.equals("test") && !s.equals("pirates") || source.getSender().hasPermission("mobs.command.test"))
                     .filter(s -> s.startsWith(prefix)).toList();
         }
         if (args[0].equalsIgnoreCase("test") && source.getSender().hasPermission("mobs.command.test")) {
             return showcase.suggest(args);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("pirates") && source.getSender().hasPermission("mobs.command.test")) {
+            return Stream.concat(Pirates.KINDS.stream(), Stream.of("info", "clear")).filter(s -> s.startsWith(args[1].toLowerCase())).toList();
         }
         return List.of();
     }
