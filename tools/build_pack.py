@@ -29,6 +29,7 @@ TRAITS = {
     'butt': 'Butts once if you hit it',
     'dash': 'Sprints away from approaching players',
     'plain': 'Same as the ordinary mob',
+    'steed': 'Can be tamed, saddled and ridden',
     'fortune': 'Harmless. Luck for sailors within 24 blocks',
 }
 # Health, movement and melee damage before country and equipment scaling.
@@ -41,7 +42,9 @@ SEA = dict(harbor_gull=(6, 0), squall_petrel=(14, 3), moon_jelly=(8, 2), stormca
            sunscale_flyingfish=(4, 0), sailwing_manta=(30, 0), isleback_turtle=(80, 0),
            wreckmaw_shark=(34, 6), frostfin_shark=(38, 6), gulper_angler=(44, 8),
            plunder_macaw=(10, 3), lantern_whale=(160, 0), floeback_whale=(160, 0), tidecoil_serpent=(120, 8))
-
+# Health, speed and damage of the mounts. companion/Steed.java holds how they handle under a rider.
+STEEDS = dict(verdant_elephant=(90, .19, 8), woolly_mammoth=(110, .18, 9), bristleback_warboar=(44, .30, 6),
+              sandrunner=(24, .36, 4), cragleap_ram=(34, .27, 5), great_salamander=(40, .25, 5))
 
 
 class Move(NamedTuple):
@@ -102,7 +105,7 @@ KIN = dict(
     harpy=Kin('Harpy', (20, .30, 3), 'swoop'),
 )
 # What each body wears under its decorations, for the bestiary.
-BODY = dict(sea='Sea creature', **{role: kin.body for role, kin in KIN.items()})
+BODY = dict(sea='Sea creature', mount='Mount', **{role: kin.body for role, kin in KIN.items()})
 
 
 def body(mob):
@@ -139,7 +142,7 @@ ONES = dict(captain_blacktide=(1.16, 1.16), broadside_hermit=(1., 1.), boulder_g
 
 
 def stature(pool, species, role, slug):
-    if role == 'fauna':
+    if role in ('fauna', 'mount'):
         return 1., 1.
     if slug in ONES:
         return ONES[slug]
@@ -199,7 +202,7 @@ class Mob(NamedTuple):
 
 def arrival(pool, species, role, slug):
     """How a mob appears unless its line says otherwise. art/arrivals.py draws it and Arrivals.java adds dust and sound."""
-    if role == 'fauna':
+    if role in ('fauna', 'mount'):
         return 'notice'
     if role == 'sea':
         return 'swoop' if species == 'parrot' else 'bloom' if slug.endswith('jelly') else 'surface'
@@ -253,6 +256,8 @@ def roster():
 def definition(mob):
     if mob.role == 'sea':
         (hp, damage), speed = SEA[mob.slug], None
+    elif mob.role == 'mount':
+        hp, speed, damage = STEEDS[mob.slug]
     else:
         hp, speed, damage = KIN[mob.role].stats if mob.role in KIN else STATS[mob.species]
     if mob.trait == 'swift':
@@ -293,7 +298,7 @@ def build(out):
         if m.pool != last:
             last = m.pool
             first = m.regions[0]
-            place = {'*': 'Event', '-': 'Pirate ships' if m.pool == 'black_sails' else 'Swarm and difficulty extras', '+any': 'In place of ordinary mobs anywhere',
+            place = {'*': 'Event', '-': dict(black_sails='Pirate ships', companions='Wild families, each in its own land').get(m.pool, 'Swarm and difficulty extras'), '+any': 'In place of ordinary mobs anywhere',
                      '^any': 'Any cave', '^deep': 'Below Y 0'}.get(first)
             if m.role == 'fauna':
                 place = 'Natural animals and their young in ' + first[1:].title()

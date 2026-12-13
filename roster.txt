@@ -461,3 +461,12 @@ goat facets gentle Beryl Ibex
 [fauna mooshroom]
 chicken gills gentle Inkcap Hen
 rabbit cap gentle Puffball Bunny
+
+# Animals to tame and ride. Their coats are drawings of their own in art/mobs_k.py.
+[companions 6a5a44 c9b48a ffe0a0 -]
+horse none steed Verdant Elephant | role=mount morphs=ivory
+horse none steed Woolly Mammoth | role=mount morphs=cinder
+horse none steed Bristleback Warboar | role=mount morphs=ashen,cinder
+horse none steed Sandrunner | role=mount morphs=dusk,blossom
+horse none steed Cragleap Ram | role=mount morphs=slate,russet
+horse none steed Great Salamander | role=mount morphs=ember,frost light=10

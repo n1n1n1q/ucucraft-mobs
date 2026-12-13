@@ -1,6 +1,6 @@
 # Sundered Sea bestiary
 
-347 mobs and 389 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
+353 mobs and 405 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
 
 Land pools use map regions and fall back to local biomes. Event pools take priority. Effects trigger on a successful hit against a player, including arrows. Creepers affect players within four blocks when they burst. Their bursts leave terrain intact.
 
@@ -731,3 +731,16 @@ Natural animals and their young in Mooshroom
 |---|---|---|---|---|---|
 | Inkcap Hen | Chicken | Grazes peacefully |  |  | `sea_inkcap_hen` |
 | Puffball Bunny | Rabbit | Grazes peacefully |  |  | `sea_puffball_bunny` |
+
+## Companions
+
+Wild families, each in its own land
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Verdant Elephant (normal, ivory) | Mount | Can be tamed, saddled and ridden |  |  | `sea_verdant_elephant` |
+| Woolly Mammoth (normal, cinder) | Mount | Can be tamed, saddled and ridden |  |  | `sea_woolly_mammoth` |
+| Bristleback Warboar (normal, ashen, cinder) | Mount | Can be tamed, saddled and ridden |  |  | `sea_bristleback_warboar` |
+| Sandrunner (normal, dusk, blossom) | Mount | Can be tamed, saddled and ridden |  |  | `sea_sandrunner` |
+| Cragleap Ram (normal, slate, russet) | Mount | Can be tamed, saddled and ridden |  |  | `sea_cragleap_ram` |
+| Great Salamander (normal, ember, frost) | Mount | Can be tamed, saddled and ridden |  | 10 | `sea_great_salamander` |

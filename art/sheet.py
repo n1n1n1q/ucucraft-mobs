@@ -16,15 +16,18 @@ ROSTER = {mob.slug: mob for mob in build_pack.roster()}
 
 def build(slug):
     fn, motion = DESIGNS[slug]
+    base = ROSTER[slug.partition('__')[0]]
     m = Rig('sea_' + slug, np.random.default_rng(zlib.crc32(slug.encode())))
     fn(m)
-    finish(m, **{'spawn': ROSTER[slug].spawn, 'moves': ROSTER[slug].moves, 'build': ROSTER[slug].build, **motion})
+    finish(m, **{'spawn': base.spawn, 'moves': base.moves, 'build': base.build, **motion})
     return m
 
 
 def model(name):
     from morphs import recolour
     slug, _, colour = name.partition('__')
+    if name in DESIGNS:
+        return build(name).bbmodel()
     rig = build(slug)
     data = rig.bbmodel()
     return recolour(rig, data, colour) if colour else data

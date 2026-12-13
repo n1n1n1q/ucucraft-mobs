@@ -36,8 +36,8 @@ class IndexTest(unittest.TestCase):
 
     def test_coverage(self):
         mobs = list(roster())
-        self.assertEqual(347, len(mobs))
-        self.assertEqual({'fauna': 36, 'elemental': 9, 'sea': 14, 'salamander': 7, 'plain': 32, 'newt': 8, 'tortoise': 4, 'golem': 4, 'sporeling': 3, 'mimic': 4, 'snapper': 3, 'antlion': 3, 'borer': 1, 'wasp': 2, 'imp': 2, 'harpy': 1}, {r: sum(m.role == r for m in mobs) for r in {m.role for m in mobs} - {'-'}})
+        self.assertEqual(353, len(mobs))
+        self.assertEqual({'fauna': 36, 'mount': 6, 'elemental': 9, 'sea': 14, 'salamander': 7, 'plain': 32, 'newt': 8, 'tortoise': 4, 'golem': 4, 'sporeling': 3, 'mimic': 4, 'snapper': 3, 'antlion': 3, 'borer': 1, 'wasp': 2, 'imp': 2, 'harpy': 1}, {r: sum(m.role == r for m in mobs) for r in {m.role for m in mobs} - {'-'}})
         self.assertEqual(set(SEA), {m.slug for m in mobs if m.role == 'sea'})
         self.assertEqual(32, len({r for m in mobs for r in m.regions if r[0] not in '-*~^+@'}))
 
@@ -86,6 +86,10 @@ class ModelTest(unittest.TestCase):
             for colour in m.morphs:
                 name = m.slug + '__' + colour
                 expected.add(name)
+                if m.role == 'mount':  # Their coats are drawings of their own.
+                    self.assertEqual({b['name'] for b in self.models[m.slug]['groups'] if b['name'][:5] in ('seat_', 'tack_')},
+                                     {b['name'] for b in self.models[name]['groups'] if b['name'][:5] in ('seat_', 'tack_')}, name)
+                    continue
                 for key in ('resolution', 'elements', 'groups', 'outliner', 'animations'):
                     self.assertEqual(self.models[m.slug][key], self.models[name][key], name)
         self.assertEqual(expected, set(self.models))
@@ -117,6 +121,30 @@ class ModelTest(unittest.TestCase):
                 if m.trait in ('bristle', 'butt'):
                     self.assertEqual(.8, clips['paw']['length'])
                     self.assertIn('attack', clips)
+
+    def test_mounts(self):
+        java = (ROOT / 'src/main/java/net/ucucraft/mobs/companion/Steed.java').read_text()
+        for slug in [m.slug for m in roster() if m.role == 'mount'] + ['isleback_turtle']:
+            for name in [n for n in self.models if n == slug or slug != 'isleback_turtle' and n.startswith(slug + '__')]:
+                data = self.models[name]
+                clips = {a['name']: a for a in data['animations']}
+                bones = {b['name']: b for b in data['groups']}
+                self.assertLess(len(data['elements']), 190, name)
+                self.assertLessEqual({'saddle'} if slug == 'isleback_turtle' else {'saddle', 'eat', 'sit', 'jump', 'special', 'attack', 'chase'}, set(clips), name)
+                self.assertEqual('climb' in clips and 'swim' in clips, slug == 'great_salamander', name)
+                # The rider sits where the server puts the seat, so both must agree on the spot.
+                seats = re.search(slug.upper() + r'\(.*?seats\("([^"]+)"\)', java, re.S).group(1)
+                want = [tuple(float(v) for v in spot.split()) for spot in seats.split(',')]
+                self.assertEqual(want, [tuple(bones[f'seat_{i}']['origin']) for i in range(len(want))], name)
+                self.assertNotIn(f'seat_{len(want)}', bones)
+                self.assertEqual((0, 0), want[0][::2] if slug != 'isleback_turtle' else (0, 0))
+                # Tack is hidden in every clip but its own.
+                tack = {b['uuid'] for b in data['groups'] if b['name'].startswith(('tack_saddle', 'tack_chest'))}
+                for clip, a in clips.items():
+                    for uid in tack:
+                        scale = [k['data_points'][0]['x'] for k in a['animators'].get(uid, {}).get('keyframes', []) if k['channel'] == 'scale']
+                        if clip not in ('saddle', 'chest'):
+                            self.assertEqual({'0.01'}, set(scale), f'{name} {clip}')
 
     def test_clips(self):
         need = {'zombie': {'aggro', 'attack', 'swim'}, 'husk': {'aggro', 'attack'}, 'drowned': {'aggro', 'attack', 'swim'},

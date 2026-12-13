@@ -386,6 +386,8 @@ def _turtle(m, opt):
     for n, l, a in (('idle', 4, 7), ('walk', 2, 22)):
         m.anim(n, l, m.add_sways({('leg_rf', 'rotation'): lambda t, a=a: (0, a * cos(t), a * sin(t)), ('leg_lf', 'rotation'): lambda t, a=a: (0, -a * cos(t), -a * sin(t)), ('leg_rb', 'rotation'): lambda t, a=a: (0, -a * .6 * sin(t), 0), ('leg_lb', 'rotation'): lambda t, a=a: (0, a * .6 * sin(t), 0), ('body', 'rotation'): lambda t: (1.6 * sin(t), 0, 1.2 * cos(t)), ('body', 'position'): lambda t: (0, .8 * sin(t), 0)}, l, n == 'walk')); m.anims[n]['step'] = .2
     m.anim('hurt', .3, {('hi_head', 'position'): ease([(0, (0, 0, 0)), (.4, (0, 0, 6)), (1, (0, 0, 0))])}, False); m.anim('death', 1.0, {('root', 'rotation'): ease([(0, (0, 0, 0)), (1, (0, 0, 30))])}, False)
+    import steeds
+    steeds.layers(m)
 
 
 MOTION = dict(elemental=_elemental, jelly=_jelly, manta=_manta, shark=_swim, angler=_swim, whale=_whale, serpent=_serpent, bird=_bird, fish=_fish, turtle=_turtle)

@@ -157,4 +157,7 @@ def palm(m):
 
 
 @mob('Isleback Turtle')
-def _(m): isle_turtle(m, M(gradient('#3a6a4a', '#4f8a5c', '#70ab72', '#a3cf90'), 'scale', 1), M(gradient('#4a3a24', '#6b5532', '#8f7546', '#b89c64'), 'scale', 1.2), DUNE, palm)
+def _(m):
+    isle_turtle(m, M(gradient('#3a6a4a', '#4f8a5c', '#70ab72', '#a3cf90'), 'scale', 1), M(gradient('#4a3a24', '#6b5532', '#8f7546', '#b89c64'), 'scale', 1.2), DUNE, palm)
+    import mobs_k
+    mobs_k.raft(m)

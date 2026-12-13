@@ -25,7 +25,7 @@ for module in sorted(HERE.glob('mobs_*.py')):
 
 
 # What the field guide marks as new: drawn, but not on the server yet. Clear it after a deployment.
-NEW_ROLES = {'fauna', 'golem'}
+NEW_ROLES = {'fauna', 'golem', 'mount'}
 # Glow that is meant to be seen, not to see by.
 DIM = {'eyes', 'eye', 'lens', 'slit', 'tendril', 'spot', 'rim'}
 
@@ -33,8 +33,11 @@ DIM = {'eyes', 'eye', 'lens', 'slit', 'tendril', 'spot', 'rim'}
 def light(model):
     """Block light a mob gives off, from the size and strength of its flames, lamps and crystals."""
     parts = {}
+    def packed(bone):
+        # A lantern on a saddle is dark until somebody owns the saddle.
+        return bone is not None and (bone.startswith('tack_') or packed(model.bones[bone]['parent']))
     for c in model.cubes:
-        if c.glow and c.name not in DIM and c.name != 'flash':
+        if c.glow and c.name not in DIM and c.name != 'flash' and not packed(c.bone):
             w = sorted(c.size)
             level, area = parts.get(c.name, (0, 0))
             parts[c.name] = max(level, c.glow), area + w[2] * max(w[1], .1)
@@ -98,7 +101,9 @@ def build(out):
             entries.append(entry)
             count += 1
             for colour in mob.morphs:
-                skin = recolour(model, data, colour)
+                # A coat with a drawing of its own may differ in more than paint.
+                drawn = f'{mob.slug}__{colour}'
+                skin = json.loads(dump(draw(drawn))) if drawn in DESIGNS else recolour(model, data, colour)
                 write(f"BetterModel/models/{skin['name']}.bbmodel", json.dumps(skin, separators=(',', ':')))
                 entry.setdefault('morphs', {})[colour] = skin['textures'][0]['source'].split(',')[1]
                 count += 1
