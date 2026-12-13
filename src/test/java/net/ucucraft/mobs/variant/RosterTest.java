@@ -106,7 +106,8 @@ class RosterTest {
     @Test void sizesDifferButStay() {
         var random = new Random(3);
         for (var v : roster.byId.values()) {
-            assertTrue(v.small() > .8 && v.small() <= v.large() && v.large() <= 1.2, v.slug());
+            if (v.sea()) assertTrue(v.small() >= .5 && v.small() < .7 && v.large() > 1.3 && v.large() <= 1.5);
+            else assertTrue(v.small() > .8 && v.small() <= v.large() && v.large() <= 1.2, v.slug());
             double least = 9, most = 0;
             for (int i = 0; i < 200; i++) {
                 var id = new UUID(random.nextLong(), random.nextLong());

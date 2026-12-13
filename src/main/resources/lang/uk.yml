@@ -2,6 +2,7 @@
 prefix: "<gray>[<gradient:#c1121f:#f08a5d>Моби</gradient>]</gray> "
 
 command:
+  test-check: "Готово <ready> моделей, <heads> зразків голів. Бракує <missing>"
   no-permission: "<red>У вас немає дозволу на цю дію."
   unknown: "<red>Невідома команда. Використайте <yellow>/ucmobs reload|info|swarm|test|pirates</yellow>."
   reload:

@@ -248,27 +248,27 @@ silverfish none root Faultline Antlion | role=antlion from=spider,creeper weight
 
 # Open water. Voyages.java brings these to players at sea. Weights are relative within the waters that apply.
 [open_sea 2c85a8 c4d6f7 fff4cf ~open]
-parrot none calm Harbor Gull | role=sea weight=5
-cod none slow Moon Jelly | role=sea weight=5 light=12
-dolphin none drain Wreckmaw Shark | role=sea weight=4
+parrot none calm Harbor Gull | role=sea weight=5 morphs=mantled,sable,albino
+cod none slow Moon Jelly | role=sea weight=5 light=12 morphs=lagoon,orchid,gilded
+dolphin none drain Wreckmaw Shark | role=sea weight=4 morphs=tiger,slate,albino
 
 [warm_sea 2c85b5 ffc95c fffbe0 ~warm]
-cod none calm Sunscale Flyingfish | role=sea weight=5
-dolphin none calm Sailwing Manta | role=sea weight=4
-cod none spore Stormcap Jelly | role=sea weight=3 light=12
-turtle none fortune Isleback Turtle | role=sea weight=1
+cod none calm Sunscale Flyingfish | role=sea weight=5 morphs=coral,azure,gilded
+dolphin none calm Sailwing Manta | role=sea weight=4 morphs=lagoon,midnight,albino
+cod none spore Stormcap Jelly | role=sea weight=3 light=12 morphs=ember,midnight,gilded
+turtle none fortune Isleback Turtle | role=sea weight=1 morphs=reef,hawksbill,albino
 
 [cold_sea 6f92b5 c2dbec 7fe0ff ~cold]
-dolphin none frost Frostfin Shark | role=sea weight=4 light=5
-dolphin none fortune Floeback Whale | role=sea weight=2 light=14
+dolphin none frost Frostfin Shark | role=sea weight=4 light=5 morphs=tiger,glacier,melanistic
+dolphin none fortune Floeback Whale | role=sea weight=2 light=14 morphs=slate,glacier,gilded
 
 [deep_sea 213d5c 74457c ffb13d ~deep]
-dolphin none fortune Lantern Whale | role=sea weight=2 light=14
-dolphin none hush Gulper Angler | role=sea weight=2 light=12
+dolphin none fortune Lantern Whale | role=sea weight=2 light=14 morphs=reef,midnight,albino
+dolphin none hush Gulper Angler | role=sea weight=2 light=12 morphs=ember,abyss,albino
 
 [storm_sea 17565c d45a38 ffe24a ~storm]
-parrot none gust Squall Petrel | role=sea weight=5
-dolphin none gust Tidecoil Serpent | role=sea weight=1 light=13
+parrot none gust Squall Petrel | role=sea weight=5 morphs=mantled,azure,melanistic
+dolphin none gust Tidecoil Serpent | role=sea weight=1 light=13 morphs=coral,abyss,gilded
 
 # Black Sail crews. The pirate package puts these aboard ships; they never spawn on their own.
 [black_sails 2c2a38 a23b35 e6b53c -]
@@ -281,7 +281,7 @@ husk tricorn bulky Captain Blacktide | light=14 build=broad
 drowned chains root Keelhauled | build=gaunt
 silverfish none spore Bilge Rat
 silverfish cannon sturdy Broadside Hermit | light=8
-parrot none mark Plunder Macaw | role=sea
+parrot none mark Plunder Macaw | role=sea morphs=reef,azure,gilded
 
 # Underground. ^any applies in every cave. The others add their own kinds to it. ^deep is below Y 0.
 [caves 5a5a60 8b8b90 ffd76a ^any]

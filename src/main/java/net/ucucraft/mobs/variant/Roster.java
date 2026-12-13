@@ -15,7 +15,7 @@ final class Roster {
      * life, "plain" for ordinary mobs in other clothes and the name of a Kin for a body of its own. Light is the block light it gives off, and flare what a burning fuse
      * raises it to, zero for no change. Small and large bound the share of its drawn size. */
     record Variant(String id, String pool, String species, String trait, String slug, String role, int weight, int light, String spawn, List<Move> moves,
-                   double small, double large, int flare) {
+                   double small, double large, int flare, List<String> morphs) {
         /** How this one turned out. The same mob keeps its size after a reload, and most are close to the middle. */
         double size(UUID id) {
             var dice = new SplittableRandom(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
@@ -24,6 +24,26 @@ final class Roster {
         /** Null for a body that follows a vanilla mob. */
         Kin kin() { return Kin.of(role); }
         String model() { return "sea_" + slug; }
+        List<String> models() {
+            var names = new ArrayList<>(List.of(model()));
+            for (String coat : morphs) names.add(model() + "__" + coat);
+            return names;
+        }
+
+        /** The first two coats favour sunlit and dark water. The last is rare everywhere. */
+        String morph(UUID id, Collection<String> habitat) {
+            if (morphs.isEmpty()) return model();
+            var dice = new SplittableRandom(id.getLeastSignificantBits());
+            if (dice.nextInt(64) == 0) return model() + "__" + morphs.getLast();
+            if (morphs.size() == 1) return model();
+            int pick = dice.nextInt(morphs.size() + 2);
+            if (pick < 2 && morphs.size() > 2) {
+                if (habitat.contains("storm") || habitat.contains("deep") || habitat.contains("cold")) return model() + "__" + morphs.get(1);
+                if (habitat.contains("warm")) return model() + "__" + morphs.getFirst();
+            }
+            return pick < 3 ? model() : model() + "__" + morphs.get(pick - 3);
+        }
+
         boolean elemental() { return role.equals("elemental"); }
         boolean sea() { return role.equals("sea"); }
         boolean salamander() { return role.equals("salamander"); }
@@ -49,7 +69,8 @@ final class Roster {
                 Variant v = new Variant(row[0], row[1], row[3], row[4], row[5], row[6], Integer.parseInt(row[8]),
                         Integer.parseInt(row[9]), row[10], row[11].equals("-") ? List.of()
                         : Arrays.stream(row[11].split(",")).map(m -> Move.valueOf(m.toUpperCase(Locale.ROOT))).toList(),
-                        Double.parseDouble(row[12].split(",")[0]), Double.parseDouble(row[12].split(",")[1]), Integer.parseInt(row[13]));
+                        Double.parseDouble(row[12].split(",")[0]), Double.parseDouble(row[12].split(",")[1]), Integer.parseInt(row[13]),
+                        row[14].equals("-") ? List.of() : List.of(row[14].split(",")));
                 if (byId.put(v.id(), v) != null) throw new IllegalArgumentException(v.id());
                 if (row[2].equals("-")) continue;
                 if (row[2].startsWith("~")) {

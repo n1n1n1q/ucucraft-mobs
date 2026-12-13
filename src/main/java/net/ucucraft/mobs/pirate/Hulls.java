@@ -1,6 +1,11 @@
 package net.ucucraft.mobs.pirate;
 
+import anon.def9a2a4.blockships.ShipRegistry;
+import anon.def9a2a4.blockships.ship.ShipDamageSettings;
 import org.bukkit.Bukkit;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
@@ -21,6 +26,43 @@ public final class Hulls {
         }
         public double length() { return ship.length; }
         public double keel() { return ship.y - 2; }
+
+        public UUID id() { return ship.id(); }
+        public Vector middle() { return ship.middle(); }
+        public double health() { return ship.health(); }
+        public double maximum() { return ship.maxHealth(); }
+
+        /** A cached sighting is good enough for steering, never for a hit or a tow. */
+        public boolean sailing(Player sailor) {
+            var vessel = ShipRegistry.byId(id());
+            if (vessel == null || !ship.afloat() || vessel.isAirship || vessel.physics.isGrounded()
+                    || vessel.physics.isLandActive() || vessel.physics.isFlying() || Math.abs(ship.y - ship.world.getSeaLevel()) > 2.5
+                    || Math.abs(vessel.physics.currentSpeed) < .01) return false;
+            if (sailor.getVehicle() != null) return id().equals(Quarry.mechanism(sailor.getVehicle()));
+            var feet = sailor.getLocation();
+            double deck = ship.top(feet.getX(), feet.getZ(), feet.getY() + .1);
+            return feet.getY() - deck <= .6;
+        }
+
+        public void drag(double keep) { ship.drag(keep); }
+
+        /** Hit a real collider so BlockShips handles protection and its own damage events. */
+        public boolean strike(LivingEntity attacker, double damage) {
+            var vessel = ShipRegistry.byId(id());
+            if (vessel == null || !ship.afloat() || !(damage > 0) || !(ShipDamageSettings.multiplier > 0)) return false;
+            var mechanism = vessel.mechanism;
+            for (int i = 0; i < mechanism.blockCount(); i++) {
+                if (!mechanism.hasCollision(i)) continue;
+                var hull = mechanism.colliderEntity(i);
+                if (hull == null || !hull.isValid() || !id().equals(Quarry.mechanism(hull))) continue;
+                var source = DamageSource.builder(DamageType.MOB_ATTACK).withDirectEntity(attacker)
+                        .withCausingEntity(attacker).withDamageLocation(attacker.getLocation()).build();
+                double before = health();
+                Quarry.strike(hull, damage / Math.max(1, ShipDamageSettings.multiplier), source);
+                return health() < before;
+            }
+            return false;
+        }
 
         /** Horizontal way out for a body this wide, or null when it is already clear of the hull. */
         public Vector clear(Vector at, double room) {

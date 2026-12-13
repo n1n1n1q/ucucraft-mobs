@@ -203,7 +203,7 @@ public final class RegionalVariants implements Listener, Stage {
         if (entity instanceof Ageable age) age.setAdult();
         if (bodies.dress(entity, v, true)) bodies.arrive(entity);
         moves.enlist(entity, v);
-        if (v.sea()) voyages.adopt(entity, v);
+        if (v.sea()) voyages.adopt(entity, v, true);
     }
 
     @EventHandler
@@ -218,7 +218,7 @@ public final class RegionalVariants implements Listener, Stage {
         }
         bodies.dress(entity, v);
         moves.enlist(entity, v);
-        if (v.sea()) voyages.adopt(entity, v);
+        if (v.sea()) voyages.adopt(entity, v, false);
     }
 
     Moves moves() { return moves; }
@@ -283,7 +283,10 @@ public final class RegionalVariants implements Listener, Stage {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHurt(EntityDamageEvent event) {
-        if (event.getFinalDamage() > 0 && event.getEntity() instanceof LivingEntity entity) bodies.hurt(entity);
+        if (event.getFinalDamage() > 0 && event.getEntity() instanceof LivingEntity entity) {
+            bodies.hurt(entity);
+            voyages.hurt(entity, event);
+        }
     }
 
     /** Elementals reuse the stray's strafing bow AI. The arrow becomes a clump of their element. */
@@ -377,8 +380,9 @@ public final class RegionalVariants implements Listener, Stage {
                 event.getDrops().add(new ItemStack(Material.valueOf(kin.loot), random.nextInt(1, kin == Kin.MIMIC || kin == Kin.GOLEM ? 5 : 3)));
             if (v.sea() && origin != MobTags.Origin.TEST) {
                 var life = SeaLife.of(v.slug());
-                if (life.loot != null && random.nextDouble() < life.lootChance)
-                    event.getDrops().add(new ItemStack(Material.valueOf(life.loot), life.mood.hostile() ? random.nextInt(1, 4) : 1));
+                boolean rare = !v.morphs().isEmpty() && bodies.model(entity, v).equals(v.model() + "__" + v.morphs().getLast());
+                int count = life.drops(bodies.size(entity, v), rare, random.nextDouble(), life.mood.hostile() ? random.nextInt(1, 4) : 1);
+                if (life.loot != null && count > 0) event.getDrops().add(new ItemStack(Material.valueOf(life.loot), count));
                 if (life == SeaLife.TIDECOIL_SERPENT) {
                     event.setDroppedExp(60);
                     if (random.nextDouble() < .2) event.getDrops().add(new ItemStack(Material.HEART_OF_THE_SEA));

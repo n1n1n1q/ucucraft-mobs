@@ -10,9 +10,12 @@ final class ShowcaseIndex {
     }
     final List<Entry> models;
     final List<Entry> heads;
+    final Map<String, List<String>> assets = new LinkedHashMap<>();
 
     ShowcaseIndex(InputStream roster, InputStream profiles) {
-        models = new Roster(roster).byId.values().stream()
+        var variants = new Roster(roster).byId.values();
+        for (var v : variants) assets.put(v.id(), v.models());
+        models = variants.stream()
                 .map(v -> new Entry(v.id(), v.pool() + " · " + v.species() + " · " + v.trait(), null, v.model())).toList();
         try (var reader = new BufferedReader(new InputStreamReader(profiles, StandardCharsets.UTF_8))) {
             heads = reader.lines().map(line -> {

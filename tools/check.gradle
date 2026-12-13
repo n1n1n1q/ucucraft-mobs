@@ -6,7 +6,10 @@ gradle.beforeProject { p ->
                 dependsOn p.tasks.named('classes')
                 classpath = p.sourceSets.main.output + p.configurations.testRuntimeClasspath
                 mainClass = new File(p.findProperty('seaRoot'), 'tools/CheckModels.java').absolutePath
-                args new File(p.findProperty('seaRoot'), 'build/sea/sea-content.zip').absolutePath, new File(p.findProperty('seaRoot'), 'build/sea/roster.tsv').readLines().size()
+                args new File(p.findProperty('seaRoot'), 'build/sea/sea-content.zip').absolutePath, new File(p.findProperty('seaRoot'), 'build/sea/roster.tsv').readLines().sum { row ->
+                    def colours = row.split('\t')[14]
+                    colours == '-' ? 1 : 1 + colours.split(',').length
+                }
             }
         }
     }

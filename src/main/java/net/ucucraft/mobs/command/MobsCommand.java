@@ -48,7 +48,7 @@ public final class MobsCommand implements BasicCommand {
             case "info" -> info(sender);
             case "swarm" -> swarm(sender);
             case "test" -> {
-                if (sender.hasPermission("mobs.command.test")) showcase.execute(sender, args);
+                if (sender.hasPermission("mobs.command.test")) showcase.execute(sender, args, lang);
                 else lang.send(sender, Msg.NO_PERMISSION);
             }
             case "pirates" -> {

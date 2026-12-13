@@ -7,6 +7,9 @@ import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.ucucraft.mobs.lang.LangManager;
+import net.ucucraft.mobs.lang.Msg;
 import net.ucucraft.mobs.mob.MobTags;
 import net.ucucraft.mobs.scaling.SpawnGuard;
 import net.ucucraft.mobs.variant.ShowcaseIndex.Entry;
@@ -78,12 +81,21 @@ public final class MobShowcase implements Listener {
         return choices.filter(s -> s.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
     }
 
-    public void execute(CommandSender sender, String[] args) {
+    public void execute(CommandSender sender, String[] args, LangManager lang) {
         String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "next";
         if (action.equals("check")) {
-            var missing = index.models.stream().filter(e -> !ready(e)).map(Entry::id).toList();
-            sender.sendMessage("Ready " + (index.models.size()-missing.size()) + "/" + index.models.size()
-                    + " models, " + index.heads.size() + " head references. Missing " + missing.stream().limit(5).toList());
+            var missing = new ArrayList<String>();
+            int total = 0;
+            for (var entry : index.assets.entrySet()) {
+                boolean defined = engine.getMob(entry.getKey()).filter(info -> info.modelId().isEmpty()).isPresent();
+                for (String model : entry.getValue()) {
+                    total++;
+                    if (!defined || BetterModel.modelOrNull(model) == null) missing.add(model);
+                }
+            }
+            lang.sendRaw(sender, Msg.TEST_CHECK, Placeholder.unparsed("ready", (total - missing.size()) + "/" + total),
+                    Placeholder.unparsed("heads", Integer.toString(index.heads.size())),
+                    Placeholder.unparsed("missing", missing.stream().limit(5).toList().toString()));
             return;
         }
         if (action.equals("verify") && (sender instanceof org.bukkit.command.ConsoleCommandSender
@@ -181,11 +193,10 @@ public final class MobShowcase implements Listener {
         }
     }
 
-    private static boolean visible(LivingEntity entity, Entry entry) {
+    private boolean visible(LivingEntity entity, Entry entry) {
         var registry = EntityTrackerRegistry.registry(entity.getUniqueId());
-        var tracker = registry == null ? null : registry.tracker(entry.model());
-        return tracker != null && !entity.isInvisible()
-                && tracker.hideOption().visibility();
+        return registry != null && !entity.isInvisible() && index.assets.get(entry.id()).stream()
+                .map(registry::tracker).anyMatch(t -> t != null && t.hideOption().visibility());
     }
 
     /** Server console smoke test. Remove each exhibit before its first AI tick. */
@@ -302,7 +313,7 @@ public final class MobShowcase implements Listener {
     @EventHandler public void change(PlayerChangedWorldEvent event) { clear(event.getPlayer()); }
     @EventHandler public void join(PlayerJoinEvent event) { pack(event.getPlayer()); }
 
-    private static final List<String> CLIPS = List.of("spawn", "walk", "chase", "aggro", "carry", "attack", "shoot", "swell", "swim", "graze", "hurt", "death",
+    private static final List<String> CLIPS = List.of("spawn", "walk", "chase", "aggro", "carry", "attack", "rear", "shoot", "swell", "swim", "graze", "hurt", "death",
             "slam", "lunge", "charge", "roll", "pounce", "dive", "spin", "spikes", "quake", "hurl", "bomb", "spit", "web", "volley",
             "breath", "hook", "roar", "guard", "burrow", "blink", "rally", "mend");
 

@@ -1,6 +1,7 @@
 package net.ucucraft.mobs.variant;
 
 import eu.northsoft.bettermob.api.BetterMobAPI;
+import io.papermc.paper.event.entity.EntityMoveEvent;
 import net.ucucraft.mobs.mob.MobTags;
 import net.ucucraft.mobs.pirate.Hulls;
 import net.ucucraft.mobs.scaling.SpawnGuard;
@@ -8,6 +9,12 @@ import net.ucucraft.mobs.variant.Roster.Variant;
 import net.ucucraft.mobs.variant.SeaLife.Mood;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -23,14 +30,19 @@ import java.util.random.RandomGenerator;
  * Meets players at sea with wildlife and steers it. Vanilla swimming goals ignore ships, so each creature's
  * own AI is off and this class sets its velocity. Nothing is saved with the world.
  */
-final class Voyages {
-    private static final class Swimmer {
+final class Voyages implements Listener {
+    static final class Swimmer {
         final LivingEntity entity;
         final Variant variant;
         final SeaLife life;
         final Sound sound;
         final int side;
-        double angle;
+        double angle, scale, wounds;
+        ShipAttacks.Run run;
+        UUID provoked, parent;
+        boolean nudged;
+        Location refuge;
+        int flee, airborneTicks, lastHurt;
         int age, cooldown = 60, leap, strike;
         Vector heading;
         boolean airborne;
@@ -52,6 +64,8 @@ final class Voyages {
     private final BetterMobAPI engine;
     private final SpawnGuard guard;
     private final Bodies bodies;
+    private final ShipAttacks attacks;
+    private final NamespacedKey growth;
     private final Map<UUID, Swimmer> swimmers = new HashMap<>();
 
     Voyages(JavaPlugin plugin, RandomGenerator random, BetterMobAPI engine, SpawnGuard guard, Bodies bodies) {
@@ -60,11 +74,14 @@ final class Voyages {
         this.engine = engine;
         this.guard = guard;
         this.bodies = bodies;
+        attacks = new ShipAttacks(plugin, bodies);
+        growth = new NamespacedKey(plugin, "sea_size");
+        Bukkit.getPluginManager().registerEvents(this, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, this::steer, 1, 2);
     }
 
     /** Every spawned sea creature comes through here, including operator tests. */
-    void adopt(LivingEntity entity, Variant v) {
+    void adopt(LivingEntity entity, Variant v, boolean fresh) {
         if (!(entity instanceof Mob mob)) return;
         mob.setAware(false);
         mob.setPersistent(false);
@@ -72,7 +89,51 @@ final class Voyages {
         mob.setSilent(true);
         mob.setGravity(false);
         mob.setCanPickupItems(false);
-        swimmers.put(entity.getUniqueId(), new Swimmer(entity, v, random));
+        var s = new Swimmer(entity, v, random);
+        swimmers.put(entity.getUniqueId(), s);
+        grow(s, fresh);
+    }
+
+    /** Replacing the modifier keeps country bonuses and never compounds on a reload. */
+    private void grow(Swimmer s, boolean fresh) {
+        var entity = s.entity;
+        s.scale = bodies.size(entity, s.variant);
+        for (Attribute key : List.of(Attribute.MAX_HEALTH, Attribute.ATTACK_DAMAGE)) {
+            var attribute = entity.getAttribute(key);
+            if (attribute == null) continue;
+            attribute.removeModifier(growth);
+            attribute.addTransientModifier(new AttributeModifier(growth, s.scale - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+            if (key == Attribute.MAX_HEALTH) entity.setHealth(fresh ? attribute.getValue() : Math.min(entity.getHealth(), attribute.getValue()));
+        }
+    }
+
+    void hurt(LivingEntity entity, EntityDamageEvent event) {
+        Swimmer s = swimmers.get(entity.getUniqueId());
+        if (s == null || s.life.mood.flies()) return;
+        var at = entity.getLocation();
+        at.getWorld().spawnParticle(Particle.BUBBLE, at, 20, .55, .35, .55, .08);
+        at.getWorld().playSound(at, Sound.ENTITY_DOLPHIN_HURT, SoundCategory.NEUTRAL, 1, s.life.whale() ? .5f : 1);
+        if (s.life.whale() && !s.nudged && event.getDamageSource().getCausingEntity() instanceof Player sailor && mortal(sailor)) {
+            var hull = Hulls.of(sailor);
+            if (hull != null && hull.sailing(sailor)) {
+                s.lastHurt = s.age;
+                s.nudged = true;
+                s.provoked = hull.id();
+                s.cooldown = 0;
+            }
+        }
+        if (!s.life.mood.hostile()) return;
+        if (s.age - s.lastHurt > 80) s.wounds = 0;
+        s.lastHurt = s.age;
+        s.wounds += event.getFinalDamage();
+        if (s.wounds < 8 * s.scale) return;
+        s.wounds = 0;
+        ShipAttacks.stop(s);
+        s.strike = 0;
+        s.flee = s.age + 80;
+        s.cooldown = 140;
+        s.heading.multiply(-1).setY(-.4);
+        splash(at, at.getWorld().getSeaLevel() - .1, s.life);
     }
 
     // ---------------------------------------------------------------- encounters
@@ -123,49 +184,145 @@ final class Voyages {
         Location centre = null;
         for (int tries = 0; tries < 6 && centre == null; tries++) {
             double angle = course + tries * Math.PI / 3, range = random.nextDouble(26, 38);
-            var spot = new Location(at.getWorld(), at.getX() + Math.cos(angle) * range, surface - life.depth, at.getZ() + Math.sin(angle) * range);
-            if (spot.isChunkLoaded() && at.getWorld().getWorldBorder().isInside(spot) && depth(spot, surface) >= life.water) centre = spot;
+            var spot = new Location(at.getWorld(), at.getX() + Math.cos(angle) * range, surface - (life.mood.flies() ? life.depth : Math.max(life.depth, life.draft(v.large()))), at.getZ() + Math.sin(angle) * range);
+            if (spot.isChunkLoaded() && at.getWorld().getWorldBorder().isInside(spot) && depth(spot, surface, 24) >= life.water) centre = spot;
         }
         if (centre == null) return;
         int count = random.nextInt(life.least, life.most + 1);
         for (int i = 0; i < count; i++) {
             var spot = centre.clone().add(random.nextDouble(-4, 4) * Math.min(1, i), 0, random.nextDouble(-4, 4) * Math.min(1, i));
-            if (spot.isChunkLoaded()) guard.spawn(engine, v.id(), spot, MobTags.Origin.VARIANT);
+            if (!spot.isChunkLoaded() || !at.getWorld().getWorldBorder().isInside(spot) || depth(spot, surface, 24) < life.water) continue;
+            var adult = guard.spawn(engine, v.id(), spot, MobTags.Origin.VARIANT);
+            if (adult == null || !life.whale() || bodies.size(adult, v) < .85 || random.nextInt(3) != 0) continue;
+            var beside = spot.clone().add(5, 0, 0);
+            if (!beside.isChunkLoaded() || !at.getWorld().getWorldBorder().isInside(beside) || depth(beside, surface, 24) < life.water) continue;
+            var calf = guard.spawn(engine, v.id(), beside, MobTags.Origin.VARIANT);
+            if (calf == null) continue;
+            Swimmer young = swimmers.get(calf.getUniqueId());
+            if (young == null) continue;
+            young.parent = adult.getUniqueId();
+            bodies.calf(calf, v);
+            grow(young, true);
         }
     }
 
-    private static int depth(Location spot, double surface) {
+    static int depth(Location spot, double surface, int limit) {
+        if (!spot.isChunkLoaded()) return 0;
         int depth = 0, y = (int) Math.floor(surface);
-        while (depth < 24 && wet(spot.getWorld(), spot.getBlockX(), y - depth, spot.getBlockZ())) depth++;
+        while (depth < limit && wet(spot.getWorld(), spot.getBlockX(), y - depth, spot.getBlockZ())) depth++;
         return depth;
     }
 
     /** Kelp, seagrass and coral hold water too. */
     private static boolean wet(World world, int x, int y, int z) {
-        return world.getFluidData(x, y, z).getFluidType() == Fluid.WATER;
+        if (y < world.getMinHeight() || y >= world.getMaxHeight()) return false;
+        var fluid = world.getFluidData(x, y, z);
+        return fluid.getFluidType() == Fluid.WATER && fluid.isSource() && world.getBlockAt(x, y, z).isPassable();
     }
 
     // ---------------------------------------------------------------- steering, every second tick
 
-    private void steer() {
-        for (var all = swimmers.values().iterator(); all.hasNext();) {
-            Swimmer s = all.next();
-            if (!s.entity.isValid()) {
-                all.remove();
-                continue;
-            }
-            if (!s.entity.hasAI()) continue; // A showcase exhibit stays put.
-            s.age += 2;
-            // A macaw belongs to its ship, which appears further away than wildlife does.
-            boolean crew = s.life == SeaLife.PLUNDER_MACAW;
-            Player near = nearest(s.entity.getLocation(), crew ? 130 : 72);
-            if (near == null ? s.age > 100 : s.age > 20 * 300 && near.getLocation().distanceSquared(s.entity.getLocation()) > 40 * 40) {
-                s.entity.remove();
-                all.remove();
-                continue;
-            }
-            if (near != null) move(s, near);
+    /** Reject a dry step even between steering ticks, including pushes from ships and knockback. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void carried(EntityTeleportEvent event) {
+        var s = swimmers.get(event.getEntity().getUniqueId());
+        if (s != null && s.entity.hasAI() && !s.life.mood.flies() && event.getTo() != null
+                && !safe(s, event.getTo(), false)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void step(EntityMoveEvent event) {
+        var s = swimmers.get(event.getEntity().getUniqueId());
+        if (s == null || s.life.mood.flies() || !s.entity.hasAI()) return;
+        if (!safe(s, event.getTo(), s.airborne)) {
+            event.setCancelled(true);
+            s.entity.setVelocity(new Vector());
+            s.heading.multiply(-1);
         }
+    }
+
+    private static boolean safe(Swimmer s, Location at, boolean breach) {
+        World world = at.getWorld();
+        double surface = world.getSeaLevel() - .1, below = surface - at.getY();
+        if (!at.isChunkLoaded() || !world.getWorldBorder().isInside(at) || below > 24) return false;
+        int need = Math.max(2, (int) Math.ceil(below + .35));
+        double room = s.entity.getWidth() * .5;
+        boolean blocked = breach && !at.getNearbyEntitiesByType(Shulker.class, room + 1, s.entity.getHeight() + 1, room + 1).isEmpty();
+        if (!s.life.safe(below, depth(at, surface, need), s.scale, breach, blocked)) return false;
+        int top = (int) Math.floor(Math.max(surface, at.getY() + s.entity.getHeight()));
+        for (int y = world.getSeaLevel(); y <= top; y++)
+            if (!world.getBlockAt(at.getBlockX(), y, at.getBlockZ()).isPassable()) return false;
+        for (int i = 0; i < 4; i++) {
+            Location edge = at.clone().add((i & 1) == 0 ? room : -room, 0, i < 2 ? room : -room);
+            if (depth(edge, surface, need) < need) return false;
+            for (int y = world.getSeaLevel(); y <= top; y++)
+                if (!world.getBlockAt(edge.getBlockX(), y, edge.getBlockZ()).isPassable()) return false;
+        }
+        if (s.life == SeaLife.TIDECOIL_SERPENT) {
+            Vector spine = s.heading.clone().setY(0);
+            if (spine.lengthSquared() < .001) spine = at.getDirection().setY(0);
+            if (spine.lengthSquared() < .001) return false;
+            spine.normalize();
+            for (double d = -2.4 * s.scale; d < 7.7 * s.scale; d += .8) {
+                var joint = at.clone().subtract(spine.clone().multiply(d));
+                if (depth(joint, surface, need) < need || !world.getBlockAt(joint.getBlockX(), world.getSeaLevel(), joint.getBlockZ()).isPassable()) return false;
+            }
+        }
+        return true;
+    }
+
+    /** Return to the last wet spot. A stale or unloaded refuge is no reason to load a chunk. */
+    private static boolean recover(Swimmer s, Location at) {
+        s.airborne = false;
+        s.strike = 0;
+        ShipAttacks.stop(s);
+        s.entity.setVelocity(new Vector());
+        Location back = at.clone();
+        back.setY(at.getWorld().getSeaLevel() - .15 - s.life.draft(s.scale));
+        if (!safe(s, back, false)) back = s.refuge;
+        return back != null && back.getWorld() == at.getWorld() && back.distanceSquared(at) <= 144
+                && safe(s, back, false) && s.entity.teleport(back);
+    }
+
+    private void steer() {
+        attacks.prune();
+        for (Swimmer s : List.copyOf(swimmers.values())) {
+            try {
+                if (s.entity.isValid() && (!s.entity.hasAI() || advance(s))) continue;
+            } catch (RuntimeException broken) {
+                plugin.getLogger().log(java.util.logging.Level.WARNING, "Removed stranded " + s.variant.slug(), broken);
+            }
+            swimmers.remove(s.entity.getUniqueId());
+            if (s.entity.isValid()) s.entity.remove();
+        }
+    }
+
+    private boolean advance(Swimmer s) {
+        var entity = s.entity;
+        Location at = entity.getLocation();
+        s.age += 2;
+        if (s.life.mood.hostile() && entity.getWorld().getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (!s.life.mood.flies()) {
+            if (!safe(s, at, s.airborne)) return recover(s, at);
+            if (!s.airborne) s.refuge = at;
+        }
+        if (bodies.arriving(entity)) {
+            entity.setVelocity(new Vector());
+            return true;
+        }
+        Player near = nearest(at, s.life == SeaLife.PLUNDER_MACAW ? 130 : 72);
+        if (near == null) {
+            ShipAttacks.stop(s);
+            if (s.airborne) return recover(s, at);
+            entity.setVelocity(new Vector());
+            return s.age <= 100;
+        }
+        if (s.age > 20 * 300 && near.getLocation().distanceSquared(at) > 40 * 40) return false;
+        if (s.airborne) {
+            if ((s.airborneTicks += 2) > 48 || entity.isOnGround()) return recover(s, at);
+            fall(s, at, at.getWorld().getSeaLevel() - .1);
+        } else move(s, near);
+        return true;
     }
 
     private void move(Swimmer s, Player near) {
@@ -176,76 +333,93 @@ final class Voyages {
         double surface = world.getSeaLevel() - .1;
         if (s.cooldown > 0) s.cooldown -= 2;
         if (random.nextInt(140) == 0) world.playSound(at, s.sound, SoundCategory.NEUTRAL, life.size > 2 ? 3 : 1, life.size > 2 ? .45f : 1);
-
-        if (s.airborne) {
-            fall(s, at, surface);
-            return;
-        }
         Hulls.Hull hull = Hulls.of(near);
         double room = entity.getWidth() / 2 + .7;
-        boolean crowded = hull != null && hull.clear(at.toVector().add(s.heading.clone().multiply(7)), room + 1) != null;
-        if (life.leaps() && (s.leap -= 2) <= 0 && !crowded && at.getY() > surface - life.depth - 2) {
+        if (life.leaps() && s.run == null && s.provoked == null && (s.leap -= 2) <= 0 && at.getY() > surface - life.depth - 2) {
             s.leap = 240 + random.nextInt(500);
-            s.airborne = true;
-            boolean huge = life.size > 2;
-            entity.setVelocity(s.heading.clone().setY(0).normalize().multiply(huge ? .4 : .55).setY(huge ? 1.15 : life == SeaLife.SUNSCALE_FLYINGFISH ? .5 : .75));
-            splash(at, surface, life);
-            return;
+            Vector across = s.heading.clone().setY(0);
+            if (across.lengthSquared() > .01 && clearLeap(s, at, across.normalize(), hull, room)) {
+                s.airborne = true;
+                s.airborneTicks = 0;
+                entity.setVelocity(across.multiply(life.whale() ? .4 : .55).setY(life.whale() ? 1.15 : life == SeaLife.SUNSCALE_FLYINGFISH ? .5 : .75));
+                splash(at, surface, life);
+                return;
+            }
         }
 
-        Player prey = life.mood.hostile() ? prey(s, near) : null;
+        Player prey = life.mood.hostile() && s.flee <= s.age ? prey(s, near, hull) : null;
         if (entity instanceof Mob mob && mob.getTarget() != prey) {
-            mob.setTarget(prey); // Other listeners may veto this, for example to spare weak players.
+            mob.setTarget(prey);
             if (prey != null && mob.getTarget() != prey) prey = null;
         }
-        Vector goal;
-        double speed = life.speed;
+        if (s.provoked != null && s.age - s.lastHurt > 160 && s.run == null) s.provoked = null;
+        Vector goal = attacks.steer(s, near, hull, at, surface, swimmers.values());
+        boolean charging = goal != null;
+        double speed = life.speed(s.scale);
         Location person = near.getLocation();
-        boolean boarding = prey != null && (life.mood == Mood.HUNT || s.strike > 0);
-        if (boarding) {
-            goal = prey.getLocation().add(0, life.mood == Mood.STALK ? 0 : .4, 0).toVector();
+        if (prey == null || charging) s.strike = 0;
+        if (charging) {
+            speed *= life.whale() ? 1.8 : 1.65;
+        } else if (s.flee > s.age) {
+            goal = at.toVector().multiply(2).subtract(person.toVector()).setY(surface - 4);
+            speed *= 1.4;
+        } else if (prey != null && (life.mood == Mood.HUNT || s.strike > 0)) {
+            goal = person.toVector().add(new Vector(0, .4, 0));
             speed *= life.mood == Mood.HUNT ? 1.25 : 1.7;
-            // Nothing swims through a hull. A serpent rises at the rail and strikes over it.
-            boolean over = hull != null && life.mood == Mood.STALK;
-            if (over) goal = hull.beside(at.toVector(), goal, room - .4);
-            s.strike -= 2;
-            if (life.mood != Mood.HUNT && s.strike <= 0) s.cooldown = 60; // Missed. Climb or dive away first.
+            boolean rail = hull != null && life.mood == Mood.STALK;
+            if (rail) goal = hull.beside(at.toVector(), goal, room - .4).setY(surface - life.draft(s.scale));
+            if (s.strike > 0 && (s.strike -= 2) == 0) s.cooldown = 60;
             double reach = 1.2 + entity.getWidth() / 2;
-            if (entity.getBoundingBox().getCenter().distance(prey.getBoundingBox().getCenter()) < reach + 1
-                    || over && at.toVector().distance(goal) < 1.8 && at.distance(prey.getLocation()) < reach + 5) {
+            if (rail ? person.getY() <= surface + 1.6 * s.scale && at.distance(person) <= reach + 1.2 * s.scale
+                    : entity.getBoundingBox().getCenter().distance(prey.getBoundingBox().getCenter()) < reach + .5) {
                 bite(s, prey);
                 s.strike = 0;
             }
         } else {
-            if (prey != null && s.cooldown <= 0) {
-                if (life.mood == Mood.STALK && at.distance(prey.getLocation()) > 8 && random.nextBoolean()) spit(s, prey);
-                else s.strike = 44;
+            if (prey != null && s.cooldown <= 0 && s.run == null) {
+                if (life.mood == Mood.STALK && at.distance(person) > 8 && random.nextBoolean()) {
+                    bodies.play(entity, "rear");
+                    spit(s, prey);
+                } else s.strike = 44;
             }
             s.angle += s.side * speed * 2 / (life.orbit + (hull == null ? 0 : hull.length()));
             double wobble = life.orbit * (1 + .25 * Math.sin(s.age * .013 + s.side));
-            // Around a ship the lane follows the hull, so nothing cuts across the deck.
             goal = hull != null ? hull.lane(s.angle, wobble)
                     : person.toVector().add(new Vector(Math.cos(s.angle) * wobble, 0, Math.sin(s.angle) * wobble));
             goal.setY(surface - life.depth + Math.sin(s.age * .03) * Math.min(1.2, Math.abs(life.depth) * .25 + .15));
-            // A creature left behind swims faster to rejoin the ship instead of cutting across it.
-            if (at.distanceSquared(person) > life.orbit * life.orbit * 4) speed *= 1.6;
+            if (life.mood == Mood.STALK) goal.setY(surface - life.draft(s.scale));
+            Swimmer parent = swimmers.get(s.parent);
+            if (parent != null && parent.entity.getWorld() == world) {
+                goal = parent.entity.getLocation().toVector().add(new Vector(4 * s.side, -1, 0));
+                speed *= 1.6;
+            } else if (at.distanceSquared(person) > life.orbit * life.orbit * 4) speed *= 1.6;
         }
+        double ceiling = surface - life.draft(s.scale);
+        if (!life.mood.flies()) goal.setY(Math.min(goal.getY(), ceiling));
         Vector want = goal.subtract(at.toVector());
-        if (want.lengthSquared() > .01) want.normalize();
-        if (life.mood != Mood.DRIFT) avoid(s, at, want, surface);
-        if (hull != null && !life.mood.flies() && s.strike <= 0 && at.getY() + entity.getHeight() > hull.keel()) {
+        double distance = want.length();
+        if (distance > .1) want.normalize();
+        avoid(s, at, want, surface);
+        if (hull != null && !life.mood.flies() && !charging && at.getY() + entity.getHeight() > hull.keel()) {
             Vector out = hull.clear(at.toVector().add(s.heading.clone().multiply(2)), room);
             if (out != null) want.multiply(.4).add(out.multiply(1.4));
         }
-        s.heading = s.heading.multiply(.86).add(want.multiply(.14));
-        if (s.heading.lengthSquared() < .02) s.heading = new Vector(random.nextDouble(-1, 1), 0, random.nextDouble(-1, 1));
+        double turn = charging ? .62 : .14;
+        s.heading.multiply(1 - turn).add(want.multiply(turn));
+        if (s.heading.lengthSquared() < .02) s.heading = new Vector(Math.cos(s.angle), 0, Math.sin(s.angle));
         s.heading.normalize();
-        Vector velocity = s.heading.clone().multiply(speed);
-        if (!life.mood.flies() && life.mood != Mood.STALK && at.getY() + entity.getHeight() * .5 > surface && velocity.getY() > 0) velocity.setY(-.04);
+        Vector velocity = s.heading.clone().multiply(charging ? Math.min(speed, distance * .5) : speed);
+        if (!life.mood.flies()) {
+            velocity.setY(Math.min(velocity.getY(), (ceiling - at.getY()) * .5));
+            if (!safe(s, at.clone().add(velocity.clone().multiply(2)), false)) {
+                s.heading.multiply(-1);
+                velocity.zero();
+            }
+        }
         entity.setVelocity(velocity);
-        face(entity, s.heading, life.mood == Mood.DRIFT ? 0 : 1);
+        face(entity, s.heading, life.mood == Mood.DRIFT || life.mood == Mood.STALK ? 0 : 1);
 
-        if (life.mood == Mood.DRIFT && s.cooldown <= 0) {
+        if (life.mood == Mood.DRIFT && world.getDifficulty() != Difficulty.PEACEFUL && s.cooldown <= 0) {
             for (Player swimmer : at.getNearbyPlayers(1.6 + entity.getWidth() / 2)) if (mortal(swimmer) && swimmer.isInWater()) bite(s, swimmer);
         }
         if (s.variant.trait().equals("fortune") && s.age % 100 < 2) {
@@ -256,14 +430,25 @@ final class Voyages {
             world.spawnParticle(Particle.SPLASH, at.getX(), surface + .1, at.getZ(), 4, .3, .02, .3, 0);
     }
 
+    private static boolean clearLeap(Swimmer s, Location at, Vector across, Hulls.Hull hull, double room) {
+        for (int d = 0; d <= 14; d++) {
+            var point = at.clone().add(across.clone().multiply(d));
+            if (hull != null && hull.clear(point.toVector(), room) != null || !safe(s, point, true)) return false;
+            for (int y = 0; y < 8; y++)
+                if (!at.getWorld().getBlockAt(point.getBlockX(), at.getWorld().getSeaLevel() + y, point.getBlockZ()).isPassable()) return false;
+        }
+        return true;
+    }
+
     /** Ballistic half of a leap, with the nose following the arc. */
     private void fall(Swimmer s, Location at, double surface) {
         Vector v = s.entity.getVelocity();
         v.setY(v.getY() - .085);
         s.entity.setVelocity(v);
         if (v.lengthSquared() > .01) face(s.entity, v.clone().normalize(), 1);
-        if (at.getY() < surface - .4 && v.getY() < 0 || s.entity.isOnGround()) {
+        if (at.getY() <= surface - s.life.draft(s.scale) && v.getY() < 0) {
             s.airborne = false;
+            s.entity.setVelocity(new Vector());
             s.heading = v.lengthSquared() > .01 ? v.clone().normalize() : s.heading;
             splash(at, surface, s.life);
         }
@@ -304,33 +489,37 @@ final class Voyages {
         entity.setBodyYaw(yaw);
     }
 
-    private Player prey(Swimmer s, Player near) {
+    private Player prey(Swimmer s, Player near, Hulls.Hull hull) {
         if (!mortal(near) || near.getWorld().getDifficulty() == Difficulty.PEACEFUL) return null;
         double range = near.getLocation().distance(s.entity.getLocation());
         return switch (s.life.mood) {
             case HUNT -> near.isInWater() && range < 22 && s.cooldown <= 0 ? near : null;
-            case STALK -> range < 24 && Math.abs(near.getLocation().getY() - near.getWorld().getSeaLevel()) < 9 ? near : null;
+            case STALK -> range < 24 && (near.isInWater() || hull != null && hull.sailing(near)
+                    && near.getY() <= near.getWorld().getSeaLevel() + 5) ? near : null;
             case SWOOP -> range < 26 && near.getLocation().getBlock().getLightFromSky() > 10 ? near : null;
             default -> null;
         };
     }
 
     private void bite(Swimmer s, Player player) {
-        bodies.strike(s.entity);
+        if (s.life == SeaLife.TIDECOIL_SERPENT) bodies.play(s.entity, "rear");
+        else bodies.strike(s.entity);
         var power = s.entity.getAttribute(Attribute.ATTACK_DAMAGE);
-        player.damage(power == null ? 3 : power.getValue(), s.entity);
+        player.damage(power == null ? 3 * s.scale : power.getValue(), s.entity);
         s.cooldown = switch (s.life.mood) { case HUNT -> 34; case STALK -> 110; case SWOOP -> 130; default -> 50; };
         // Peel away after the hit.
         s.angle = Math.atan2(s.heading.getZ(), s.heading.getX());
     }
 
-    private void spit(Swimmer s, Player player) {
+    static void spit(Swimmer s, Player player) {
+        if (player.getY() > player.getWorld().getSeaLevel() + 5 || !s.entity.hasLineOfSight(player)) return;
         s.cooldown = 70;
-        bodies.strike(s.entity);
-        Location mouth = s.entity.getLocation().add(s.heading.clone().multiply(2.4)).add(0, 1.2, 0);
+        Location mouth = s.entity.getLocation().add(s.heading.clone().setY(0).multiply(1.8 * s.scale)).add(0, 1.6 * s.scale, 0);
+        if (!mouth.isChunkLoaded() || !mouth.getBlock().isPassable()) return;
         Vector aim = player.getEyeLocation().toVector().subtract(mouth.toVector());
-        double lift = aim.length() * .018;
-        Throws.launch(s.entity, mouth, aim.normalize().multiply(1.15).setY(aim.getY() * 1.15 + lift), new ItemStack(Material.PRISMARINE_SHARD));
+        if (aim.lengthSquared() < .01) return;
+        double lift = aim.length() * .012;
+        Throws.launch(s.entity, mouth, aim.normalize().multiply(1.15).add(new Vector(0, lift, 0)), new ItemStack(Material.PRISMARINE_SHARD));
         mouth.getWorld().playSound(mouth, Sound.ENTITY_LLAMA_SPIT, SoundCategory.HOSTILE, 1.6f, .6f);
     }
 
@@ -338,7 +527,7 @@ final class Voyages {
         Player best = null;
         double closest = range * range;
         for (Player player : at.getWorld().getPlayers()) {
-            if (player.getGameMode() == GameMode.SPECTATOR) continue;
+            if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) continue;
             double d = player.getLocation().distanceSquared(at);
             if (d < closest) {
                 closest = d;
@@ -348,7 +537,7 @@ final class Voyages {
         return best;
     }
 
-    private static boolean mortal(Player player) {
+    static boolean mortal(Player player) {
         return !player.isDead() && (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE);
     }
 

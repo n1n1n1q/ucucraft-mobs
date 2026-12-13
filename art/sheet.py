@@ -21,6 +21,14 @@ def build(slug):
     return m
 
 
+def model(name):
+    from morphs import recolour
+    slug, _, colour = name.partition('__')
+    rig = build(slug)
+    data = rig.bbmodel()
+    return recolour(rig, data, colour) if colour else data
+
+
 if __name__ == '__main__':
     args = sys.argv[2:]
     pose, views, names = [('idle', 0)], ((28, 12),), []
@@ -49,4 +57,4 @@ if __name__ == '__main__':
                 for f in sorted(glob.glob(__file__.replace('sheet.py', 'mobs_*.py'))):
                     importlib.import_module(f.split('/')[-1][:-3])
             names.append(a)
-    print(render.contact([(n, build(n).bbmodel()) for n in names], sys.argv[1], columns, cell, views, pose), len(names))
+    print(render.contact([(n, model(n)) for n in names], sys.argv[1], columns, cell, views, pose), len(names))

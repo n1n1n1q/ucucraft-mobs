@@ -2,6 +2,7 @@
 prefix: "<gray>[<gradient:#c1121f:#f08a5d>Mobs</gradient>]</gray> "
 
 command:
+  test-check: "Ready <ready> models, <heads> head references. Missing <missing>"
   no-permission: "<red>You don't have permission to do that."
   unknown: "<red>Unknown command. Use <yellow>/ucmobs reload|info|swarm|test|pirates</yellow>."
   reload:

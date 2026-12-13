@@ -7,6 +7,7 @@ public enum Msg {
     RELOAD_SUCCESS("command.reload.success"),
     RELOAD_FAILED("command.reload.failed"),
     NO_PERMISSION("command.no-permission"),
+    TEST_CHECK("command.test-check"),
     UNKNOWN_COMMAND("command.unknown"),
 
     INFO_HEADER("command.info.header"),

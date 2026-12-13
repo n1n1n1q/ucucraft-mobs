@@ -137,7 +137,7 @@ def stature(pool, species, role, slug):
     if slug in ONES:
         return ONES[slug]
     if role == 'sea':
-        return (.92, 1.08) if 'whale' in slug or slug == 'tidecoil_serpent' else (.86, 1.1)
+        return (.52, 1.48) if 'whale' in slug else (.62, 1.38) if species == 'parrot' else (.56, 1.44)
     if role == 'elemental':
         return .9, 1.1
     if species in ('spider', 'silverfish'):
@@ -183,6 +183,7 @@ class Mob(NamedTuple):
     build: str
     # Light of a burning fuse, or 0 when the fuse changes nothing.
     flare: int
+    morphs: tuple
 
     @property
     def key(self):
@@ -224,10 +225,12 @@ def roster():
         role = extra.get('role', '-')
         low, high = map(float, extra['size'].split('-')) if 'size' in extra else stature(pool, species, role, slug)
         build = extra.get('build') or physique(pool, species, role, trait)
+        morphs = tuple(filter(None, extra.get('morphs', '').split(',')))
+        assert len(set(morphs)) == len(morphs) and all(re.fullmatch('[a-z_]+', x) for x in morphs)
         yield Mob(pool, regions, (main, trim, light), species, style, trait, name, slug, role,
                   extra.get('from', species).split(','), int(extra.get('weight', 4)), int(extra.get('light', 0)),
                   extra.get('spawn') or arrival(pool, species, role, slug), [x for x in extra.get('move', '').split(',') if x],
-                  (low, high), '' if build == 'plain' else build, int(extra.get('flare', 0)))
+                  (low, high), '' if build == 'plain' else build, int(extra.get('flare', 0)), morphs)
 
 
 def definition(mob):
@@ -262,7 +265,7 @@ def build(out):
     mobs = list(roster())
     assert len({m.key for m in mobs}) == len(mobs)
     guide = ['# Sundered Sea bestiary', '',
-             f'{len(mobs)} mobs. Each one is a full animated model over a hidden vanilla mob that keeps its usual AI and hitbox. '
+             f'{len(mobs)} mobs and {sum(1 + len(m.morphs) for m in mobs)} models. Colour morphs share the same mob ID. The last colour listed is rare. '
              'Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.', '',
              'Land pools use map regions and fall back to local biomes. Event pools take priority. '
              'Effects trigger on a successful hit against a player, including arrows. Creepers affect players '
@@ -285,9 +288,10 @@ def build(out):
         kind = body(m)
         if m.role in KIN:
             kind += ' (' + ', '.join(m.replaces) + ' spawns)'
-        guide.append(f'| {m.name} | {kind} | {TRAITS[m.trait]} | {". ".join(MOVES[x].text for x in m.moves)} | {m.light or ""} | `{m.key}` |')
+        colours = " (normal, " + ", ".join(m.morphs) + ")" if m.morphs else ""
+        guide.append(f'| {m.name}{colours} | {kind} | {TRAITS[m.trait]} | {". ".join(MOVES[x].text for x in m.moves)} | {m.light or ""} | `{m.key}` |')
     rows = ['\t'.join([m.key, m.pool, ','.join(m.regions), m.species.upper(), m.trait, m.slug, m.role,
-                       ','.join(m.replaces).upper(), str(m.weight), str(m.light), m.spawn, ','.join(m.moves) or '-', f'{m.size[0]:g},{m.size[1]:g}', str(m.flare)]) for m in mobs]
+                       ','.join(m.replaces).upper(), str(m.weight), str(m.light), m.spawn, ','.join(m.moves) or '-', f'{m.size[0]:g},{m.size[1]:g}', str(m.flare), ','.join(m.morphs) or '-']) for m in mobs]
     (out / 'roster.tsv').write_text('\n'.join(rows) + '\n')
     (out / 'sea.yml').write_text(''.join(map(definition, mobs)))
     (out / 'BESTIARY.md').write_text('\n'.join(guide) + '\n')

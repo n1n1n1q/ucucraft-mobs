@@ -17,6 +17,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.*;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -41,7 +42,7 @@ final class Bodies implements Runnable {
     private final JavaPlugin plugin;
     /** Share of its size that a hidden spider keeps until its model has landed. */
     private static final double SPECK = .07;
-    private final NamespacedKey rooted;
+    private final NamespacedKey rooted, coat, calf;
     private final Lights lights = new Lights();
     private boolean glowing = true;
     private int tick;
@@ -74,6 +75,8 @@ final class Bodies implements Runnable {
     Bodies(JavaPlugin plugin) {
         this.plugin = plugin;
         rooted = new NamespacedKey(plugin, "arriving");
+        coat = new NamespacedKey(plugin, "coat");
+        calf = new NamespacedKey(plugin, "calf");
         Bukkit.getScheduler().runTaskTimer(plugin, this, 2, 2);
     }
 
@@ -109,11 +112,40 @@ final class Bodies implements Runnable {
         }
     }
 
+    /** Keep the first coat through storms, travel and tracker reloads. */
+    String model(LivingEntity entity, Variant v) {
+        if (v.morphs().isEmpty()) return v.model();
+        var data = entity.getPersistentDataContainer();
+        String name = data.get(coat, PersistentDataType.STRING);
+        if (name == null || !v.models().contains(name)) {
+            name = v.morph(entity.getUniqueId(), v.sea() ? Voyages.waters(entity.getLocation()) : List.of());
+            if (BetterModel.modelOrNull(name) == null) name = v.model();
+            data.set(coat, PersistentDataType.STRING, name);
+        }
+        return name;
+    }
+
+    double size(LivingEntity entity, Variant v) {
+        double roll = v.size(entity.getUniqueId());
+        return entity.getPersistentDataContainer().has(calf) ? v.small() + .18 * (roll - v.small()) : roll;
+    }
+
+    /** A calf is picked when the pod forms, before its first frame. */
+    void calf(LivingEntity entity, Variant v) {
+        entity.getPersistentDataContainer().set(calf, PersistentDataType.BYTE, (byte) 1);
+        var body = bodies.get(entity.getUniqueId());
+        var life = SeaLife.of(v.slug());
+        double size = size(entity, v);
+        if (body != null) body.tracker.scaler(ModelScaler.value((float) (life.size * size)));
+        attribute(entity, Attribute.SCALE, life.hitbox * size);
+    }
+
     boolean dress(LivingEntity entity, Variant v) { return dress(entity, v, false); }
 
     /** Set fresh for a mob that arrives right after. */
     boolean dress(LivingEntity entity, Variant v, boolean fresh) {
-        var renderer = BetterModel.modelOrNull(v.model());
+        var renderer = BetterModel.modelOrNull(model(entity, v));
+        if (renderer == null) renderer = BetterModel.modelOrNull(v.model());
         if (renderer == null || !entity.getType().name().equals(v.species())) return false;
         if (fresh && entity instanceof Spider) share(entity, Attribute.SCALE, SPECK);
         var tracker = renderer.getOrCreate(BukkitAdapter.adapt(entity), TrackerModifier.DEFAULT, created -> {
@@ -122,13 +154,13 @@ final class Bodies implements Runnable {
         });
         tracker.hideOption(HIDDEN);
         SeaLife life = v.sea() ? SeaLife.of(v.slug()) : null;
-        double size = v.size(entity.getUniqueId());
+        double size = size(entity, v);
         tracker.scaler(ModelScaler.value((float) ((life == null ? 1 : life.size) * size)));
         double hidden = size;
         if (life != null) {
             // The vanilla animal only supplies a hitbox. The model keeps its own size.
             hidden *= life.hitbox;
-            tracker.rotator(PITCHED);
+            tracker.rotator(life == SeaLife.TIDECOIL_SERPENT ? ModelRotator.YAW : PITCHED);
         } else if (entity instanceof Spider) {
             // Clients draw spider eyes even on a hidden spider. Shrink it so they stay inside the new head.
             hidden *= .86;
@@ -371,7 +403,7 @@ final class Bodies implements Runnable {
         if (body == null) return;
         body.dead = 1;
         body.hostile = body.moving = body.swimming = body.carrying = false;
-        for (String clip : List.of("aggro", "chase", "carry", "swim", "attack", "shoot", "hurt", "swell", "graze", "leap", "spawn")) body.tracker.stopAnimation(clip);
+        for (String clip : List.of("aggro", "chase", "carry", "swim", "attack", "shoot", "hurt", "swell", "graze", "leap", "rear", "spawn")) body.tracker.stopAnimation(clip);
         for (Move move : body.variant.moves()) {
             body.tracker.stopAnimation(move.clip());
             body.tracker.stopAnimation(move.clip() + "_on");
