@@ -87,6 +87,8 @@ def _(m):
 @mob('Sailwing Manta')
 def _(m):
     manta(m, M(gradient('#123045', '#1b4a66', '#286a88', '#3f90a8', '#6fbcc6'), 'smooth', 1.1), M(gradient('#b5c9c9', '#d5e3df', '#f2f8f3'), 'smooth'), '#87ffe5', spots='#d5f2ea', span=20)
+    import mobs_k
+    mobs_k.glider(m)
 
 
 @mob('Wreckmaw Shark')

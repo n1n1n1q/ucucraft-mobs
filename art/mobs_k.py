@@ -896,3 +896,33 @@ def raft(m):
     for y in (16.4, 18.8):
         block(m, c, (6.6, y, 8), (3.8, .6, 3.8), DARKIRON, name='hoop', edge=0)
     seats(m, (0, 18.6, -7), (-5, 18.6, -2.4), (5, 18.6, -2.4))
+
+
+def glider(m):
+    """A low saddle of sea leather and shell on the manta, with a bar across its horns to hold on to."""
+    hide, cloth, trim = M('#8f5a3a', 'cloth'), M('#e0a13c', 'cloth'), M(gradient('#b98d5a', '#e2c08c', '#f7e6c4'), 'shell')
+    t = m.bone('tack_saddle', (0, 7, 0), 'body')
+    # A cloth over the back, then the girth that holds it.
+    block(m, t, (0, 6.9, 1), (10.6, .9, 11), cloth, name='cloth')
+    for k, _ in BOTH:
+        block(m, t, (5.2 * k, 4.2, 1), (.6, 3.2, 11), cloth, name='cloth')
+        for z in (-3, 1, 5):
+            block(m, t, (5.5 * k, 3.4, z), (.4, 1.6, 1.6), trim, name='tassel', edge=0)
+    for z in (-2.4, 4.4):
+        block(m, t, (0, 2.6, z), (11, .6, 1.4), hide, name='girth', edge=0)
+        for k, _ in BOTH:
+            block(m, t, (5.5 * k, 2.6, z), (.6, 5, 1.4), hide, name='girth', edge=0)
+    block(m, t, (0, 7.7, 1.4), (6.4, 1.4, 7), hide, name='seat')
+    block(m, t, (0, 8.6, 5.2), (7, 3, 1.6), hide, rot=(-18, 0, 0), name='cantle')
+    # A fan of shell behind the rider.
+    for i, (h, turn) in enumerate(((3.4, 52), (4.4, 27), (5, 0), (4.4, -27), (3.4, -52))):
+        block(m, t, (0, 10.4, 6.2 + i % 2 * .3), (2.4, h, .7), M('#e7a88f', 'shell') if i % 2 else trim, rot=(-18, 0, turn), origin=(0, 9.8, 6.2), name='fan', edge=0)
+    block(m, t, (0, 8, -2.6), (3.4, 2.4, 1.6), hide, rot=(16, 0, 0), name='pommel')
+    block(m, t, (0, 9.8, -3), (1.2, 1.2, 1.2), trim, name='pearl', edge=0)
+    # Reins run from the pommel to a bar between the horns.
+    block(m, t, (0, 5.8, -12.6), (12, 1, 1), M('#7a5535', 'bark'), name='bar', edge=0)
+    for k, _ in BOTH:
+        block(m, t, (4 * k, 3.4, -12.6), (2.4, 2.4, 1.2), hide, name='cuff', edge=0)
+        block(m, t, (2.2 * k, 7.4, -7.4), (.5, .5, 10.6), ROPE, rot=(-12, -18 * k, 0), name='rein', edge=0)
+        block(m, t, (6.2 * k, 5.4, -12.6), (.9, 1.8, 1.8), GOLD, name='knob', edge=0)
+    seats(m, (0, 9.4, 1))

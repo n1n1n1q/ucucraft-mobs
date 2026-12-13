@@ -6,7 +6,7 @@ import java.util.Locale;
 enum SeaLife {
     MOON_JELLY(Mood.DRIFT, .9f, 3, .05, 2.5, 8, 5, 3, 6, "entity.squid.ambient", "SLIME_BALL", .5),
     STORMCAP_JELLY(Mood.DRIFT, 1.2f, 4, .06, 2, 9, 6, 2, 3, "entity.squid.ambient", "SLIME_BALL", .8),
-    SAILWING_MANTA(Mood.CRUISE, 1.4f, 2.2, .24, 3, 13, 5, 1, 2, "entity.dolphin.swim", "PRISMARINE_SHARD", .5),
+    SAILWING_MANTA(Mood.CRUISE, 2f, 3, .24, 3, 13, 5, 1, 2, "entity.dolphin.swim", "PRISMARINE_SHARD", .5),
     SUNSCALE_FLYINGFISH(Mood.CRUISE, .5f, 1.2, .38, .8, 9, 3, 4, 7, "entity.fish.swim", "COD", 1),
     LANTERN_WHALE(Mood.CRUISE, 2.3f, 4.2, .2, 4.5, 24, 14, 1, 1, "entity.dolphin.ambient_water", "KELP", .5),
     FLOEBACK_WHALE(Mood.CRUISE, 2.3f, 4.2, .18, 4.5, 24, 14, 1, 1, "entity.dolphin.ambient_water", "KELP", .5),

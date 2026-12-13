@@ -33,7 +33,8 @@ RIDES = dict(
     sandrunner=('Dunesea', 'Carries one rider. Fastest on sand, frail, kicks'),
     cragleap_ram=('Stormcrown', 'Carries one rider. Jumps very high, climbs cliffs and takes no fall damage'),
     great_salamander=('Caves', 'Carries one rider. Walks up walls and glows. The ember kind is safe in lava, the moss and frost kinds in water'),
-    isleback_turtle=('The open sea', 'Carries three riders and a chest on a raft. Sharks leave it alone'))
+    sailwing_manta=('Warm sea', 'Carries one rider. The fastest swimmer: dives, leaps out of the water and lets its rider breathe below'),
+    isleback_turtle=('Warm sea', 'Carries three riders and a chest on a raft. Sharks leave it alone'))
 NEW_ROLES = {'fauna', 'golem', 'mount'}
 # Glow that is meant to be seen, not to see by.
 DIM = {'eyes', 'eye', 'lens', 'slit', 'tendril', 'spot', 'rim'}
@@ -83,13 +84,14 @@ def guide_entry(mob, data):
         clips[a['name']] = [a['length'], a['loop'] == 'loop', tracks]
     place = {'*': 'Event', '-': 'Pirate ship' if mob.pool == 'black_sails' else 'Encounter'}.get(mob.regions[0], {'~': 'Open water', '^': 'Underground', '+': 'Everyday'}.get(mob.regions[0][0], 'Region'))
     if mob.role in ('fauna', 'mount'):
-        place = 'Animals' if mob.role == 'fauna' else 'Mounts'
-    extra = {}
+        place = 'Animals'
+    extra, pool = {}, mob.pool.replace('_', ' ').title()
     if mob.slug in RIDES:
+        place, pool = 'Mounts', 'Mounts'
         home, ride = RIDES[mob.slug]
         extra = dict(home=home, ride=ride, tack=[c for c in ('saddle', 'chest') if c in clips])
-    return dict(extra, id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=mob.pool.replace('_', ' ').title(), place=place,
-                base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.role in NEW_ROLES),
+    return dict(extra, id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=pool, place=place,
+                base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.role in NEW_ROLES or mob.slug in RIDES),
                 moves=[[x, build_pack.MOVES[x].label, build_pack.MOVES[x].text] for x in mob.moves],
                 size=data['resolution']['width'], png=data['textures'][0]['source'].split(',')[1],
                 bones=[[g['origin'], g['rotation'], parents[i]] for i, g in enumerate(data['groups'])], cubes=cubes, clips=clips)
@@ -126,6 +128,7 @@ def build(out):
                 count += 1
         write('BetterMob/mobs/sea.yml', (out / 'sea.yml').read_text())
     entries[:0] = ships.entries()
+    entries.sort(key=lambda e: e['place'] != 'Mounts')
     payload = base64.b64encode(zlib.compress(json.dumps(entries, separators=(',', ':')).encode(), 9)).decode()
     page = (HERE / 'guide.html').read_text()
     (out / 'field-guide.html').write_text(page.replace('__MODELS__', payload))

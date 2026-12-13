@@ -139,6 +139,8 @@ def _manta(m, opt):
         m.anim(n, l, m.add_sways({**{('wing_' + s, 'rotation'): (lambda t, k=k: (0, 0, k * amp * sin(c * t))) for s, k in (('r', 1), ('l', -1))},
                                   **{('tip_' + s, 'rotation'): (lambda t, k=k: (0, 0, k * amp * 1.2 * sin(c * t - .16))) for s, k in (('r', 1), ('l', -1))},
                                   ('body', 'position'): lambda t: (0, -1.5 * sin(c * t), 0), ('tail', 'rotation'): lambda t: (7 * sin(c * t - .25), 6 * sin(t), 0)}, l, n == 'walk'))
+    import steeds
+    steeds.layers(m)
 
 
 def shark(m, back, belly, eye='#101018', glow=None, dorsal=None, scars=True, teeth='#f4efe2', bulk=0):
