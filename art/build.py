@@ -25,6 +25,15 @@ for module in sorted(HERE.glob('mobs_*.py')):
 
 
 # What the field guide marks as new: drawn, but not on the server yet. Clear it after a deployment.
+# Where each mount lives and what it does under a rider, for the field guide.
+RIDES = dict(
+    verdant_elephant=('Verdhollow', 'Carries three riders and two chests. Swings its trunk and tramples small monsters'),
+    woolly_mammoth=('Glacier', 'Carries three riders and two chests. Walks over snow, keeps its riders from freezing and sweeps its tusks'),
+    bristleback_warboar=('Westwood', 'Carries one rider. Charges and knocks mobs aside'),
+    sandrunner=('Dunesea', 'Carries one rider. Fastest on sand, frail, kicks'),
+    cragleap_ram=('Stormcrown', 'Carries one rider. Jumps very high, climbs cliffs and takes no fall damage'),
+    great_salamander=('Caves', 'Carries one rider. Walks up walls and glows. The ember kind is safe in lava, the moss and frost kinds in water'),
+    isleback_turtle=('The open sea', 'Carries three riders and a chest on a raft. Sharks leave it alone'))
 NEW_ROLES = {'fauna', 'golem', 'mount'}
 # Glow that is meant to be seen, not to see by.
 DIM = {'eyes', 'eye', 'lens', 'slit', 'tendril', 'spot', 'rim'}
@@ -73,9 +82,13 @@ def guide_entry(mob, data):
             tracks.append([index[uid], channels])
         clips[a['name']] = [a['length'], a['loop'] == 'loop', tracks]
     place = {'*': 'Event', '-': 'Pirate ship' if mob.pool == 'black_sails' else 'Encounter'}.get(mob.regions[0], {'~': 'Open water', '^': 'Underground', '+': 'Everyday'}.get(mob.regions[0][0], 'Region'))
-    if mob.role == 'fauna':
-        place = 'Animals'
-    return dict(id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=mob.pool.replace('_', ' ').title(), place=place,
+    if mob.role in ('fauna', 'mount'):
+        place = 'Animals' if mob.role == 'fauna' else 'Mounts'
+    extra = {}
+    if mob.slug in RIDES:
+        home, ride = RIDES[mob.slug]
+        extra = dict(home=home, ride=ride, tack=[c for c in ('saddle', 'chest') if c in clips])
+    return dict(extra, id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=mob.pool.replace('_', ' ').title(), place=place,
                 base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.role in NEW_ROLES),
                 moves=[[x, build_pack.MOVES[x].label, build_pack.MOVES[x].text] for x in mob.moves],
                 size=data['resolution']['width'], png=data['textures'][0]['source'].split(',')[1],
@@ -105,7 +118,11 @@ def build(out):
                 drawn = f'{mob.slug}__{colour}'
                 skin = json.loads(dump(draw(drawn))) if drawn in DESIGNS else recolour(model, data, colour)
                 write(f"BetterModel/models/{skin['name']}.bbmodel", json.dumps(skin, separators=(',', ':')))
-                entry.setdefault('morphs', {})[colour] = skin['textures'][0]['source'].split(',')[1]
+                if drawn in DESIGNS:
+                    coat = guide_entry(mob, skin)
+                    entry.setdefault('coats', {})[colour] = {k: coat[k] for k in ('png', 'size', 'bones', 'cubes', 'clips') if coat[k] != entry[k]}
+                else:
+                    entry.setdefault('morphs', {})[colour] = skin['textures'][0]['source'].split(',')[1]
                 count += 1
         write('BetterMob/mobs/sea.yml', (out / 'sea.yml').read_text())
     entries[:0] = ships.entries()
