@@ -48,8 +48,10 @@ public final class RewardService {
         }
         // A config from before the pirates has no hoards. Use the bundled ones instead of an empty coffer.
         ConfigurationSection bundled = section.getDefaultSection();
-        for (String hoard : List.of("pirate-sloop", "pirate-brig")) {
-            ConfigurationSection table = bundled == null ? null : bundled.getConfigurationSection(hoard);
+        if (bundled == null) return;
+        for (String hoard : bundled.getKeys(false)) {
+            if (!hoard.startsWith("pirate-")) continue;
+            ConfigurationSection table = bundled.getConfigurationSection(hoard);
             if (table != null && !tables.containsKey(hoard)) {
                 tables.put(hoard, parseTable(table));
             }
@@ -72,13 +74,13 @@ public final class RewardService {
         }
     }
 
-    /** Roll a table without dropping anything. Commands still run for the player. */
-    public List<ItemStack> roll(String tableId, Player player, double difficulty) {
+    /** A hoard belongs to the ship. Only a victory can pay commands, after the items are safe. */
+    public List<ItemStack> roll(String tableId, Player victor, double difficulty, List<Runnable> payouts) {
         List<ItemStack> found = new ArrayList<>();
         for (Entry entry : tables.getOrDefault(tableId, List.of())) {
             if (random.nextDouble() >= entry.chance() * (1.0 + Math.clamp(difficulty, 0, 100) / 100.0)) continue;
             entry.items().forEach(item -> found.add(item.clone()));
-            runCommands(entry, player.getLocation(), player);
+            if (victor != null && !entry.commands().isEmpty()) payouts.add(() -> runCommands(entry, victor.getLocation(), victor));
         }
         return found;
     }

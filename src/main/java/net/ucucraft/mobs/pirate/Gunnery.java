@@ -36,6 +36,10 @@ final class Gunnery {
         }
     }
 
+    private record Mark(ItemDisplay view, Vector from, Vector aim, LivingEntity gunner, boolean mortar, int start) {}
+    private final List<Mark> marks = new ArrayList<>();
+    final List<Arrow> arrows = new ArrayList<>();
+    private int age;
     private final Vessel ship;
     private final RandomGenerator random;
     private final List<Ball> balls = new ArrayList<>();
@@ -64,7 +68,9 @@ final class Gunnery {
             d.setPersistent(false);
         });
         balls.add(new Ball(view, gunner, muzzle.clone(), arc(muzzle, aim, ticks), shipDamage, bodyDamage));
-        Vector out = target.clone().subtract(muzzle).setY(0).normalize();
+        Vector out = target.clone().subtract(muzzle).setY(0);
+        if (out.lengthSquared() < .001) return;
+        out.normalize();
         ship.world.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.HOSTILE, 4, 1.45f);
         ship.world.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundCategory.HOSTILE, 6, .6f);
         ship.world.spawnParticle(Particle.FLASH, at, 1, 0, 0, 0, 0, Color.fromRGB(0xFFD28A), true);
@@ -77,15 +83,82 @@ final class Gunnery {
         ship.world.spawnParticle(Particle.FLAME, at.clone().add(out.clone().multiply(.4)), 12, .15, .15, .15, .08, null, true);
     }
 
-    void tick() {
+    /** Fix the ring in world space. Moving out of it always works. */
+    void mark(Quarry quarry, LivingEntity gunner, boolean mortar, Raid.Rules rules) {
+        Vector from = ship.toWorld(0, mortar ? ship.plan.deck + 1 : .35, mortar ? 0 : -ship.plan.length - 2);
+        Vector aim = mortar ? quarry.middle().add(quarry.velocity().multiply(36)) : from.clone();
+        double top = quarry.top(aim.getX(), aim.getZ(), quarry.y + 5);
+        aim.setY(Double.isNaN(top) ? ship.world.getSeaLevel() + .2 : top + .2);
+        Location at = from.toLocation(ship.world);
+        ItemDisplay view = ship.world.spawn(at, ItemDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setGlowing(true);
+            d.setTeleportDuration(1);
+            d.setItemStack(new ItemStack(mortar ? Material.HEAVY_CORE : Material.TNT));
+        });
+        marks.add(new Mark(view, from, aim, gunner, mortar, age));
+        ship.world.playSound(at, Sound.ENTITY_TNT_PRIMED, SoundCategory.HOSTILE, 6, .6f);
+    }
+
+    private boolean marked(Mark mark, Quarry quarry, Raid.Rules rules) {
+        int elapsed = age - mark.start, flight = mark.mortar ? 64 : 100;
+        Location at = mark.aim.toLocation(ship.world);
+        if (quarry == null || !at.isChunkLoaded() || !mark.view.isValid()) return true;
+        if (elapsed >= flight) {
+            burst(quarry, mark.aim, mark.gunner, rules);
+            return true;
+        }
+        if (mark.mortar) {
+            double t = elapsed / (double) flight;
+            Vector spot = mark.from.clone().multiply(1 - t).add(mark.aim.clone().multiply(t));
+            Location now = spot.setY(spot.getY() + 64 * t * (1 - t)).toLocation(ship.world);
+            if (!now.isChunkLoaded()) return true;
+            mark.view.teleport(now);
+            ship.world.spawnParticle(Particle.SMOKE, now, 3, .1, .1, .1, 0);
+        }
+        if (elapsed % 4 == 0) {
+            double top = quarry.top(at.getX(), at.getZ(), quarry.y + 5);
+            if (Double.isFinite(top)) at.setY(top + .2);
+            for (int i = 0; i < 20; i++) {
+                double a = i * Math.PI / 10;
+                ship.world.spawnParticle(Particle.FLAME, at.getX() + 3 * Math.cos(a), at.getY(), at.getZ() + 3 * Math.sin(a),
+                        1, 0, 0, 0, 0, null, true);
+            }
+            if (elapsed == flight - 20) ship.world.playSound(at, Sound.BLOCK_BELL_USE, SoundCategory.HOSTILE, 3, 1.6f);
+        }
+        return false;
+    }
+
+    void burst(Quarry q, Vector center, LivingEntity source, Raid.Rules rules) {
+        Location at = center.toLocation(ship.world);
+        ship.world.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.HOSTILE, 3, .8f);
+        ship.world.spawnParticle(Particle.EXPLOSION, at, 6, 1, .5, 1, 0, null, true);
+        for (Player p : at.getNearbyPlayers(6))
+            if (Raid.mortal(p) && p.getLocation().toVector().subtract(center).setY(0).lengthSquared() <= 9)
+                p.damage(rules.bodyDamage() * 1.25, source);
+        if (q.afloat() && q.health() > q.maxHealth() * rules.spare()) {
+            Vector local = q.toLocal(center);
+            if (Math.abs(local.getX() - q.midX) < q.beam + 2 && Math.abs(local.getZ() - q.midZ) < q.length + 2)
+                q.hit(Math.max(rules.shipLeast(), q.maxHealth() * rules.shipShare() * 1.25), source);
+        }
+    }
+
+    void tick(Quarry quarry, Raid.Rules rules) {
+        age++;
+        arrows.removeIf(a -> !a.isValid());
+        marks.removeIf(m -> {
+            if (!marked(m, quarry, rules)) return false;
+            m.view.remove();
+            return true;
+        });
         balls.removeIf(ball -> {
-            if (fly(ball)) return false;
+            if (fly(ball, quarry, rules)) return false;
             ball.view.remove();
             return true;
         });
     }
 
-    private boolean fly(Ball ball) {
+    private boolean fly(Ball ball, Quarry quarry, Raid.Rules rules) {
         World world = ship.world;
         Location from = ball.at.toLocation(world);
         double step = ball.speed.length();
@@ -93,7 +166,7 @@ final class Gunnery {
         RayTraceResult hit = world.rayTrace(from, ball.speed, step, FluidCollisionMode.ALWAYS, true, .35, e ->
                 e != ball.gunner && !ship.owns(e) && (e instanceof Player p ? p.getGameMode() != GameMode.SPECTATOR : Quarry.mechanism(e) != null));
         if (hit != null) {
-            land(ball, hit, world);
+            land(ball, hit, world, quarry, rules);
             return false;
         }
         ball.at.add(ball.speed);
@@ -104,7 +177,7 @@ final class Gunnery {
         return true;
     }
 
-    private void land(Ball ball, RayTraceResult hit, World world) {
+    private void land(Ball ball, RayTraceResult hit, World world, Quarry quarry, Raid.Rules rules) {
         Location at = hit.getHitPosition().toLocation(world);
         if (hit.getHitBlock() != null && hit.getHitBlock().isLiquid()) {
             plume(at);
@@ -118,7 +191,8 @@ final class Gunnery {
         if (hit.getHitEntity() instanceof Shulker hull) {
             world.playSound(at, Sound.ITEM_SHIELD_BREAK, SoundCategory.HOSTILE, 1.6f, .55f);
             world.spawnParticle(Particle.BLOCK, at, 40, .5, .5, .5, .1, Material.OAK_PLANKS.createBlockData(), true);
-            Quarry.strike(hull, ball.shipDamage, source);
+            if (quarry != null && quarry.afloat() && quarry.id().equals(Quarry.mechanism(hull)) && quarry.health() > quarry.maxHealth() * rules.spare())
+                Quarry.strike(hull, ball.shipDamage, source);
         }
         for (Player player : at.getNearbyPlayers(2.6)) {
             if (!Raid.mortal(player)) continue;
@@ -142,5 +216,9 @@ final class Gunnery {
     void stop() {
         balls.forEach(b -> b.view.remove());
         balls.clear();
+        marks.forEach(m -> m.view.remove());
+        marks.clear();
+        arrows.forEach(Arrow::remove);
+        arrows.clear();
     }
 }

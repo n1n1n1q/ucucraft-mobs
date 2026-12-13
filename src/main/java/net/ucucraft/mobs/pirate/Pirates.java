@@ -27,7 +27,8 @@ import java.util.random.RandomGenerator;
 /** Sends Black Sail ships after players at sea. Needs BlockShips and DefCoreLib; without them it is never created. */
 public final class Pirates implements Listener {
     static final String SHOT = "ucm_pirate_shot";
-    public static final List<String> KINDS = List.of("sloop", "brig");
+    public static final List<String> KINDS = java.util.stream.Stream.concat(Arrays.stream(Kind.values()).map(Kind::id),
+            Fleet.LINES.stream().map(Fleet.Line::id)).toList();
 
     private final JavaPlugin plugin;
     private final Stage stage;
@@ -40,6 +41,7 @@ public final class Pirates implements Listener {
     /** Largest hit of each explosion or sweep in the current tick, so one blast counts once per ship. */
     private final Map<UUID, Double> blast = new HashMap<>();
     private int blastTick;
+    private final Map<UUID, Long> captured = new HashMap<>();
 
     public Pirates(JavaPlugin plugin, Stage stage, LangManager lang, RewardService rewards, DifficultyService difficulty, RandomGenerator random) {
         this.plugin = plugin;
@@ -60,8 +62,7 @@ public final class Pirates implements Listener {
 
     private void tick() {
         if (raids.isEmpty()) return;
-        for (var all = raids.iterator(); all.hasNext();) {
-            Raid raid = all.next();
+        for (Raid raid : List.copyOf(raids)) {
             try {
                 if (!raid.over()) raid.tick();
             } catch (RuntimeException broken) {
@@ -69,7 +70,7 @@ public final class Pirates implements Listener {
                 plugin.getLogger().log(java.util.logging.Level.WARNING, "A pirate raid failed and was removed", broken);
                 raid.finish();
             }
-            if (raid.over()) all.remove();
+            if (raid.over()) raids.remove(raid);
         }
     }
 
@@ -78,9 +79,10 @@ public final class Pirates implements Listener {
     /** Every 20 seconds, for each crewed ship on the open sea. */
     private void lookout() {
         var config = plugin.getConfig();
-        if (!config.getBoolean("pirates.enabled", true) || raids.size() >= config.getInt("pirates.max-raids", 2)) return;
+        if (!config.getBoolean("pirates.enabled", true) || raids.stream().map(r -> r.fleet).distinct().count() >= config.getInt("pirates.max-raids", 2)) return;
         double chance = config.getDouble("pirates.chance", .04);
         long now = System.currentTimeMillis(), rest = (long) (config.getDouble("pirates.cooldown-minutes", 30) * 60_000);
+        captured.values().removeIf(until -> until < now);
         rested.values().removeIf(until -> until < now);
         var seen = new HashSet<UUID>();
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -91,9 +93,8 @@ public final class Pirates implements Listener {
             Quarry ship = Quarry.under(player);
             if (ship == null || !seen.add(ship.id()) || Math.abs(ship.y - world.getSeaLevel()) > 6 || busy(ship)) continue;
             if (random.nextDouble() >= chance) continue;
-            int crew = ship.crew().size();
-            boolean brig = random.nextDouble() < config.getDouble("pirates.brig-chance", .2) + .15 * (crew - 1);
-            if (send(brig ? "brig" : "sloop", player, ship) == null) {
+            if (ship.crew().stream().anyMatch(p -> rested.containsKey(p.getUniqueId()))) continue;
+            if (send(null, player, ship) == null) {
                 for (Player sailor : ship.crew()) rested.put(sailor.getUniqueId(), now + rest);
                 return;
             }
@@ -105,50 +106,96 @@ public final class Pirates implements Listener {
                 || r.ship.world == ship.world && Math.hypot(r.ship.x - ship.x, r.ship.z - ship.z) < 160);
     }
 
-    /** Returns null when the sails are up, otherwise the reason they are not. */
-    private Msg send(String kind, Player player, Quarry ship) {
-        World world = player.getWorld();
-        Blueprint plan;
-        try {
-            plan = plan(kind);
-        } catch (IOException unreadable) {
-            plugin.getLogger().warning("ships/" + kind + ".txt: " + unreadable.getMessage());
-            return Msg.PIRATES_NO_ROOM;
+    private static boolean haunted(Location at) {
+        World world = at.getWorld();
+        if (world.hasStorm() || world.getTime() >= 13000 && world.getTime() < 23000) return true;
+        if (!Bukkit.getPluginManager().isPluginEnabled("UcucraftWeather")) return false;
+        var weather = Bukkit.getServicesManager().load(net.ucucraft.weather.api.WeatherApi.class);
+        return weather != null && weather.eventsAt(at).stream().anyMatch(e -> e.contains("fog"));
+    }
+
+    /** Reserve the whole fleet before announcing it. A failed escort leaves no flagship behind. */
+    private Msg send(String request, Player player, Quarry ship) {
+        var config = plugin.getConfig();
+        int slots = config.getInt("pirates.max-ships", 5) - raids.size();
+        int budget = config.getInt("pirates.max-displays", 2000) - raids.stream().mapToInt(r -> r.ship.plan.displays()).sum();
+        var plans = new EnumMap<Kind, Blueprint>(Kind.class);
+        for (Kind kind : Kind.values()) {
+            try {
+                plans.put(kind, plan(kind.id()));
+            } catch (FileNotFoundException missing) {
+                // Servers can install the drawings one at a time.
+            } catch (IOException bad) {
+                plugin.getLogger().warning(kind.id() + ": " + bad.getMessage());
+            }
         }
-        Vector middle = ship.middle();
+        var lines = new ArrayList<>(Fleet.LINES);
+        if (request != null) for (Kind kind : Kind.values()) if (kind.id().equals(request)) lines.add(new Fleet.Line(request, 1, kind));
+        lines.removeIf(line -> line.ships().size() > slots || !plans.keySet().containsAll(line.ships())
+                || line.ships().stream().mapToInt(k -> plans.get(k).displays()).sum() > budget);
+        List<Player> aboard = ship.crew().stream().filter(Raid::mortal).toList();
+        double local = difficulty.localDifficulty(ship.middle().toLocation(ship.world));
+        int power = Fleet.strength(aboard.size(), ship.length, ship.health(), ship.maxHealth(), local);
+        Fleet.Line line = request == null ? Fleet.choose(lines, power, haunted(player.getLocation()), random)
+                : lines.stream().filter(l -> l.id().equals(request)).findFirst().orElse(null);
+        if (line == null) return Msg.PIRATES_NO_ROOM;
+        var fleet = new Fleet(line, raids);
+        aboard.forEach(p -> fleet.party.add(p.getUniqueId()));
+        fleet.party.add(player.getUniqueId());
+        var rules = new Raid.Rules(config.getDouble("pirates.ship-damage-share", .08), config.getDouble("pirates.ship-damage-least", 2),
+                config.getDouble("pirates.spare-below", .35), config.getDouble("pirates.cannonball-damage", 5),
+                config.getInt("pirates.volleys-before-boarding", 3));
         double course = player.getYaw() + random.nextDouble(-60, 60);
+        boolean ready = false;
+        try {
+            for (Kind kind : line.ships()) {
+                int index = fleet.ships.size();
+                Blueprint plan = plans.get(kind);
+                double heading = course + index * 360.0 / line.ships().size();
+                Vessel vessel = launch(ship, kind, plan, heading, local);
+                if (vessel == null) return Msg.PIRATES_NO_ROOM;
+                var raid = new Raid(kind, vessel, ship, stage, lang, random, rules, fleet,
+                        new Hoard(fleet.party, rewards, difficulty, index == 0 && line.ships().size() > 1));
+                fleet.ships.add(raid);
+                raids.add(raid);
+                crew(raid, plan, kind);
+                if (raid.hands.stream().noneMatch(h -> h.leader && h.alive())) return Msg.PIRATES_NO_ROOM;
+            }
+            ready = true;
+        } catch (RuntimeException bad) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Cannot launch " + line.id(), bad);
+            return Msg.PIRATES_NO_ROOM;
+        } finally {
+            if (!ready) {
+                fleet.ships.forEach(Raid::finish);
+                raids.removeAll(fleet.ships);
+            }
+        }
+        for (Player sailor : ship.crew()) {
+            for (Raid raid : fleet.ships) lang.send(sailor, Msg.PIRATES_SIGHTED, Placeholder.component("ship", raid.name()));
+            sailor.playSound(sailor.getLocation(), Sound.BLOCK_BELL_USE, SoundCategory.HOSTILE, 1.5f, .6f);
+        }
+        return null;
+    }
+
+    private Vessel launch(Quarry ship, Kind kind, Blueprint plan, double course, double local) {
+        World world = ship.world;
+        Vector middle = ship.middle();
         for (int tries = 0; tries < 14; tries++) {
             Vector way = Platform.heading(course + (tries % 2 == 0 ? 1 : -1) * tries * 13);
-            double range = 74 - tries % 4 * 6;
-            Vector at = middle.clone().add(way.clone().multiply(range)).setY(world.getSeaLevel() - .1);
+            Vector at = middle.clone().add(way.multiply(74 - tries % 4 * 6)).setY(world.getSeaLevel() - .1);
             if (!world.getWorldBorder().isInside(at.toLocation(world)) || !open(world, middle, at, ship)) continue;
-            float yaw = Platform.wrap(Math.toDegrees(Math.atan2(-(middle.getX() - at.getX()), middle.getZ() - at.getZ())));
-            double local = difficulty.localDifficulty(player.getLocation());
-            double hull = (kind.equals("brig") ? 170 : 90) * (1 + Math.clamp(local, 0, 100) / 200);
-            var vessel = new Vessel(plan, at.toLocation(world), yaw, hull);
-            if (!vessel.clear(vessel.x, vessel.z, yaw)) {
-                vessel.destroy();
-                continue;
-            }
-            var config = plugin.getConfig();
-            var raid = new Raid(kind, vessel, ship, stage, lang, random, new Raid.Rules(
-                    config.getDouble("pirates.ship-damage-share", .08), config.getDouble("pirates.ship-damage-least", 2),
-                    config.getDouble("pirates.spare-below", .35), config.getDouble("pirates.cannonball-damage", 5),
-                    config.getInt("pirates.volleys-before-boarding", 3)), rewards.roll("pirate-" + kind, player, local));
-            crew(raid, plan, kind);
-            if (raid.hands.stream().noneMatch(h -> h.leader)) {
-                raid.finish();
-                return Msg.PIRATES_NO_ROOM;
-            }
-            raids.add(raid);
-            for (Player sailor : ship.crew()) {
-                lang.send(sailor, Msg.PIRATES_SIGHTED, Placeholder.component("ship", raid.name()));
-                sailor.playSound(sailor.getLocation(), Sound.BLOCK_BELL_USE, SoundCategory.HOSTILE, 1.5f, .6f);
-                sailor.playSound(sailor.getLocation(), Sound.BLOCK_BELL_RESONATE, SoundCategory.HOSTILE, 1, .6f);
-            }
-            return null;
+            float yaw = Platform.wrap(Math.toDegrees(Math.atan2(way.getX(), -way.getZ())));
+            var hull = new Sailing.Hull(at.getX(), at.getZ(), plan.beam, plan.length, yaw);
+            if (hull.overlaps(new Sailing.Hull(middle.getX(), middle.getZ(), ship.beam, ship.length, ship.yaw))
+                    || raids.stream().anyMatch(r -> r.ship.world == world && hull.overlaps(new Sailing.Hull(
+                    r.ship.x, r.ship.z, r.ship.plan.beam, r.ship.plan.length, r.ship.yaw)))) continue;
+            if (kind == Kind.WRAITH) at.subtract(new Vector(0, 5, 0));
+            var vessel = new Vessel(plan, at.toLocation(world), yaw, kind.hull * (1 + Math.clamp(local, 0, 100) / 200));
+            if (vessel.clear(vessel.x, vessel.z, yaw)) return vessel;
+            vessel.destroy();
         }
-        return Msg.PIRATES_NO_ROOM;
+        return null;
     }
 
     /** Sea all the way from the meeting point to the player, with room to turn. */
@@ -162,27 +209,34 @@ public final class Pirates implements Listener {
         return true;
     }
 
-    private void crew(Raid raid, Blueprint plan, String kind) {
-        boolean brig = kind.equals("brig");
+    private void crew(Raid raid, Blueprint plan, Kind kind) {
         Vessel ship = raid.ship;
         Blueprint.Point helm = plan.post("helm").getFirst();
-        raid.muster(brig ? Role.CAPTAIN : Role.BOATSWAIN, ship.at(helm), helm, true);
-        for (Blueprint.Point p : plan.post("gunner")) raid.muster(Role.GUNNER, ship.at(p), p, false);
-        for (Blueprint.Point p : plan.post("nest")) raid.muster(Role.MARKSMAN, ship.at(p), p, false);
-        for (Blueprint.Point p : plan.post("hermit")) raid.muster(Role.HERMIT, ship.at(p), p, false);
-        List<Role> hands = brig ? List.of(Role.DECKHAND, Role.DECKHAND, Role.BOATSWAIN, Role.DECKHAND, Role.MONKEY, Role.RAT, Role.RAT, Role.DECKHAND)
-                : List.of(Role.DECKHAND, Role.RAT, Role.DECKHAND, Role.MONKEY, Role.DECKHAND);
+        raid.muster(kind.leader, ship.at(helm), helm, true);
+        boolean drowned = kind == Kind.WRAITH;
+        for (Blueprint.Point p : plan.post("gunner")) {
+            Hand hand = raid.muster(drowned ? Role.KEEPER : Role.GUNNER, ship.at(p), p, false);
+            if (hand != null) hand.gunner = true;
+        }
+        for (Blueprint.Point p : plan.post("nest")) raid.muster(drowned ? Role.DIVER : Role.MARKSMAN, ship.at(p), p, false);
+        for (Blueprint.Point p : plan.post("hermit")) raid.muster(drowned ? Role.KEELHAULED : Role.HERMIT, ship.at(p), p, false);
         var decks = plan.post("deck");
-        for (int i = 0; i < Math.min(hands.size(), decks.size()); i++) raid.muster(hands.get(i), ship.at(decks.get(i)), decks.get(i), false);
-        for (int i = 0; i < (brig ? 2 : 1); i++) raid.muster(Role.MACAW, ship.at(helm).add(0, 9 + i, 0), null, false);
+        for (int i = 0; i < decks.size(); i++)
+            raid.muster(kind.deck.get(i % kind.deck.size()), ship.at(decks.get(i)), decks.get(i), false);
+        if (!drowned) raid.muster(Role.MACAW, ship.at(helm).add(0, 9, 0), null, false);
     }
 
     /** An edited copy in the plugin folder wins over the bundled drawing. */
     private Blueprint plan(String kind) throws IOException {
-        File own = new File(plugin.getDataFolder(), "ships/" + kind + ".txt");
-        InputStream source = own.isFile() ? new FileInputStream(own) : plugin.getResource("ships/" + kind + ".txt");
+        return Blueprint.read(drawing(kind, ".txt"));
+    }
+
+    private Reader drawing(String kind, String extension) throws IOException {
+        String path = "ships/" + kind + extension;
+        File own = new File(plugin.getDataFolder(), path);
+        InputStream source = own.isFile() ? new FileInputStream(own) : plugin.getResource(path);
         if (source == null) throw new FileNotFoundException("no such ship");
-        return Blueprint.read(new InputStreamReader(source, StandardCharsets.UTF_8));
+        return new InputStreamReader(source, StandardCharsets.UTF_8);
     }
 
     // ---------------------------------------------------------------- operators
@@ -191,18 +245,32 @@ public final class Pirates implements Listener {
         String what = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
         if (what.equals("clear")) {
             raids.forEach(Raid::finish);
-            sender.sendMessage("Pirate ships removed: " + raids.size());
+            lang.send(sender, Msg.PIRATES_CLEARED, Placeholder.unparsed("count", String.valueOf(raids.size())));
             raids.clear();
             return;
         }
         if (what.equals("info")) {
-            if (raids.isEmpty()) sender.sendMessage("No pirate ships are out.");
-            for (Raid r : raids) sender.sendMessage(String.format(Locale.ROOT, "%s %s at %.0f %.0f, hull %.0f/%.0f, crew %s",
-                    r.kind, r.phase(), r.ship.x, r.ship.z, r.ship.health, r.ship.maxHealth, r.hands.stream().map(h -> h.role + ":" + h.state).toList()));
+            if (raids.isEmpty()) lang.send(sender, Msg.PIRATES_EMPTY);
+            for (Raid r : raids) lang.send(sender, Msg.PIRATES_INFO,
+                    Placeholder.unparsed("fleet", r.fleet.line.id()), Placeholder.component("ship", r.name()),
+                    Placeholder.unparsed("phase", r.phase().name()), Placeholder.unparsed("pos", Math.round(r.ship.x) + " " + Math.round(r.ship.z)),
+                    Placeholder.unparsed("hp", Math.round(r.ship.health) + "/" + Math.round(r.ship.maxHealth)),
+                    Placeholder.unparsed("parts", String.valueOf(r.ship.plan.displays())),
+                    Placeholder.unparsed("crew", r.hands.stream().map(h -> h.role + ":" + h.state).toList().toString()));
+            return;
+        }
+        if (what.equals("win") && sender instanceof Player player) {
+            if (!player.isOp()) { lang.send(player, Msg.NO_PERMISSION); return; }
+            raids.stream().filter(r -> r.fighting() && r.ship.world == player.getWorld())
+                    .min(Comparator.comparingDouble(r -> player.getLocation().distanceSquared(r.ship.at(r.ship.plan.coffer))))
+                    .ifPresentOrElse(r -> {
+                        r.loot.party.add(player.getUniqueId());
+                        r.victory();
+                    }, () -> lang.send(player, Msg.PIRATES_EMPTY));
             return;
         }
         if (!(sender instanceof Player player) || !KINDS.contains(what)) {
-            sender.sendMessage("Use /ucm pirates <sloop|brig|info|clear>. Stand on a BlockShips ship at sea for the first two.");
+            lang.send(sender, Msg.PIRATES_USAGE, Placeholder.unparsed("names", String.join("|", KINDS)));
             return;
         }
         Quarry ship = Quarry.under(player);
@@ -213,7 +281,7 @@ public final class Pirates implements Listener {
     // ---------------------------------------------------------------- the hull under fire
 
     private Raid of(Entity collider) {
-        if (raids.isEmpty() || !(collider instanceof Shulker)) return null;
+        if (raids.isEmpty() || !(collider instanceof Shulker || collider instanceof Interaction)) return null;
         for (Raid raid : raids) if (raid.ship.owns(collider)) return raid;
         return null;
     }
@@ -242,6 +310,7 @@ public final class Pirates implements Listener {
         double before = blast.getOrDefault(raid.ship.id(), 0d);
         if (amount <= before) return;
         blast.put(raid.ship.id(), amount);
+        if (raid.fighting() && event.getDamageSource().getCausingEntity() instanceof Player player) raid.loot.party.add(player.getUniqueId());
         raid.hull(amount - before, event.getEntity().getLocation().add(0, .5, 0));
     }
 
@@ -267,6 +336,7 @@ public final class Pirates implements Listener {
             case ThrowableProjectile t -> 0;
             default -> 1;
         };
+        if (raid.fighting() && shot.getShooter() instanceof Player shooter) raid.loot.party.add(shooter.getUniqueId());
         raid.hull(amount, shot.getLocation());
         if (!(shot instanceof Trident) && !(shot instanceof ThrowableProjectile)) {
             event.setCancelled(true);
@@ -279,7 +349,64 @@ public final class Pirates implements Listener {
         Raid raid = of(event.getRightClicked());
         if (raid == null) return;
         event.setCancelled(true);
-        if (event.getHand() == EquipmentSlot.HAND && !(event instanceof PlayerInteractAtEntityEvent) && raid.ship.isCoffer(event.getRightClicked())) raid.open(event.getPlayer());
+        if (event.getHand() != EquipmentSlot.HAND || raid.over() || raid.claiming) return;
+        if (raid.ship.isCoffer(event.getRightClicked())) raid.open(event.getPlayer());
+        else if (raid.ship.isHelm(event.getRightClicked())) claim(raid, event.getPlayer());
+    }
+
+    private void claim(Raid raid, Player player) {
+        if (raid.phase() != Raid.Phase.PLUNDER || player.getGameMode() == GameMode.SPECTATOR) return;
+        UUID id = player.getUniqueId();
+        if (!plugin.getConfig().getBoolean("pirates.capture", true)) { lang.send(player, Msg.PIRATES_DISABLED); return; }
+        if (!raid.loot.party.contains(id)) { lang.send(player, Msg.PIRATES_PARTY); return; }
+        long now = System.currentTimeMillis();
+        if (captured.getOrDefault(id, 0L) > now) { lang.send(player, Msg.PIRATES_COOLDOWN); return; }
+        int tick = Bukkit.getCurrentTick();
+        Integer asked = raid.confirm.get(id);
+        if (asked != null && asked == tick) return;
+        if (!player.isSneaking() || asked == null || tick - asked > 160) {
+            raid.confirm.put(id, tick);
+            lang.send(player, Msg.PIRATES_CONFIRM);
+            return;
+        }
+        raid.confirm.remove(id);
+        raid.claiming = true;
+        Msg result;
+        try {
+            var plan = BlockPlan.read(drawing(raid.kind.id(), ".blocks"));
+            result = new Capture(raid, player, plan).place();
+        } catch (FileNotFoundException absent) {
+            result = Msg.PIRATES_MISSING;
+        } catch (IOException | RuntimeException | LinkageError failed) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Capture failed for " + raid.kind.id(), failed);
+            result = Msg.PIRATES_FAILED;
+        } finally {
+            raid.claiming = false;
+        }
+        if (result == Msg.PIRATES_CAPTURED || result == Msg.PIRATES_MOORED) {
+            long cooldown = (long) (plugin.getConfig().getDouble("pirates.capture-cooldown-minutes", 0) * 60_000);
+            if (cooldown > 0) captured.put(id, now + cooldown);
+            raid.finish();
+        }
+        lang.send(player, result);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPoint(PlayerInteractAtEntityEvent event) { onClick(event); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBlast(EntityExplodeEvent event) {
+        if (raids.stream().anyMatch(r -> r.crewed(event.getEntity()))) event.blockList().clear();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFight(EntityDamageByEntityEvent event) {
+        if (raids.isEmpty() || !(event.getDamageSource().getCausingEntity() instanceof Player player)) return;
+        for (Raid r : raids) if (r.fighting() && r.holds(event.getEntity())) {
+            r.loot.party.add(player.getUniqueId());
+            if (event.getDamager() instanceof Projectile)
+                for (Hand h : r.hands) if (h.mob.equals(event.getEntity())) h.cover = 32;
+        }
     }
 
     /** Planks, waves and each other's shots do not hurt a crew. */

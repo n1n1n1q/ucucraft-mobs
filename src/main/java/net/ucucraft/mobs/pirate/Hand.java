@@ -10,6 +10,7 @@ final class Hand {
         DECKHAND("deckhand", true), BOATSWAIN("chainhook_boatswain", true), GUNNER("sooty_gunner", false),
         MARKSMAN("crowsnest_marksman", false), MONKEY("powder_monkey", true), RAT("bilge_rat", true),
         KEELHAULED("keelhauled", true), HERMIT("broadside_hermit", false), CAPTAIN("captain_blacktide", false),
+        PILOT("barnacled_pilot", true), DIVER("siltmask_diver", true), KEEPER("bilge_keeper", true),
         MACAW("plunder_macaw", false);
 
         final String slug;
@@ -34,7 +35,7 @@ final class Hand {
     final boolean leader;
     State state = State.POST;
     /** The station on its own ship. */
-    final Blueprint.Point post;
+    Blueprint.Point post;
     /** What it stands on now. Null in the water. */
     Platform ground;
     int cooldown = 20, special = 100, wet, stuck, air, flight;
@@ -42,7 +43,8 @@ final class Hand {
     /** Landing place in the target platform's frame. */
     Vector landing;
     Platform toward;
-    boolean leaving;
+    boolean gunner;
+    int cover;
 
     Hand(LivingEntity mob, Role role, Blueprint.Point post, boolean leader) {
         this.mob = (Mob) mob;
