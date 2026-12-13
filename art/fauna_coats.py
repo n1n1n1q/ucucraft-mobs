@@ -1,5 +1,6 @@
 """Coats, faces and silhouettes of the fifteen lands."""
 from fauna import *
+from coat import hide as skin_of, lay, pelt, strand, tones, upright
 
 BOTH = (-1, 1)
 TUSK = M('#f5dfae', 'bone')
@@ -39,33 +40,45 @@ def _(m):
     block(m, m.head, (.4, 15.6, -11), (1, 1, 1), OAK, name='stem')
 
 
+def comb(rng, mat, tip, w, h, d):
+    """A clean row of bristle teeth with lit ends."""
+    b = Box(w, h, d)
+    reach = np.array([h - (i % 3) - int(rng.integers(0, 2)) for i in range(b.side.shape[1])])
+    y = (h - 1 - np.arange(h))[:, None]
+    b.side[:] = lay(mat, np.clip(.75 - y / h * .5 + tones(rng, 'shag', *b.side.shape[:2]) * .5, 0, .999))
+    b.side[y >= reach - 1, :3] = tip.ramp[-2]
+    b.side[y >= reach] = 0
+    return b
+
+
+def repaint(b, mat, kind='hide', **kw):
+    """Lay a form-lit coat over a box that is already placed."""
+    new = skin_of(kw.pop('rng'), mat, b.w, b.h, b.d, kind, **kw)
+    b.side[:], b.top[:], b.bottom[:] = new.side, new.top, new.bottom
+    return b
+
+
 @animal('Bristle Boar', 'pig')
 def _(m):
-    # All shoulder, no hips. Small red eyes and a spine that stands up before it runs you down.
-    hide = M('#67402c', 'fur', accent=RUSSET)
-    b = pig(m, hide, PEAT, M('#975452'))
-    cover(m.rng, b, JET, 2, 1)
-    block(m, 'body', (0, 5.5, -4.5), (13, 12, 9), hide, name='shoulder')
-    block(m, 'body', (0, 4.2, -5), (9, 3, 7), PEAT, name='chest')
-    block(m, m.head, (0, 12.6, -8.5), (9, 4, 6), JET, inflate=.1, name='mane')
-    block(m, m.head, (0, 6.8, -17), (5, 4, 5), PEAT, name='snout')
-    nose = block(m, m.head, (0, 7.2, -20), (6, 4, 2), M('#b5625c'), name='disc').box
-    stamp(nose.front, '......\n.n..n.\n.n..n.', EYE)
-    for i, (y, z, h, w) in enumerate(((15.5, -8, 5, 5), (16.6, -5, 8, 5), (16.4, -1.5, 7, 4), (13.6, 1.5, 6, 4), (13.6, 4.5, 4, 3), (13.5, 7, 3, 2))):
-        if not i:
-            block(m, m.head, (0, y, z), (w, h, 2), JET, rot=(22.5, 0, 0), name='bristle')
-            continue
-        spine = m.loose('bristle_%d' % i, (0, y, z), 'body', (3, 0, 0), phase=i*.1)
-        block(m, spine, (0, y, z), (w, h, 2), JET, rot=(22.5, 0, 0), name='bristle')
-        block(m, spine, (0, y+h-1.2, z+1.2), (w-2, 2, 1), RUSSET, rot=(22.5, 0, 0), name='ember')
+    # All shoulder, no hips, and a spine that stands up before it runs you down.
+    rng = m.rng
+    coat = M(gradient('#4f3226', '#68432f', '#835839', '#9e6f48', '#b98a5c'))
+    mane = M(gradient('#231b22', '#32282d', '#453838', '#5b4b46', '#75625a'), 'fur')
+    ember = M('#d9763a', 'fur')
+    repaint(pig(m, coat, coat, M('#c4756b'), 45), coat, rng=rng, spine=.3)
+    m.cube('body', (-6, 4.6, -9), (12, 12, 9), skin_of(rng, coat, 12, 12, 9, folds=(('right', .5, .5, 3, 6), ('left', .5, .5, 3, 6))), name='shoulder')
+    m.cube('body', (-6, 4.6, -9), (12, 12, 9), pelt(rng, mane, 12, 12, 9, 4, 3, top=.8, low=.2), inflate=.3, name='mane')
+    skull = next(c for c in m.cubes if c.name == 'head').box
+    stamp(skull.front, 'kk....kk', dict(k=mane.ramp[0]), y=2)
+    m.cube(m.head, (-4, 6, -14), (8, 8, 8), pelt(rng, mane, 8, 8, 8, 1, 1, top=.8, low=.5), inflate=.25, name='mane')
+    for i, (y, z, w, h, d) in enumerate(((15.6, -6.6, 3, 6, 4), (15.6, -2.6, 3, 5, 4), (13.4, 2, 2, 4, 4), (13.4, 6, 2, 3, 3))):
+        spine = m.loose(f'bristle_{i}', (0, y, z), 'body', (3, 0, 0), phase=i * .1, rot=(34, 0, 0))
+        m.cube(spine, (-w / 2, y, z - d / 2), (w, h, d), comb(rng, mane, ember, w, h, d), name='bristle')
+    crest = m.loose('bristle_4', (0, 13.4, -9), m.head, (3, 0, 0), phase=.05, rot=(30, 0, 0))
+    m.cube(crest, (-1.5, 13, -11), (3, 4, 4), comb(rng, mane, ember, 3, 4, 4), name='bristle')
     for s in BOTH:
-        block(m, m.head, (s*4, 5.6, -17), (4, 2, 3), HORN, rot=(0, 0, s*22.5), name='tusk')
-        block(m, m.head, (s*6.2, 6.4, -17.6), (2, 5, 2), TUSK, rot=(0, 0, -s*22.5), name='tusk')
-        block(m, m.head, (s*7.2, 10.8, -18), (1, 3, 1), CREAM, rot=(0, 0, s*22.5), name='point')
-        block(m, m.head, (s*3.2, 8.6, -18.4), (1, 3, 1), TUSK, rot=(0, 0, -s*22.5), name='tooth')
-        block(m, m.head, (s*2.8, 12.2, -14.3), (4, 2, 1), JET, rot=(0, 0, s*22.5), name='brow')
-        block(m, m.head, (s*2.8, 10.2, -14.2), (2, 1, 1), M('#ff4a2c'), name='eye')
-        block(m, 'body', (s*6.4, 9, -3), (1, 1, 5), M('#b98774'), rot=(22.5, 0, 0), name='scar')
+        at = (s * 3.4, 7, -15.6)
+        m.cube(m.head, (at[0] - 1, 6.4, -16.6), (2, 4, 2), upright(rng, 2, 4, 2), rot=(6, 0, -14 * s), origin=at, name='tusk')
 
 
 @animal('Reedbed Mudhog', 'pig')
@@ -82,14 +95,14 @@ def _(m):
 
 @animal('Woolly Hog', 'pig')
 def _(m):
-    wool = M('#c58347', 'fur', accent=CREAM)
-    pig(m, wool, M('#9f5637'), PINK)
-    block(m, 'body', (0, 4, 0), (12, 11, 17), wool, name='fleece')
-    block(m, m.head, (0, 11.4, -10), (9, 4, 8), wool, inflate=.15, name='forelock')
+    # A sheep's coat on a pig: tight curls with a ragged hem.
+    rng = m.rng
+    wool = M(gradient('#a8683a', '#c4844c', '#dba063', '#edbd80', '#fad9a4'), 'fur')
+    pig(m, wool.but(contrast=.5), M(gradient('#a5624a', '#bd7a5c', '#d29472', '#e6b08c')), PINK)
+    m.cube('body', (-6, 3, -8.5), (12, 12, 17), pelt(rng, wool, 12, 12, 17, 11, 3, 'down', .92, .3, tooth=3), name='fleece')
+    m.cube(m.head, (-4, 6, -14), (8, 8, 8), pelt(rng, wool, 8, 8, 8, 3, 2, 'down', .95, .6), inflate=.25, name='forelock')
     for s in BOTH:
-        for j in range(3):
-            block(m, 'body', (s*5.5, 3-j%2, -5+5*j), (2, 5, 4), wool, name='curl')
-        block(m, m.head, (s*4.1, 6.2, -11), (2, 4, 5), CREAM, name='curl')
+        block(m, m.head, (s*4.1, 6, -10), (1, 5, 5), wool, art=skin_of(rng, wool, 1, 5, 5, 'down', .9, .4), name='cheek')
 
 
 @animal('Dune Warthog', 'pig')
@@ -139,28 +152,31 @@ def _(m):
 
 @animal('Highland Cow', 'cow')
 def _(m):
-    coat = M('#bb532d', 'fur', accent=STRAW)
-    ox(m, coat, RUSSET, PINK, 13)
+    rng = m.rng
+    coat = M(gradient('#7d3420', '#9d4827', '#bd6231', '#d88042', '#eda15c'), 'fur')
+    repaint(ox(m, coat.but(contrast=.5), coat.but(contrast=.5), PINK, 13), coat, 'fur', rng=rng, spine=.2)
+    m.cube('body', (-6.5, 4, -9), (13, 18, 18), pelt(rng, coat, 13, 18, 18, 16, 5, top=.9, low=.12, tooth=3), inflate=.3, name='coat')
     for s in BOTH:
         block(m, m.head, (s*7, 20, -10), (7, 2, 2), HORN, rot=(0, 0, s*22.5), name='horn')
         block(m, m.head, (s*10.5, 22, -10), (1, 3, 1), BONE, name='tip')
-        for z, h in ((-6, 6), (-2, 8), (2, 7), (6, 9)):
-            block(m, 'body', (s*6, 14-h, z), (2, h, 4), RUSSET, inflate=.12 if z%8 == 2 else 0, name='lock')
-    block(m, m.head, (0, 18.3, -12), (9, 5, 7), coat, name='fringe')
-    block(m, m.head, (.4, 16.8, -15), (4, 4, 2), coat, rot=(0, 0, 22.5), name='lock')
+    # You never quite see its eyes.
+    hair = pelt(rng, coat, 9, 10, 8, 6, 3, top=.95, low=.4, tooth=3)
+    hair.side[5:, :8] = hair.side[5:, 17:] = 0
+    m.cube(m.head, (-4.5, 13, -15), (9, 10, 8), hair, inflate=.2, name='fringe')
 
 
 @animal('Glacier Musk Ox', 'cow')
 def _(m):
-    hide = M('#443540', 'fur')
-    ox(m, hide, PEAT, DARK, 14, 12)
-    block(m, 'body', (0, 4, 0), (15, 13, 19), hide, name='mantle')
-    block(m, 'body', (0, 17, -3.5), (14, 7, 12), M('#908482', 'fur'), inflate=.2, name='hump')
-    block(m, m.head, (0, 20.2, -11), (10, 3, 5), BONE, name='boss')
+    rng = m.rng
+    coat = M(gradient('#2c2229', '#3d3036', '#513f41', '#69534f', '#836a60'), 'fur')
+    pale = M(gradient('#6f6260', '#877976', '#a0928c', '#b9aca3', '#d2c6bb'), 'fur')
+    ox(m, coat.but(contrast=.5), coat.but(contrast=.5), DARK, 14, 12)
+    m.cube('body', (-7, 2, -9), (14, 20, 18), pelt(rng, coat, 14, 20, 18, 19, 5, top=.8, low=.1, tooth=3), inflate=.4, name='mantle')
+    m.cube('body', (-7, 16, -8), (14, 8, 13), pelt(rng, pale, 14, 8, 13, 6, 3, top=.9, low=.3, tooth=3), inflate=.7, name='hump')
+    block(m, m.head, (0, 20.6, -11), (10, 3, 5), BONE, name='boss')
     for s in BOTH:
-        block(m, m.head, (s*5.5, 15, -12), (3, 7, 3), HORN, rot=(0, 0, 22.5*s), name='horn')
-        block(m, m.head, (s*8, 14, -12.2), (2, 5, 2), BONE, rot=(0, 0, -45*s), name='hook')
-        block(m, 'body', (s*6, 3, -5), (4, 15, 9), PEAT, name='frill')
+        block(m, m.head, (s*6, 14, -11), (2, 8, 3), BONE, name='horn')
+        block(m, m.head, (s*6.4, 13.4, -13.6), (2, 2, 4), HORN, name='hook')
 
 
 @animal('Sand Zebu', 'cow')

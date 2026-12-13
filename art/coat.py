@@ -3,15 +3,17 @@ two tones meet. The grain breaks the edges of a shape, it never covers the shape
 import numpy as np
 
 from core import Box
-from paint import noise, rgb, stamp
+from paint import Mat, gradient, noise, rgb, stamp
+
+IVORY = Mat(gradient('#a58a62', '#cbb48a', '#e6d5ae', '#f5ead0', '#fffaec'), 'bone')
 
 # Grain of each coat: (strength, height, width) of a dab.
-GRAIN = dict(hide=(.30, 1.15, 1.5), fur=(.46, 2.5, 1.02), shag=(.66, 3.4, 1.02), down=(.34, 1.5, 1.2), bone=(.22, 3., 1.))
+GRAIN = dict(hide=(.23, 1.25, 1.8), fur=(.46, 2.5, 1.02), shag=(.66, 3.4, 1.02), down=(.34, 1.5, 1.2), bone=(.22, 3., 1.))
 
 
 def tones(rng, kind, h, w):
     strength, sy, sx = GRAIN[kind]
-    return (noise(rng, h, w, sy, sx) - .5) * strength + (noise(rng, h, w, 4, 4) - .5) * .16
+    return (noise(rng, h, w, sy, sx) - .5) * strength + (noise(rng, h, w, 4, 4) - .5) * .20
 
 
 def lay(mat, tone):
@@ -106,6 +108,14 @@ def tusk(rng, mat, w, h, d, along='z', root=0):
     else:              # root at the bottom, point at the top
         b.side[:] = lay(mat, np.clip(line(b.h)[::-1][:, None] + grain(b.side), 0, .999))
         b.top[:], b.bottom[:] = lay(mat, np.full((b.d, b.w), .95)), lay(mat, np.full((b.d, b.w), .1))
+    return b
+
+
+def upright(rng, w, h, d):
+    """The risen half of a tusk: it goes on getting paler toward the point."""
+    b = tusk(rng, IVORY, w, h, d, 'y')
+    b.side[-3:, :, :3] = IVORY.ramp[-2]
+    b.side[:2, :, :3] = IVORY.ramp[-1]
     return b
 
 

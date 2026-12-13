@@ -2,7 +2,7 @@
 
 Tack hangs on bones of its own, which idle keeps shrunk away. The clips `saddle` and `chest` bring it out."""
 from kit import *
-from coat import hide, hoof, lay, pelt, shade, strand, tones, tufts, tusk
+from coat import hide, hoof, lay, pelt, shade, strand, tones, tufts, tusk, upright
 from poses import act, held, loop
 from render import euler
 import steeds  # registers the clips
@@ -361,14 +361,6 @@ def mammoth(m, coat, under, tip, skin, felt, trim, motif, snow=True):
     return m
 
 
-def upright(rng, w, h, d):
-    """The risen half of a tusk: it goes on getting paler toward the point."""
-    b = tusk(rng, IVORY, w, h, d, 'y')
-    b.side[-3:, :, :3] = IVORY.ramp[-2]
-    b.side[:2, :, :3] = IVORY.ramp[-1]
-    return b
-
-
 def longsaddle(m, felt, trim, motif):
     """Felt, fur and carved prows, stepped to follow the sloping back."""
     rng = m.rng
@@ -667,44 +659,47 @@ def locks(m, name, parent, at, width, length, mat, axis='x', amp=(0, 0, 5), phas
 def ram(m, fleece, shade_, face_, horn, legs_, rug, trim, motif):
     rng = m.rng
     frame(m, 'ram', (20, 32), ('body', (0, 18, 1), 'root'), ('hi_head', (0, 25, -11), 'body'), ('jaw', (0, 22, -18), 'hi_head'))
-    m.steed = dict(walk=.9, run=.5, swing=30, reach=46, knee=46, hip=14)
+    m.steed = dict(walk=.9, run=.5, swing=30, reach=46, knee=12, hip=12)
     seats(m, (0, 25, 0))
-    block(m, 'body', (0, 11.6, 1.6), (14, 13, 22), fleece, name='barrel')
-    block(m, 'body', (0, 12.6, -9), (13, 14, 8), fleece, name='chest')
-    block(m, 'body', (0, 13, 12), (13, 11, 5), fleece, name='rump')
-    # Thick wool in three tiers, longest on the chest.
-    shell(m, 'body', (-7, 11.6, -9.4), (14, 13, 22), shade_, 11, 2.2, .35, .5, name='fleece')
-    shell(m, 'body', (-7, 11.6, -9.4), (14, 13, 22), fleece, 7, 2.2, .35, .9, name='fleece')
-    shell(m, 'body', (-6.5, 12.6, -13), (13, 14, 8), fleece, 9, 2.4, .35, 1, name='fleece')
-    for i, (y, z, w, h) in enumerate(((21, -13.6, 12, 14), (17, -12.4, 10, 11))):
-        locks(m, f'bib{i}', 'body', (0, y, z), w, h, fleece if i == 0 else shade_, 'z', (5, 0, 2), phase=i * .15)
+    m.cube('body', (-6.5, 11, -10), (13, 13, 23), hide(rng, shade_, 13, 13, 23, 'fur', .6, .25), name='body')
+    m.cube('body', (-6.5, 6, -10), (13, 15, 23), pelt(rng, shade_, 13, 15, 23, 14, 4, cap=False, top=.8, low=.2), inflate=.4, name='skirt')
+    m.cube('body', (-6.5, 11, -10), (13, 13, 23), pelt(rng, fleece, 13, 13, 23, 10, 4, top=.95, low=.35, tooth=3), inflate=.9, name='fleece')
+    # Longest on the chest, like a bib.
+    m.cube('body', (-6, 13, -14), (12, 14, 9), hide(rng, fleece, 12, 14, 9, 'fur', .9, .5), name='chest')
+    m.cube('body', (-6, 7, -14), (12, 20, 9), pelt(rng, fleece, 12, 20, 9, 19, 5, top=.95, low=.25, tooth=3), inflate=.5, name='fleece')
+    horny = ('#2a2327', '#463a39', '#63534c')
+    for side, x, z in (('rf', 4, -7.5), ('lf', -4, -7.5), ('rb', 4, 10), ('lb', -4, 10)):
+        pillar(m, side, x, z, (4, 14, 4), legs_, horny, 'fur')
+    ink = dict(k=PUPIL, i='#e0a033', d=face_.ramp[0], n='#3a2a2c', m=face_.ramp[0], p='#b07f74')
+    h = hide(rng, face_, 8, 8, 8, top=.85, low=.45)
+    gaze(h.front, 2, 'dd\nik', ink)
+    stamp(h.right, '.dd\nkki', ink, 5, 2)
+    stamp(h.left, 'dd.\nikk', ink, 0, 2)
+    m.cube('hi_head', (-4, 22, -20), (8, 8, 8), h, name='head')
+    nz = hide(rng, face_, 6, 5, 5, top=.8, low=.45)
+    stamp(nz.front, '......\n.nppn.\n..nn..\n.mmmm.', ink)
+    m.cube('hi_head', (-3, 22, -25), (6, 5, 5), nz, name='snout')
+    m.cube('jaw', (-2.5, 20.6, -24), (5, 2, 9), hide(rng, face_, 5, 2, 9, top=.5, low=.3), name='jaw')
+    card(m, 'jaw', (0, 21, -20.6), strand(rng, fleece, 4, 8, 3), 0, hang=True, name='beard')
+    m.cube('hi_head', (-4, 22, -20), (8, 8, 8), pelt(rng, fleece, 8, 8, 8, 2, 1, top=.95, low=.6), inflate=.4, name='fleece')
     for k, s in BOTH:
-        locks(m, f'skirt_{s}', 'body', (7 * k, 15, 1.6), 20, 7, shade_, amp=(1, 0, 4 * k), phase=.25 * k, depth=1)
-    for side, x, z in (('rf', 4.4, -7.6), ('lf', -4.4, -7.6), ('rb', 4.2, 10.4), ('lb', -4.2, 10.4)):
-        limb(m, side, x, z, 14, 7, (5, 5.6), (3.2, 3.4), fleece, foot=DARKHORN, low=legs_, foot_h=2.4)
-        block(m, 'shin_' + side, (x, 0, z - .5), (3.6, 2, 3.4), DARKHORN, name='hoof', edge=0)
-    block(m, 'body', (0, 20, -12), (8, 9, 6), fleece, rot=(20, 0, 0), name='neck')
-    h = box(rng, face_, 8, 8, 8)
-    m.cube('hi_head', (-4, 22.4, -20), (8, 8, 8), h, name='head')
-    nz = box(rng, face_, 6, 6, 6)
-    stamp(nz.front, '......\n......\n.n..n.\n......\n.mmmm.', dict(n='#3a2a2c', m='#5c4240'))
-    block(m, 'hi_head', (0, 22, -22.4), (6, 6, 6), face_, art=nz, name='snout')
-    block(m, 'hi_head', (0, 26.6, -21.6), (5, 2, 6), face_, rot=(-14, 0, 0), name='bridge')
-    m.cube('jaw', (-2.5, 20.6, -24.4), (5, 2, 9), box(rng, face_, 5, 2, 9), name='jaw')
-    card(m, 'jaw', (0, 21, -21), hanging(rng, fleece, 4, 7, 1.2), 45, hang=True, cross=True, name='beard')
-    shell(m, 'hi_head', (-4, 22.4, -20), (8, 8, 8), fleece, 2, 1, .2, .6, name='fleece')
-    for x, z, yaw in ((0, -19, 0), (2, -16, 50), (-2, -16, 130)):
-        card(m, 'hi_head', (x, 29.6, z), rising(rng, fleece, 6, 4), yaw, name='fleece')
-    eye(m, 'hi_head', 4, 26, -19, False, 2, '#e0a033')
-    for k, _ in BOTH:
-        m.plane('hi_head', (4.08 * k, 26, -19), (2, 1), sprite('pp', dict(p=PUPIL)), axis='x', name='pupil')
-        n = m.loose('ear_' + _, (4 * k, 26.4, -14), 'hi_head', (5, 0, 8 * k), beats=2, phase=.2 * k, rot=(0, -20 * k, -24 * k))
-        block(m, n, (7.4 * k, 25, -14), (7, 3, 1.4), face_, name='ear')
-        # More than a full turn of horn: up and back over the neck, down, forward past the cheek and out.
-        chain(m, 'hi_head', (3.4 * k, 29, -14.6), ((5.4, 5.6, 104, 34 * k), (5.6, 5.4, 150, 40 * k), (5.4, 5.2, 202, 30 * k), (5.2, 4.8, 250, 8 * k),
-                                                   (5, 4.4, 296, -14 * k), (4.8, 3.8, 340, -26 * k), (4.4, 3, 26, -38 * k), (3.4, 2, 62, -52 * k)), horn)
-    m.loose('tail', (0, 22, 14), 'body', (7, 0, 10), beats=2, rot=(24, 0, 0))
-    block(m, 'tail', (0, 19, 15), (4, 5, 3), fleece, name='tail')
+        n = m.loose('ear_' + s, (4 * k, 26, -14), 'hi_head', (5, 0, 8 * k), beats=2, phase=.2 * k, rot=(0, -20 * k, -24 * k))
+        e = hide(rng, face_, 6, 3, 1, top=.8, low=.5)
+        e.front[1, 1:5, :3] = rgb('#b07f74')
+        m.cube(n, (4 if k > 0 else -10, 24.6, -14.5), (6, 3, 1), e, name='ear')
+        # A square curl: back over the neck, down, and forward past the cheek.
+        for (x, y, z), (w, hh, d), run in (((6.4, 27, -15), (4, 4, 10), 'z'), ((6.8, 20, -11.6), (4, 7, 4), 'y'), ((7, 18.4, -15.6), (3, 3, 8), 'z'), ((7.4, 20, -19.4), (2, 4, 2), 'y')):
+            b = hide(rng, horn, w, hh, d, 'bone', .8, .45)
+            for view in (b.right, b.left, b.front, b.back, b.top):   # growth rings across its run
+                if run == 'z' and view.shape[1] == d:
+                    view[:, 1::3] = shade(view[:, 1::3], horn, -1)
+                elif run == 'z' and view is b.top:
+                    view[1::3] = shade(view[1::3], horn, -1)
+                elif run == 'y' and view is not b.top:
+                    view[1::3] = shade(view[1::3], horn, -1)
+            m.cube('hi_head', (x * k - w / 2, y, z - d / 2), (w, hh, d), b, name='horn')
+    m.loose('tail', (0, 22, 13), 'body', (7, 0, 10), beats=2, rot=(24, 0, 0))
+    m.cube('tail', (-2, 17, 13), (4, 6, 2), pelt(rng, fleece, 4, 6, 2, 6, 2, top=.95, low=.4), name='tail')
     t = m.bone('tack_saddle', (0, 21, 1), 'body')
     m.cube(t, (-8, 15.6, -5), (16, 10, 13), woven(rng, 16, 10, 13, rug, trim, motif, 2), inflate=.6, name='cloth')
     saddle(m, t, 26, .6, M('#8a5a35', 'plank'), BRASS, (9, 10), cantle=5)
@@ -730,20 +725,20 @@ def ram(m, fleece, shade_, face_, horn, legs_, rug, trim, motif):
 
 @mob('Cragleap Ram', spawn=None)
 def _(m):
-    ram(m, M(gradient('#b3a08c', '#cdbca5', '#e2d5bf', '#f2e9d8', '#fdf8ee'), 'fur', .55), M(gradient('#8f7c6c', '#aa9782', '#c4b29b', '#d9cab3'), 'fur'), M(gradient('#4b3b38', '#66504a', '#836a5f', '#a08576'), 'skin'),
-        M(gradient('#5d4a38', '#80684c', '#a38a66', '#c4ac84', '#dccaa4'), 'strata', 1.2), M('#7b665a', 'fur'), M('#2f5f8f', 'cloth'), M('#f0e2c2', 'cloth'), M('#c4473c', 'cloth'))
+    ram(m, M(gradient('#b3a08c', '#cdbca5', '#e2d5bf', '#f2e9d8', '#fdf8ee'), 'fur', .55), M(gradient('#7f6c60', '#988574', '#b09d89', '#c7b69f', '#dccdb6'), 'fur'), M(gradient('#4b3b38', '#66504a', '#836a5f', '#a08576'), 'skin'),
+        M(gradient('#5d4a38', '#80684c', '#a38a66', '#c4ac84', '#dccaa4'), 'bone'), M(gradient('#4b3b38', '#66504a', '#836a5f', '#a08576', '#b99e8d')), M('#2f5f8f', 'cloth'), M('#f0e2c2', 'cloth'), M('#c4473c', 'cloth'))
 
 
 @mob('cragleap_ram__slate', spawn=None)
 def _(m):
     ram(m, M(gradient('#33343f', '#474954', '#5f626c', '#7b7e86', '#9a9da2'), 'fur', .55), M(gradient('#25262f', '#363741', '#4a4c56', '#62656e'), 'fur'), M(gradient('#b3a695', '#cbc0ae', '#e0d7c6', '#f0eadc'), 'skin'),
-        M(gradient('#2c2a30', '#433f44', '#5e585a', '#7d7573', '#9b928c'), 'strata', 1.2), M('#cfc4b2', 'fur'), M('#8f2f2c', 'cloth'), M('#f0e2c2', 'cloth'), M('#d7a54a', 'cloth'))
+        M(gradient('#2c2a30', '#433f44', '#5e585a', '#7d7573', '#9b928c'), 'bone'), M(gradient('#a3968a', '#bdb1a2', '#d3c8b8', '#e6dccd', '#f5eee1')), M('#8f2f2c', 'cloth'), M('#f0e2c2', 'cloth'), M('#d7a54a', 'cloth'))
 
 
 @mob('cragleap_ram__russet', spawn=None)
 def _(m):
     ram(m, M(gradient('#6b3826', '#8d4d2e', '#ad683b', '#c98650', '#e0a66e'), 'fur', .55), M(gradient('#502a22', '#6b3928', '#874b31', '#a2613d'), 'fur'), M(gradient('#cbb79b', '#dfceb3', '#eee2ca', '#f9f1df'), 'skin'),
-        M(gradient('#473528', '#69503a', '#8c7150', '#ae936c', '#cbb48a'), 'strata', 1.2), M('#e6d6bb', 'fur'), M('#3a5a3c', 'cloth'), M('#f0e2c2', 'cloth'), M('#d7a54a', 'cloth'))
+        M(gradient('#473528', '#69503a', '#8c7150', '#ae936c', '#cbb48a'), 'bone'), M(gradient('#bba588', '#d2be9f', '#e6d5b9', '#f2e6cf', '#fcf4e3')), M('#3a5a3c', 'cloth'), M('#f0e2c2', 'cloth'), M('#d7a54a', 'cloth'))
 
 
 # ---------------------------------------------------------------- the salamander

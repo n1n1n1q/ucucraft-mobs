@@ -30,21 +30,13 @@ def quad_legs(gait, duty, swing, knee, lift=0.):
     return pose
 
 
-def tucked(front=84, back=78, fold=-158):
-    """Legs of an animal lying down."""
-    pose = {}
-    for s in 'rl':
-        pose[f'leg_{s}f'], pose[f'shin_{s}f'] = front, fold
-        pose[f'leg_{s}b'], pose[f'shin_{s}b'] = back, fold
-    return pose
-
-
-def couched(drop):
+def couched(m, drop):
     """Legs made of one block fold flat along the ground, forelegs ahead and hind legs under the belly."""
     pose = {}
-    for s in 'rl':
-        pose[f'leg_{s}f'], pose[f'leg_{s}f+'] = 90, (0, drop - 15 if drop > 10 else drop - 8, -2)
-        pose[f'leg_{s}b'], pose[f'leg_{s}b+'] = 90, (0, drop - 15 if drop > 10 else drop - 8, 5)
+    for side in ('rf', 'lf', 'rb', 'lb'):
+        half = next(c.size[2] for c in m.cubes if c.bone == 'leg_' + side) / 2
+        pose['leg_' + side] = 90
+        pose[f'leg_{side}+'] = (0, half - (m.bones['leg_' + side]['pivot'][1] - drop), -2 if side[1] == 'f' else 5)
     return pose
 
 
@@ -120,7 +112,7 @@ def _giant(m, opt):
     # The trunk feels for food, takes it and curls back to the mouth.
     act(m, 'eat', 2.6, (.5, {'hi_head': (-12, 0, 0), **link(6, 4, 6, 44)}), (.8, {'hi_head': (-13, 3, 0), **link(8, 4, 10, 64)}), (1.3, {'hi_head': (6, 0, 0), **link(24, -34, -92, -92), 'jaw': -26}),
         (1.55, {**link(22, -38, -100, -98), 'jaw': -24}), (1.8, {'jaw': -4, 'hi_head': (3, 0, 0), **link(10, -10, -30, -24)}), (2.0, {'jaw': -14}), (2.2, {'jaw': -3}), (2.4, {'jaw': -10}))
-    low = {'root+': lambda t: (0, -15 + .3 * sin(t), 0), **couched(15)}
+    low = {'root+': lambda t: (0, -15 + .3 * sin(t), 0), **couched(m, 15)}
     loop(m, 'sit', 5, {**low, 'body': lambda t: (.5 * sin(t), 0, 0), 'hi_head': lambda t: (3 + 1.6 * sin(t), 5 * sin(t), 0),
                        **{b: (lambda t, i=i: ((10, 18, 30, 30)[i] + 3 * sin(t - .1 * i), 0, 3 * sin(t - .1 * i))) for i, b in enumerate(TRUNK)}, **fan(16 if not old else 6, 2)}, step=.25)
     hop(m, 1.1, 2.4, 9, 30, 24, link(-6, -10, -24, -26))
@@ -154,7 +146,7 @@ def _hoofed(m, opt):
     sink = {'hi_head+': (0, -1, 0) if boar else (0, -6, -1), 'body': -4 if boar else -11}
     act(m, 'eat', 2.4, (.4, {'hi_head': (down, 0, 0), **sink}), (.7, {'hi_head': (down + 10, -7, 0), 'jaw': -14}), (1., {'hi_head': (down, -7, 0), 'jaw': 0}), (1.3, {'hi_head': (down + 10, 7, 0), 'jaw': -14}),
         (1.6, {'hi_head': (down, 7, 0), 'jaw': 0, **sink}))
-    loop(m, 'sit', 4, {'root+': lambda t: (0, (-7 if boar else -g['hip'] * .6) + .2 * sin(t), 0), **(couched(7) if boar else tucked(82, 76, -150)), 'body': lambda t: (.6 * sin(t), 0, 0), 'hi_head': lambda t: (2 * sin(t) + (0 if boar else 4), 7 * sin(t), 0), **raised(0)}, step=.25)
+    loop(m, 'sit', 4, {'root+': lambda t: (0, (-7 if boar else -8) + .2 * sin(t), 0), **couched(m, 7 if boar else 8), 'body': lambda t: (.6 * sin(t), 0, 0), 'hi_head': lambda t: (2 * sin(t) + (0 if boar else 4), 7 * sin(t), 0), **raised(0)}, step=.25)
     hop(m, 1., 3, 20 if not boar else 14, 54, 44)
     act(m, 'spawn', .7, (.2, {'hi_head': (16, -10, 4), 'body': 3}), (.45, {'hi_head': (-8, 8, -4)}))
     act(m, 'hurt', .3, (.1, {'hi_head': (14, 8, 8), 'body': (6, 0, -6)}))
