@@ -9,6 +9,7 @@ GAIT = dict(rf=0, lf=.12, rb=.5, lb=.62)
 
 
 def kindof(m):
+    if m.kind.endswith('_golem'): return m.kind
     if 'arm_r' in m.bones and 'leg_r' in m.bones or m.kind == 'imp': return 'human'
     if 'rear' in m.bones and 'leg_r1' in m.bones and m.kind != 'antlion': return 'crab' if m.kind == 'crab' else 'spider'
     return m.kind
@@ -29,6 +30,71 @@ def clip(kind, name):
         for k in kind.split(): CLIPS[k, name] = fn
         return fn
     return add
+
+
+# ================================================================ golems
+@clip('boulder_golem', 'hurl')
+def _(m, n, w):
+    # Heave the throwing arm up with the whole cairn behind it.
+    load = {'body': (10, -27, 7), 'hi_head': (-6, 23, -5), 'arm_r': (162, -8, 0), 'fist_r': 31, 'arm_l': (74, 0, -14)}
+    act(m, n, w + .6, (.2, {'body': (-7, -15, 0), 'arm_r': 18, 'fist_r': -6}), (w - .38, load), (w - .16, load),
+        (w, {'body': (-8, 20, 2), 'arm_r': (146, 6, 12), 'fist_r': -12, 'arm_l': -20, 'hi_head': (5, -18, 0)}),
+        (w + .18, {'body': (-19, 26, 0), 'arm_r': (68, 8, 0), 'fist_r': -16, 'hi_head': (14, -20, 0)}))
+
+
+@clip('boulder_golem', 'quake')
+def _(m, n, w):
+    high = {'body': (6, -9, 13), 'hi_head': (-12, 0, -12), 'arm_r': (142, 0, 16), 'fist_r': 8, 'arm_l': (26, 0, -45)}
+    low = {'body': (-10, 11, 0), 'arm_r': 13, 'fist_r': -3, 'arm_l': (-25, 0, -24), 'hi_head': 7}
+    act(m, n, w + .6, (w - .5, high), (w - .22, high), (w, low), (w + .25, low))
+
+
+@clip('crystal_golem', 'spikes')
+def _(m, n, w):
+    point = {'body': (-13, 25, 0), 'hi_head': (8, -25, 0), 'arm_r': (88, -8, 0), 'blade_r': -32, 'arm_l': (-25, 0, -34)}
+    act(m, n, w + .55, (.3, {'body': (0, -18, 0), 'arm_r': (140, 0, 12), 'blade_r': 25, 'arm_l': (0, 0, -60)}),
+        (w - .15, {'arm_r': (162, 0, 12), 'blade_r': 12, 'shard_r+': (0, 3, 0)}), (w, point), (w + .25, point))
+
+
+@clip('crystal_golem', 'quake')
+def _(m, n, w):
+    # Lift clear of the ground and plant both points together.
+    high = {'root+': (0, 9, 0), 'arm_r': (0, 0, 75), 'arm_l': (0, 0, -75), 'hi_head': -17, 'leg_r': 18, 'leg_l': -18}
+    low = {'root+': (0, 0, 0), 'arm_r': 0, 'arm_l': 0, 'arm_r+': (0, -2, 0), 'arm_l+': (0, -2, 0),
+           'shard_r+': (3, -4, 0), 'shard_l+': (-3, -4, 0), 'hi_head': -6, 'leg_r': 0, 'leg_l': 0}
+    act(m, n, w + .5, (w - .45, high), (w - .2, high), (w, low), (w + .2, low))
+
+
+@clip('magma_golem', 'hurl')
+def _(m, n, w):
+    # The block comes out of the vents overhead.
+    inhale = {'body*': (1.12, 1.15, 1.12), 'body': 12, 'jaw': -34, 'arm_r': (15, 0, 42), 'arm_l': (15, 0, -42)}
+    act(m, n, w + .5, (w - .4, inhale), (w - .15, inhale),
+        (w, {'body': -12, 'body*': (.92, 1.28, .92), 'jaw': 3, 'arm_r': (90, 0, 18), 'arm_l': (90, 0, -18), 'sparks+': (0, 18, 10)}),
+        (w + .18, {'body': -15, 'body*': (1.1, .86, 1.1), 'sparks+': (0, 21, 7), 'sparks*': (.02, .02, .02)}))
+
+
+@clip('magma_golem', 'quake')
+def _(m, n, w):
+    squash = {'root*': (1.13, .7, 1.12), 'body+': (0, -4, 0), 'arm_r': (0, 0, 50), 'arm_l': (0, 0, -50), 'jaw': 3}
+    act(m, n, w + .6, (.25, squash), (w - .3, {'root+': (0, 10, 0), 'root*': (1, 1, 1), 'body+': (0, 0, 0),
+        'arm_r': (84, 0, 45), 'arm_l': (84, 0, -45), 'jaw': -30}), (w, {**squash, 'root+': (0, 0, 0)}), (w + .16, squash))
+
+
+@clip('cave_golem', 'hurl')
+def _(m, n, w):
+    # Scoop with the flats of both hands, then flick the claws up.
+    scoop = {'arm_r': (16, 16, -12), 'arm_l': (16, -16, 12), 'palm_r': -16, 'palm_l': -16, 'hi_head+': (0, 0, 4)}
+    lift = {'body': 16, 'arm_r': (96, 25, 0), 'arm_l': (96, -25, 0), 'palm_r': 12, 'palm_l': 12, 'hi_head+': (0, 0, 2)}
+    act(m, n, w + .55, (.25, scoop), (w - .35, scoop), (w - .15, {**lift, 'arm_r': (64, 24, 0), 'arm_l': (64, -24, 0)}),
+        (w, lift), (w + .16, {'arm_r': (112, 0, 24), 'arm_l': (112, 0, -24), 'body': 7}))
+
+
+@clip('cave_golem', 'slam')
+def _(m, n, w):
+    high = {'body': 14, 'arm_r': (86, 0, 14), 'arm_l': (86, 0, -14), 'palm_r': -18, 'palm_l': -18, 'hi_head+': (0, 0, 5)}
+    low = {'body': -4, 'body+': (0, .7, -4), 'arm_r': (24, 14, -4), 'arm_l': (24, -14, 4), 'palm_r': -26, 'palm_l': -26, 'hi_head': 6}
+    act(m, n, w + .55, (w - .36, high), (w - .16, high), (w, low), (w + .2, low))
 
 
 # ================================================================ two arms, two legs

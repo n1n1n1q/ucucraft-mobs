@@ -1,6 +1,6 @@
-"""Creatures with a body of their own: newtfolk, tortoises, golems and sporelings."""
+"""Creatures with a body of their own: newtfolk, tortoises and sporelings."""
 from kit import *
-from poses import act, loop, turns
+from poses import act, loop
 
 DARK = M(['#100e14', '#1c1820'], 'smooth')
 NONE = (0, 0, 0)
@@ -134,66 +134,6 @@ def _tortoise(m, opt):
     act(m, 'death', 1.0, (.2, {'body+': (0, 10, 0), 'body': (0, 0, 70), **away}), (.46, {'body+': (0, 0, 0), 'body': (0, 0, 180)}), (.6, {'body': (0, 0, 168)}), (.75, {'body': (0, 0, 188)}), (.9, {'body': (0, 0, 180)}), stay=True)
 
 
-# ---------------------------------------------------------------- golems
-# Height, width and limb thickness against the Boulder Golem.
-STATURES = dict(boulder=(1, 1, 1), squat=(.77, 1.1, 1.2), lanky=(1.26, .74, .68), heaped=(.88, 1.2, 1.06))
-
-plain_bare, plain_block = bare, block
-
-
-def golem(m, rock, dark, eye, trim=None, level=14, stature='boulder'):
-    """Boulders that hold together around one lit eye slot. The fists hang almost to the ground."""
-    rng = m.rng
-    tall, wide, thick = STATURES[stature]
-    # A limb hangs from the edge of the chest whatever its own thickness.
-    gap = lambda x: x if abs(x) < 3 else math.copysign(abs(x) * wide + (thick - wide) * 2, x)
-    chest = {'body'}
-
-    def bare(m, *bones, **kw):
-        # The head keeps its size, so it sits on the shoulders instead of moving in proportion.
-        bones = [(n, at if at == NONE else (gap(at[0]), at[1] * tall, at[2] * (wide if n == 'hi_head' else 1)), up) for n, at, up in bones]
-        plain_bare(m, *bones, **kw)
-
-    def block(m, bone, at, size, mat, **kw):
-        x, y, z = at
-        if bone == 'hi_head':
-            low = 26 * tall
-            return plain_block(m, bone, (x, low + (y - 26), z + 4 - 4 * wide), size, mat, **kw)
-        k = wide if bone in chest else thick
-        nx = x * wide if bone in chest else gap(x) + (x - math.copysign(12 if 'arm' in bone or 'fist' in bone else 4.8, x)) * (thick - wide)
-        size = (max(1, round(size[0] * k)), max(1, round(size[1] * tall)), max(1, round(size[2] * k)))
-        return plain_block(m, bone, (nx, y * tall, z * k), size, mat, **kw)
-    bare(m, ('root', NONE, None), ('body', (0, 11, 0), 'root'), ('hi_head', (0, 26, -4), 'body'), ('arm_r', (11, 24, 0), 'body'), ('arm_l', (-11, 24, 0), 'body'), ('fist_r', (12.4, 14, -.4), 'arm_r'), ('fist_l', (-12.4, 14, -.4), 'arm_l'), ('leg_r', (4.6, 10, 0), 'root'), ('leg_l', (-4.6, 10, 0), 'root'), kind='golem', shadow=(round(22 * wide), round(33 * tall)))
-    block(m, 'body', (0, 17, 0), (18, 11, 12), rock, name='chest'); block(m, 'body', (0, 10, 0), (12, 8, 9), dark, name='waist'); block(m, 'body', (-3, 26.6, 2.6), (10, 4, 8), rock, rot=(0, 11, 4), name='hump'); block(m, 'body', (4.6, 19, -5.6), (7, 6, 2), rock, rot=(0, 0, -8), name='slab'); block(m, 'body', (-4, 22, -5.8), (6, 4, 2), dark, rot=(0, 0, 11), name='slab')
-    block(m, 'hi_head', (0, 24, -7), (9, 7, 8), rock, name='head'); block(m, 'hi_head', (0, 28.6, -8.2), (10, 3, 7), dark, rot=(8, 0, 0), name='brow'); block(m, 'hi_head', (0, 23, -8), (7, 2, 7), dark, name='chin')
-    block(m, 'hi_head', (0, 26, -10.95), (7, 2, .6), DARK, name='slot', edge=0)
-    e = eye if isinstance(eye, (tuple, list)) else (eye, shift(eye, .14))
-    for k in (1, -1): m.plane('hi_head', (1 if k > 0 else -3, 26 * tall, -7.32 - 4 * wide), (2, 2), sprite("ee\new" if k > 0 else "ee\nwe", dict(e=e[0], w=e[1])), glow=level, name='eye'); m.cubes[-1].faces = ('north',)
-    for k in (1, -1):
-        s = 'r' if k > 0 else 'l'; a, f = 'arm_' + s, 'fist_' + s
-        block(m, a, (11.4 * k, 19, 0), (8, 8, 9), rock, rot=(0, 0, -6 * k), name='shoulder'); block(m, a, (12.2 * k, 12, 0), (5, 8, 5), dark, name='joint')
-        block(m, f, (12.6 * k, 5.4, -.4), (8, 9, 8) if k > 0 else (7, 8, 8), rock, name='forearm'); block(m, f, (12.6 * k, 1.4, -1), (9, 5, 9) if k > 0 else (8, 5, 9), rock, name='fist')
-        for dz in (-3.6, -.6, 2.2): block(m, f, (12.6 * k - 4 * k, .8, dz), (2, 3, 2), dark, name='knuckle', edge=0)
-        l = 'leg_' + s; block(m, l, (4.8 * k, 4, 0), (6, 7, 7), dark, name='thigh'); block(m, l, (5 * k, 0, -.6), (8, 5, 9), rock, name='foot')
-    m.tall = tall
-    # Where a trim drawn for the Boulder Golem belongs on this one.
-    m.on = lambda bone, at: (at[0] * wide if bone in chest else gap(at[0]), at[1] * tall, at[2] * (wide if bone in chest else thick))
-    if trim is not None: trim(m)
-    return m
-
-
-def _golem(m, opt):
-    h = m.tall
-    loop(m, 'idle', 4, {'body': lambda t: (-5 + 1.2 * sin(t), 0, .8 * cos(t)), 'body+': lambda t: (0, .3 * sin(t), 0), 'hi_head': lambda t: (2, 9 * sin(t), 0), 'arm_r': lambda t: (8 + 2 * sin(t), 0, 2), 'arm_l': lambda t: (8 - 2 * sin(t), 0, -2), 'fist_r': lambda t: (4, 0, -2 + sin(t)), 'fist_l': lambda t: (4, 0, 2 - sin(t)), 'leg_r': 0, 'leg_l': 0, 'root+': NONE})
-    loop(m, 'walk', 1.4, {'leg_r': lambda t: 26 * sin(t), 'leg_l': lambda t: -26 * sin(t), 'arm_r': lambda t: (8 - 18 * sin(t), 0, 2), 'arm_l': lambda t: (8 + 18 * sin(t), 0, -2), 'body': lambda t: (-8, 5 * sin(t), 6 * sin(t)), 'hi_head': lambda t: (4, -4 * sin(t), -5 * sin(t)), 'root+': lambda t: (0, .8 * abs(cos(t)) - .3, 0)}, True)
-    # Runs on its knuckles.
-    loop(m, 'chase', .9, {'leg_r': lambda t: 34 * sin(t), 'leg_l': lambda t: 34 * sin(t + .14), 'arm_r': lambda t: (44 - 34 * sin(t), 0, 2), 'arm_l': lambda t: (44 - 34 * sin(t + .14), 0, -2), 'fist_r': lambda t: 14 + 14 * sin(t), 'fist_l': lambda t: 14 + 14 * sin(t + .14), 'body': lambda t: (-28 + 7 * sin(t + .2), 0, 3 * sin(t)), 'hi_head': lambda t: (24 - 6 * sin(t + .2), 0, 0), 'root+': lambda t: (0, 1.4 * max(0, sin(t + .3)), 0)}, True)
-    act(m, 'attack', .7, (.26, {'arm_r': (150, 0, -10), 'fist_r': 24, 'body': (10, -20, 0), 'hi_head': (-4, 14, 0)}), (.42, {'arm_r': (34, 0, -14), 'fist_r': 0, 'body': (-26, 22, 0), 'hi_head': (16, -14, 0), 'body+': (0, 0, -3)}), (.52, {'arm_r': (30, 0, -14), 'body': (-24, 20, 0), 'body+': (0, 0, -3)}))
-    act(m, 'hurt', .3, (.1, {'body': (8, 6, 3), 'hi_head': (10, -8, 0)}))
-    act(m, 'death', 1.0, (.12, {'body': (8, 0, 4)}), (.4, {'body+': (0, -9 * h, 0), 'body': (-12, 14, 8), 'leg_r': (0, 0, 60), 'leg_l': (0, 0, -60), 'arm_r': (10, 0, 40), 'arm_l': (-14, 0, -46), 'arm_r+': (4, -8, 0), 'arm_l+': (-4, -8, 2), 'hi_head+': (0, 2, -2)}),
-        (.62, {'hi_head+': (2, -18 * h + 5, -8), 'hi_head': (40, 30, 30), 'arm_r': (80, 20, 60), 'arm_l': (70, -20, -66), 'arm_r+': (6, -17 * h, -4), 'arm_l+': (-6, -17 * h, 4), 'body+': (0, -10 * h, 0)}), (.7, {'hi_head+': (2, -18 * h + 6, -8)}), stay=True)
-
-
 # ---------------------------------------------------------------- sporelings
 def sporeling(m, capm, gill, stem, spots, eye='#1a1518', glow=0, skirt=None):
     rng = m.rng
@@ -226,4 +166,4 @@ def _sporeling(m, opt):
     act(m, 'death', 1.0, (.2, {'body*': (1.2, .7, 1.2), 'hi_head*': (1.15, .8, 1.15)}), (.36, {'body*': (.8, 1.2, .8), 'hi_head+': (0, 6, 0), 'hi_head*': (1, 1, 1)}), (.7, {'body*': (1.1, .16, 1.1), 'hi_head+': (0, 4, 0), 'hi_head': (0, 60, 14)}), (.85, {'hi_head+': (0, 4, 0), 'hi_head': (0, 80, -4)}), stay=True)
 
 
-EXTRA.update(newt=_newt, tortoise=_tortoise, golem=_golem, sporeling=_sporeling)
+EXTRA.update(newt=_newt, tortoise=_tortoise, sporeling=_sporeling)

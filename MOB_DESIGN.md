@@ -141,7 +141,9 @@ A new move needs an entry in `MOVES`, one in `Move`, a drawing in `art/moves.py`
 
 ### Bodies of their own
 
-Newts, tortoises, golems, sporelings, mimics, snappers, antlions, borers, wasps, imps and harpies do not follow a vanilla mob. They are drawn in `art/beasts.py` and `art/beasts2.py`. A hidden zombie, husk or silverfish only lends targeting and a hitbox. `Kin.java` sets size, movement, sounds and drops, and `KIN` in `tools/build_pack.py` sets health, speed and damage.
+Newts, tortoises, golems, sporelings, mimics, snappers, antlions, borers, wasps, imps and harpies do not follow a vanilla mob. They are drawn in `art/beasts.py`, `art/beasts2.py` and `art/golems.py`. A hidden zombie, husk or silverfish only lends targeting and a hitbox. `Kin.java` sets size, movement, sounds and drops, and `KIN` in `tools/build_pack.py` sets health, speed and damage.
+
+Each golem has its own rig and clips. Keep `body`, `hi_head`, `arm_r`, `arm_l`, `leg_r` and `leg_l` for the gather arrival. Draw its special moves under its own kind in `art/moves.py`. Check the frame when the wave starts. A knuckle, a blade tip and a furnace belly all have to reach the ground.
 
 - Give it `role=newt from=zombie,drowned` in the roster. `from` lists the natural spawns it can replace.
 - A flier has gravity off and `Moves.fly` steers it. A snapper is rooted.

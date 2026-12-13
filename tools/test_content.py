@@ -176,6 +176,28 @@ class ModelTest(unittest.TestCase):
         body = [k for a in keg['animators'].values() if a['name'] == 'body' for k in a['keyframes'] if k['channel'] == 'scale']
         self.assertTrue(all(abs(float(k['data_points'][0]['x']) - 1) < .02 for k in body), 'only the keg swells')
 
+    def test_golem_swings_leave_the_legs_running(self):
+        for m in roster():
+            if m.role != 'golem':
+                continue
+            for clip in self.models[m.slug]['animations']:
+                if clip['name'] in ('attack', 'hurt'):
+                    self.assertFalse({'root', 'leg_r', 'leg_l'} & {a['name'] for a in clip['animators'].values()}, m.slug)
+
+    def test_golem_ground_strikes(self):
+        # A generic two-arm swing can bury a long hand or leave a blade above the wave.
+        from render import Scene
+        for kind, move, part in (('boulder', 'quake', 'knuckle'), ('crystal', 'quake', 'blade'),
+                                 ('magma', 'quake', 'hearth'), ('cave', 'slam', 'claw')):
+            data = self.models[kind + '_golem']
+            scene = Scene(data)
+            # Measure the striking surface alone, without the feet.
+            scene.elements = {u: e if e['name'].removesuffix('_glow') == part else {**e, 'faces': {}} for u, e in scene.elements.items()}
+            lands = build_pack.MOVES[move].lands
+            high, low = [min(p[1] for quad in scene.quads([(move, t)]) for p in quad[0]) for t in (lands - .25, lands)]
+            self.assertGreater(high, 8, kind)
+            self.assertLess(abs(low), 1, kind)
+
     def test_enderman_heads_hide_the_vanilla_eyes(self):
         # The same for endermen, drawn at 0.96. The vanilla head spans 37 to 45 and rises five units in a scream,
         # which can start at any point of a chase.

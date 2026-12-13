@@ -1,9 +1,10 @@
 """Creatures that are not a vanilla mob in disguise: newtfolk, tortoises, golems and sporelings."""
+import golems
 from beasts import *
 from mobs_a import lily
 from mobs_b import DEEPICE, lava_cracks, snowcap
 from mobs_c import AMETHYST, CALCITE, DEEPSLATE
-from mobs_g import EMBER, GLOWB, LAMP, ore, torch
+from mobs_g import GLOWB, ore, torch
 
 REED = M('#8a9a4a', 'plank'); SINEW = M('#d9c79a', 'wrap'); SOOT = M(gradient('#17141a', '#25212a', '#37313b', '#4d4550', '#6a5f69'), 'rough')
 
@@ -114,27 +115,25 @@ def _(m):
 # ------------------------------------------------------------ Golems
 @mob('Boulder Golem')
 def _(m):
-    golem(m, M(gradient('#5a5f66', '#747a81', '#8f959b', '#abb0b4', '#c8cbcc'), 'stone', 1.2), M(gradient('#3f444c', '#545a62', '#6b7178', '#858b90'), 'stone', 1.1), '#8fe4ff')
-    for bone, at, s in (('body', (0, 17, 0), (18, 11, 12)),): shell(m, bone, (at[0] - s[0] / 2, at[1], at[2] - s[2] / 2), s, LICHEN, 2, 2.4, .3, .4, name='lichen')
-    tuft(m, 'body', (-5, 30.4, 2), GRASS, 6, 4); tuft(m, 'arm_r', (11, 27, 0), GRASS, 5, 4); flower(m, 'body', (-1, 30.4, 4), 'bulb', '#e9f4ff')
+    golems.boulder(m)
 
 
 @mob('Crystal Golem')
 def _(m):
-    golem(m, CALCITE, M(gradient('#33303c', '#464250', '#5c5766', '#757080'), 'stone'), '#ff9cf4', stature='lanky')
-    crystals(m, 'body', m.on('body', (-4, 28, 3)), AMETHYST, 5, 10, 3.4, glow=9, lean=(16, 0, 14)); crystals(m, 'arm_r', m.on('arm_r', (12, 26, 0)), AMETHYST, 4, 8, 2.6, glow=9, lean=(0, 0, -20)); crystals(m, 'arm_l', m.on('arm_l', (-12, 26, 0)), AMETHYST, 3, 6, 2, glow=9, lean=(0, 0, 20)); crystals(m, 'fist_r', m.on('fist_r', (16, 8, 0)), AMETHYST, 3, 5, 1.6, glow=9, lean=(0, 0, -70))
+    golems.crystal(m, CALCITE, AMETHYST)
 
 
 @mob('Magma Golem')
 def _(m):
-    golem(m, BASALT, SOOT, '#fff0a0', stature='heaped'); lava_cracks(m, ('chest', 'forearm', 'fist', 'shoulder', 'foot', 'hump'))
-    for bone, at, s in (('body', (4, 28, 2), (6, 3, 6)), ('arm_r', (12, 27, 0), (5, 2, 5)), ('arm_l', (-12, 27, 0), (4, 2, 4))): at = m.on(bone, at); block(m, bone, at, s, BASALT, name='vent'); block(m, bone, (at[0], at[1] + s[1] - .6, at[2]), (s[0] - 2, 1, s[2] - 2), M(EMBER, 'smooth'), glow=15, name='lava', edge=0)
+    golems.magma(m, SOOT)
+    lava_cracks(m, ('kiln', 'crust', 'chimney'), ('#ff9230', '#bf3a16'), 3, 9)
+    for c in m.cubes:
+        if c.name == 'crack': c.inflate = .06
 
 
 @mob('Cave Golem')
 def _(m):
-    golem(m, M(gradient('#4a4a50', '#5f5f64', '#77777a', '#919191', '#aeadab'), 'rough'), DEEPSLATE, '#ffd24a', stature='squat'); ore(m, ('chest', 'shoulder', 'forearm', 'hump', 'slab'), M(gradient('#a8741c', '#dba22e', '#ffd75a', '#fff6bb'), 'smooth'), 3)
-    x, y, z = m.on('body', (8.4, 24, -6.8)); n = m.loose('lantern', (x, y, z), 'body', (9, 0, 7)); block(m, n, (x, y - 3, z), (1, 4, 1), DARKIRON, name='chain', edge=0); block(m, n, (x, y - 8, z), (4, 5, 4), M(LAMP, 'smooth'), glow=14, name='lamp', edge=0); block(m, n, (x, y - 3.4, z), (5, 1, 5), DARKIRON, name='lid', edge=0); block(m, n, (x, y - 8.6, z), (5, 1, 5), DARKIRON, name='lid', edge=0)
+    golems.cave(m, DEEPSLATE)
 
 
 # ------------------------------------------------------------ Sporelings

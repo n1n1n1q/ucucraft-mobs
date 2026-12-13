@@ -66,7 +66,9 @@ Spiders and crabs go the other way. Warm damp places grow them up to 118% and fr
 
 Hitboxes follow the size. Zombies and skeletons stop at two blocks, so even tall ones fit through a door.
 
-Zombies also come stout, broad or gaunt, and skeletons with heavy or thin bones. Golems differ in stature: the Cave Golem is short and wide, the Crystal Golem tall and narrow, the Magma Golem sags under its own weight and the Boulder Golem stands between them.
+Zombies also come stout, broad or gaunt, and skeletons with heavy or thin bones.
+
+The Boulder Golem leans on one great fist and lifts it high before a quake. The Crystal Golem glides on pointed feet and drives both blades into the ground. The Magma Golem belches sparks and lands on its furnace belly. The Cave Golem folds its long claws over its face at rest. Watch for it to lift both hands before a slam.
 
 ## Fuses
 
