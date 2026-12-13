@@ -72,7 +72,7 @@ public final class MobsCommand implements BasicCommand {
             return showcase.suggest(args);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("pirates") && source.getSender().hasPermission("mobs.command.test")) {
-            return Stream.concat(Pirates.KINDS.stream(), Stream.of("info", "clear")).filter(s -> s.startsWith(args[1].toLowerCase())).toList();
+            return Stream.concat(Pirates.KINDS.stream(), source.getSender().isOp() ? Stream.of("info", "clear", "win") : Stream.of("info", "clear")).filter(s -> s.startsWith(args[1].toLowerCase())).toList();
         }
         return List.of();
     }

@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** A player's BlockShips vessel. The only class that talks to BlockShips. */
+/** A player's BlockShips vessel. Shares one velocity sample between all its pursuers. */
 final class Quarry extends Platform {
     private static final String COLLIDER = "corelib:mech:";
     private final ShipInstance ship;
@@ -72,9 +72,18 @@ final class Quarry extends Platform {
     }
 
     UUID id() { return ship.id; }
-    boolean afloat() { return ShipRegistry.byId(ship.id) == ship && ship.vehicle.isValid() && !ship.isDying(); }
+    boolean afloat() { return ShipRegistry.byId(ship.id) == ship && ship.vehicle != null && ship.vehicle.isValid() && !ship.isDying(); }
+
+    boolean pilot(Player player) {
+        return !ship.seatShulkers.isEmpty() && ship.seatShulkers.getFirst().equals(player.getVehicle());
+    }
+
+    private int updated = -1;
 
     void update() {
+        int tick = org.bukkit.Bukkit.getCurrentTick();
+        if (updated == tick) return;
+        updated = tick;
         var at = ship.vehicle.getLocation();
         pose(at.getX(), at.getY(), at.getZ(), ship.physics.currentYaw);
         boxes = ship.colliderBoxes();
@@ -87,6 +96,8 @@ final class Quarry extends Platform {
         var most = ship.vehicle.getAttribute(Attribute.MAX_HEALTH);
         return most == null ? ship.model.maxHealth : most.getValue();
     }
+
+    void hit(double damage, LivingEntity source) { ship.vehicle.damage(damage, source); }
 
     /** Lines hold the hull back. The pilot keeps the helm but makes little way. */
     void drag(double keep) { ship.physics.currentSpeed *= (float) keep; }

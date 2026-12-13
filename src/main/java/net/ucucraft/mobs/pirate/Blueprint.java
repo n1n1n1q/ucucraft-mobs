@@ -44,10 +44,12 @@ final class Blueprint {
                 }
             }
         }
-        if (plan.length == 0 || plan.coffer == null || plan.guns.isEmpty() || plan.post("helm").isEmpty())
+        if (!(plan.length > 0 && plan.beam > 0) || plan.coffer == null || plan.guns.isEmpty() || plan.post("helm").isEmpty())
             throw new IOException("a ship needs hull, coffer, gun and post helm lines");
         return plan;
     }
+
+    int displays() { return parts.size() + solids.size() + 2; }
 
     List<Point> post(String role) { return posts.getOrDefault(role, List.of()); }
 

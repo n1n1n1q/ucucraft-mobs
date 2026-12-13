@@ -31,19 +31,13 @@ final class Vessel extends Platform {
     private final Mechanism hull;
     private final List<Shulker> colliders = new ArrayList<>();
     private final Shulker coffer;
+    private Interaction lid, helm;
     private List<BoundingBox> boxes = List.of();
 
     Vessel(Blueprint plan, Location at, float yaw, double health) {
         super(at, yaw);
         this.plan = plan;
         this.health = maxHealth = health;
-        root = world.spawn(new Location(world, x, y, z, 0, 0), ArmorStand.class, stand -> {
-            stand.setInvisible(true);
-            stand.setGravity(false);
-            stand.setSilent(true);
-            stand.setInvulnerable(true);
-            stand.setPersistent(false);
-        });
         float lift = MechanismRegistry.ARMORSTAND_RIDE_OFFSET;
         var parts = new ArrayList<PartSpec>();
         var blocks = new HashMap<String, BlockData>();
@@ -58,8 +52,15 @@ final class Vessel extends Platform {
         for (Blueprint.Solid s : solids)
             parts.add(PartSpec.block(air, new Matrix4f().translate((float) s.x(), (float) s.y() + .5f, (float) s.z()),
                     new CollisionConfig(true, (float) s.size(), new org.joml.Vector3f())));
-        parts.add(PartSpec.block(Bukkit.createBlockData("minecraft:chest[facing=south]"),
+        parts.add(PartSpec.display(new ItemStack(Material.CHEST), ItemDisplay.ItemDisplayTransform.NONE,
                 new Matrix4f().translate((float) plan.coffer.x(), (float) plan.coffer.y() + .5f, (float) plan.coffer.z()), CollisionConfig.NONE));
+        root = world.spawn(new Location(world, x, y, z, 0, 0), ArmorStand.class, stand -> {
+            stand.setInvisible(true);
+            stand.setGravity(false);
+            stand.setSilent(true);
+            stand.setInvulnerable(true);
+            stand.setPersistent(false);
+        });
         try {
             hull = CoreLibPlugin.getInstance().getMechanismRegistry().assembleFromParts(TYPE, parts, root, lift);
         } catch (RuntimeException failed) {
@@ -81,7 +82,23 @@ final class Vessel extends Platform {
         }
         root.getPassengers().forEach(p -> p.setPersistent(false));
         coffer = colliders.getLast();
-        settle();
+        try {
+            settle();
+        } catch (RuntimeException failed) {
+            destroy();
+            throw failed;
+        }
+    }
+
+    void unlock() {
+        Blueprint.Point p = plan.post("helm").getFirst();
+        var wheel = new Blueprint.Point(p.x(), p.y(), p.z() + 1.1);
+        for (var part : plan.parts) {
+            var m = part.place();
+            if ("gold_block".equals(part.block()) && Math.abs(m.m30() - p.x()) < .6 && Math.abs(m.m32() - p.z()) < 2
+                    && Math.abs(m.m31() - p.y() - 1) < .4) wheel = new Blueprint.Point(m.m30(), p.y(), m.m32());
+        }
+        helm = target(at(wheel), 1.85f, 1.95f);
     }
 
     static ItemStack item(String name) {
@@ -93,8 +110,9 @@ final class Vessel extends Platform {
 
     UUID id() { return hull.id(); }
     boolean intact() { return root.isValid(); }
-    boolean isCoffer(Entity entity) { return coffer.equals(entity); }
-    boolean owns(Entity entity) { return hull.id().equals(Quarry.mechanism(entity)); }
+    boolean isCoffer(Entity entity) { return entity.equals(lid) || coffer.equals(entity); }
+    boolean isHelm(Entity entity) { return entity.equals(helm); }
+    boolean owns(Entity entity) { return entity.equals(helm) || entity.equals(lid) || hull.id().equals(Quarry.mechanism(entity)); }
     @Override List<BoundingBox> boxes() { return boxes; }
 
     void sail(double nx, double ny, double nz, float nyaw) {
@@ -110,6 +128,18 @@ final class Vessel extends Platform {
     private void settle() {
         hull.repositionDriven(yaw);
         boxes = hull.colliderBoxes();
+        Location chest = at(plan.coffer);
+        if (lid == null || !lid.isValid()) lid = target(chest, 1.45f, 1.08f);
+        else lid.teleport(chest);
+    }
+
+    private Interaction target(Location at, float width, float height) {
+        return world.spawn(at, Interaction.class, hit -> {
+            hit.setInteractionWidth(width);
+            hit.setInteractionHeight(height);
+            hit.setPersistent(false);
+            hit.setResponsive(true);
+        });
     }
 
     /** A hull-shaped look at the water: every sampled column must be sea with open air above it. */
@@ -136,6 +166,8 @@ final class Vessel extends Platform {
     }
 
     void destroy() {
+        if (helm != null) helm.remove();
+        if (lid != null) lid.remove();
         if (hull.vehicle() != null) hull.destroy();
         root.remove();
     }
