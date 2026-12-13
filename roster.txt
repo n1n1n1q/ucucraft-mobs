@@ -259,7 +259,7 @@ cod none spore Stormcap Jelly | role=sea weight=3 light=12 morphs=ember,midnight
 turtle none fortune Isleback Turtle | role=sea weight=1 morphs=reef,hawksbill,albino
 
 [cold_sea 6f92b5 c2dbec 7fe0ff ~cold]
-dolphin none frost Frostfin Shark | role=sea weight=4 light=5 morphs=tiger,glacier,melanistic
+dolphin none frost Frostfin Shark | role=sea weight=4 light=5 morphs=rime,glacier,melanistic
 dolphin none fortune Floeback Whale | role=sea weight=2 light=14 morphs=slate,glacier,gilded
 
 [deep_sea 213d5c 74457c ffb13d ~deep]

@@ -12,6 +12,7 @@ COATS = {
     'lagoon': ('rings', '12385a 146884 2bafb3 73e0cb fdf2ae b5fae3'),
     'orchid': ('bands', '653769 994588 c369aa ef9abe ffd4bc ffeada'),
     'tiger': ('bars', '493843 866044 be8e59 e6ba78 392e37 f5dab0'),
+    'rime': ('bars', '1c2f4d 3d5f86 7fa9c4 c3e2ec 27405f f2fbff'),
     'slate': ('scars', '131c32 293856 40536a 6b8797 d5b6a6 a5c3cc'),
     'coral': ('bands', '692331 a83735 d86443 f49c5e fff2c4 ffd9a1'),
     'azure': ('bars', '10274d 154f91 288bb5 71cce0 93f8fc d4f7ea'),
@@ -26,6 +27,20 @@ COATS = {
     'gilded': ('bands', '5d342a a75324 d9912e ffc949 fff4ae ffeaa1'),
 }
 HIDE = set('body head snout nose brow jaw tail fluke dorsal fin ridge wing segment paddle shell neck flipper bell frill tentacle wart rod quill crest'.split())
+
+
+def blotches(u, v, salt, hollow):
+    """Uneven patches: one jittered, stretched blob in each cell of a loose grid."""
+    cell, best = 7, np.full(u.shape, 9.)
+    for du in (-1, 0, 1):
+        for dv in (-1, 0, 1):
+            gu, gv = u // cell + du, v // cell + dv
+            def noise(n):
+                return np.modf(np.abs(np.sin(gu * 127.1 + gv * 311.7 + salt * 7.3 + n * 74.7)) * 4375.85)[0]
+            cu, cv = (gu + .15 + .7 * noise(1)) * cell, (gv + .15 + .7 * noise(2)) * cell
+            size = .55 + 1.9 * noise(3) ** 1.5 + hollow * .9
+            best = np.minimum(best, np.hypot((u + .5 - cu) / (1 + .6 * noise(4)), v + .5 - cv) / size)
+    return (best < 1.05) & (best > .55) if hollow else best < 1
 
 
 def paint(tile, kind, face, part, bone, pattern, ramp):
@@ -48,8 +63,7 @@ def paint(tile, kind, face, part, bone, pattern, ramp):
     elif pattern == 'scars':
         mark = ((u - v) % 17 < 1) & (v < 6) | ((u - v - 3) % 17 < 1) & (v < 4)
     else:
-        dx, dy = (u + v // 6 * 5) % 10 - 4, v % 7 - 3
-        mark = (dx * dx + dy * dy <= 1) if pattern == 'spots' else (abs(dx) + abs(dy) == 2)
+        mark = blotches(u, v, h * 31 + w, pattern == 'rings')
     if kind == 'jelly' and part != 'bell':
         mark = (y % 9 < 2) if part == 'tentacle' else y == 0
     if kind == 'manta' and part in ('wing', 'fin'):

@@ -41,17 +41,31 @@ def _(m):
 
 @animal('Bristle Boar', 'pig')
 def _(m):
+    # All shoulder, no hips. Small red eyes and a spine that stands up before it runs you down.
     hide = M('#67402c', 'fur', accent=RUSSET)
     b = pig(m, hide, PEAT, M('#975452'))
     cover(m.rng, b, JET, 2, 1)
-    for i, (y, z, h, w) in enumerate(((13, -9, 4, 4), (13, -6, 7, 5), (13, -2, 5, 4), (13, 2, 3, 3), (13, 5, 2, 2))):
-        block(m, m.head if not i else 'body', (0, y, z), (w, h, 2), JET, rot=(22.5, 0, 0), name='bristle')
+    block(m, 'body', (0, 5.5, -4.5), (13, 12, 9), hide, name='shoulder')
+    block(m, 'body', (0, 4.2, -5), (9, 3, 7), PEAT, name='chest')
+    block(m, m.head, (0, 12.6, -8.5), (9, 4, 6), JET, inflate=.1, name='mane')
+    block(m, m.head, (0, 6.8, -17), (5, 4, 5), PEAT, name='snout')
+    nose = block(m, m.head, (0, 7.2, -20), (6, 4, 2), M('#b5625c'), name='disc').box
+    stamp(nose.front, '......\n.n..n.\n.n..n.', EYE)
+    for i, (y, z, h, w) in enumerate(((15.5, -8, 5, 5), (16.6, -5, 8, 5), (16.4, -1.5, 7, 4), (13.6, 1.5, 6, 4), (13.6, 4.5, 4, 3), (13.5, 7, 3, 2))):
+        if not i:
+            block(m, m.head, (0, y, z), (w, h, 2), JET, rot=(22.5, 0, 0), name='bristle')
+            continue
+        spine = m.loose('bristle_%d' % i, (0, y, z), 'body', (3, 0, 0), phase=i*.1)
+        block(m, spine, (0, y, z), (w, h, 2), JET, rot=(22.5, 0, 0), name='bristle')
+        block(m, spine, (0, y+h-1.2, z+1.2), (w-2, 2, 1), RUSSET, rot=(22.5, 0, 0), name='ember')
     for s in BOTH:
-        block(m, m.head, (s*4, 6.6, -14.5), (4, 2, 2), HORN, rot=(0, 0, s*22.5), name='tusk')
-        block(m, m.head, (s*6, 7.4, -14.7), (2, 4, 2), TUSK, rot=(0, 0, -s*22.5), name='tusk')
-        block(m, m.head, (s*6.7, 10.6, -15.2), (1, 2, 1), CREAM, rot=(0, 0, s*22.5), name='point')
-        block(m, m.head, (s*2.7, 11.2, -14), (3, 1, 1), RUSSET, rot=(0, 0, s*22.5), name='brow')
-        block(m, 'body', (s*4, 9, -4.3), (3, 5, 6), hide, name='shoulder', inflate=.2)
+        block(m, m.head, (s*4, 5.6, -17), (4, 2, 3), HORN, rot=(0, 0, s*22.5), name='tusk')
+        block(m, m.head, (s*6.2, 6.4, -17.6), (2, 5, 2), TUSK, rot=(0, 0, -s*22.5), name='tusk')
+        block(m, m.head, (s*7.2, 10.8, -18), (1, 3, 1), CREAM, rot=(0, 0, s*22.5), name='point')
+        block(m, m.head, (s*3.2, 8.6, -18.4), (1, 3, 1), TUSK, rot=(0, 0, -s*22.5), name='tooth')
+        block(m, m.head, (s*2.8, 12.2, -14.3), (4, 2, 1), JET, rot=(0, 0, s*22.5), name='brow')
+        block(m, m.head, (s*2.8, 10.2, -14.2), (2, 1, 1), M('#ff4a2c'), name='eye')
+        block(m, 'body', (s*6.4, 9, -3), (1, 1, 5), M('#b98774'), rot=(22.5, 0, 0), name='scar')
 
 
 @animal('Reedbed Mudhog', 'pig')
@@ -183,21 +197,21 @@ def _(m):
     block(m, m.head, (0, 19, -14.5), (2, 2, 1), crystal, rot=(0, 0, 45), name='star')
 
 
-def sheep(m, skin, fleece=WHITE, skirt=7):
+def sheep(m, skin, fleece=WHITE, skirt=7, wide=14, top=21, long=21, aft=0, cuff=6):
     quad(m, skin, (9, 8, 16), 11, 3, -5.8, 5.8, (16, -8), 3)
     face(m, (0, 12, -11), (8, 7, 7), skin, 3)
     muzzle(m, 11.8, -14.6, M('#ad7469') if skin != JET else DARK, 4, 2)
-    ears(m, skin, 4.5, 15.7, -10, -22.5)
+    ears(m, skin, 4.5, 15.7, -11.3, -22.5)
     # The clipped animal keeps its face and skin. Only the white locks take dye.
     m.bone('wool', (0, 13, 0), 'body')
     m.bone('wool_cap', (0, 18, -11), m.head)
     block(m, 'wool_cap', (0, 16.3, -10), (9, 4, 10), fleece, name='cap')
-    block(m, 'wool', (0, skirt, 0), (14, 21-skirt, 21), fleece, name='fleece')
-    block(m, 'wool', (0, 10, 11), (4, 5, 3), fleece, name='bob')
+    block(m, 'wool', (0, skirt, aft), (wide, top-skirt, long), fleece, name='fleece')
+    block(m, 'wool', (0, 10, aft+long/2+.5), (4, 5, 3), fleece, name='bob')
     for side, s in (('r', 1), ('l', -1)):
         for end, z in (('f', -5.8), ('b', 5.8)):
             bone = m.bone('wool_'+side+end, (s*3, 10, z), 'leg_'+side+end)
-            block(m, bone, (s*3, 5, z), (5, 6, 5), fleece, name='cuff')
+            block(m, bone, (s*3, 11-cuff, z), (5, cuff, 5), fleece, name='cuff')
 
 
 @animal('Birch Fleece', 'sheep')
@@ -210,37 +224,54 @@ def _(m):
 
 @animal('Crag Ram', 'sheep')
 def _(m):
-    sheep(m, M('#65524b'), WHITE, 6)
+    sheep(m, M('#65524b'), WHITE, 10, 11, 19, 16, 1, 3)
+    block(m, 'wool', (0, 9, -5), (13, 13, 9), WHITE, name='shoulders')
+    block(m, 'wool', (0, 21, -4), (7, 2, 10), WHITE, name='crest')
+    block(m, 'body', (0, 5, -9), (5, 9, 4), GREYBONE, rot=(22.5, 0, 0), name='bib')
     for s in BOTH:
-        for y, z, h, d in ((18, -10, 3, 7), (13, -7, 6, 3), (11, -10, 3, 7), (13, -13, 3, 2)):
-            block(m, m.head, (s*5.8, y, z), (3, h, d), HORN if h == 3 else DARKHORN,
-                  inflate=.15 if d == 7 else 0, name='curl')
-        block(m, m.head, (s*2, 18.5, -13), (4, 3, 4), GREYBONE, inflate=.1, name='brow')
+        for x, y, z, w, h, d in ((4.6, 18.4, -9.5, 4, 4, 5), (6.8, 17, -6.5, 3, 5, 5), (7.6, 11.5, -6.2, 3, 6, 4),
+                                 (7.8, 9.4, -9.6, 3, 4, 5), (7.9, 11.4, -13.4, 2, 5, 3)):
+            block(m, m.head, (s*x, y, z), (w, h, d), DARKHORN if y in (18.4, 11.5, 11.4) else HORN, name='curl')
+        block(m, m.head, (s*8, 15.6, -14), (1, 2, 1), BONE, name='point')
+    block(m, m.head, (0, 18.9, -12.4), (5, 2, 5), GREYBONE, inflate=.1, name='brow')
 
 
 @animal('Saltlock Sheep', 'sheep')
 def _(m):
-    sheep(m, M('#35435b'), WHITE, 6)
+    # Low and wide, with ropes of wool dragging in the surf.
+    sheep(m, M('#35435b'), WHITE, 7, 15, 18, 22)
+    block(m, 'wool', (0, 17.5, 1), (10, 2, 18), WHITE, name='parting')
     for s in BOTH:
-        for z, y in ((-7, 3), (-3, 5), (1, 2), (5, 4), (9, 3)):
-            block(m, 'wool', (s*6.6, y, z), (2, 13-y, 3), WHITE, name='lock')
-        m.loose('wrack'+str(s+1), (s*7, 14, -5), 'wool', (5, 0, 1))
-        block(m, 'wrack'+str(s+1), (s*7.5, 4, -5), (1, 11, 2), M('#438d80', 'leaf'), name='kelp')
+        for i, (z, y) in enumerate(((-8, 2), (-4, 4), (0, 1), (4, 3), (8, 2))):
+            block(m, 'wool', (s*(7+i%2*.6), y, z), (3, 15-y, 4), WHITE, rot=(0, 0, s*5), name='lock')
+            block(m, 'wool', (s*(7.8+i%2*.6), y-1, z), (2, 3, 3), WHITE, name='rope')
+        m.loose('wrack'+str(s+1), (s*9, 15, -2), 'wool', (5, 0, 1))
+        block(m, 'wrack'+str(s+1), (s*9.4, 3, -2), (1, 12, 2), M('#438d80', 'leaf'), name='kelp')
         block(m, 'wool_cap', (s*3, 17, -14.8), (2, 2, 1), TEAL, name='kelp')
 
 
 @animal('Fat Tail Sheep', 'sheep')
 def _(m):
-    sheep(m, M('#b46b40'), CREAM, 8)
-    block(m, 'body', (0, 6, 11.5), (9, 8, 5), M('#cd8751'), name='fat_tail')
+    # A pear: narrow in front, and the tail is half the animal.
+    sheep(m, M('#b46b40'), CREAM, 10, 11, 19, 15, -1, 3)
+    block(m, 'wool', (0, 8, 4), (15, 14, 11), CREAM, name='rump')
+    m.loose('fat', (0, 17, 9), 'body', (5, 0, 6), beats=2)
+    block(m, 'fat', (0, 6, 11.5), (13, 11, 6), M('#cd8751'), name='fat_tail')
+    block(m, 'fat', (0, 3.5, 12), (6, 4, 4), M('#b8703f'), name='fat_tip')
     for s in BOTH:
-        block(m, m.head, (s*5, 10, -10), (2, 7, 3), RUST, rot=(0, 0, 22.5*s), name='lobe')
+        block(m, m.head, (s*5, 8.5, -11.5), (2, 9, 3), RUST, rot=(0, 0, 22.5*s), name='lobe')
         block(m, 'wool', (s*6, 16, -7), (4, 6, 6), CREAM, name='shawl')
 
 
 @animal('Lantern Veil Sheep', 'sheep')
 def _(m):
-    sheep(m, JET, WHITE, 4)
+    # A tall hunched dome that hides the legs.
+    sheep(m, JET, WHITE, 3, 14, 20, 18, 1)
+    block(m, 'wool', (0, 18, -1), (12, 5, 15), WHITE, name='dome')
+    block(m, 'wool', (0, 22, -2), (8, 3, 10), WHITE, name='crown')
+    for i in range(5):
+        for s in BOTH:
+            block(m, 'wool', (s*7, 2-i%2, -6+4*i), (1, 9, 3), WHITE, name='fringe')
     for s in BOTH:
         block(m, 'wool_cap', (s*4.4, 8, -11), (2, 11, 6), WHITE, rot=(0, 0, 0), name='veil')
         block(m, 'wool_cap', (s*3, 19, -11), (3, 4, 7), WHITE, rot=(0, 0, s*22.5), name='hood')
@@ -249,9 +280,9 @@ def _(m):
 
 def goat(m, coat, blaze, beard, length=5):
     quad(m, coat, (10, 10, 15), 9, 3, -5, 5, (15, -7), 3)
-    block(m, 'body', (0, 10, -7), (7, 9, 5), coat, name='chest')
+    block(m, 'body', (0, 10, -7), (7, 9, 5), coat, inflate=.15, name='chest')
     face(m, (0, 11, -10), (7, 8, 7), blaze, 3, 'wk...kw')
-    ears(m, coat, 4.5, 15, -9, 22.5)
+    ears(m, coat, 4.5, 15, -10.3, 22.5)
     muzzle(m, 11, -14, DARK, 5, 2)
     m.loose('tuft', (0, 12, -12), m.head, (6, 0, 2))
     block(m, 'tuft', (0, 12-length, -12), (3, length, 3), beard, name='beard')
@@ -279,7 +310,7 @@ def _(m):
 
 @animal('Skerry Buck', 'goat')
 def _(m):
-    for s, horn in goat(m, M('#42556a', 'fur'), TEAL, CREAM, 8):
+    for s, horn in goat(m, M('#42556a', 'fur', accent=M('#8fa3ab')), M('#2f3f52', 'fur'), CREAM, 8):
         block(m, horn, (s*3, 18, -9), (2, 4, 2), HORN, rot=(0, 0, -s*45), name='horn')
         block(m, horn, (s*5, 20, -8), (2, 5, 2), BONE, rot=(45, 0, 0), name='hook')
         block(m, m.head, (s*3, 11, -12), (2, 3, 3), CREAM, name='muttonchop')

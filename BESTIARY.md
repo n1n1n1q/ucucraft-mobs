@@ -404,7 +404,7 @@ Cold and frozen oceans
 
 | Mob | Body | Trait | Special moves | Light | BetterMob ID |
 |---|---|---|---|---|---|
-| Frostfin Shark (normal, tiger, glacier, melanistic) | Sea creature | Freezing and a 2s chill |  | 5 | `sea_frostfin_shark` |
+| Frostfin Shark (normal, rime, glacier, melanistic) | Sea creature | Freezing and a 2s chill |  | 5 | `sea_frostfin_shark` |
 | Floeback Whale (normal, slate, glacier, gilded) | Sea creature | Harmless. Luck for sailors within 24 blocks |  | 14 | `sea_floeback_whale` |
 
 ## Deep Sea

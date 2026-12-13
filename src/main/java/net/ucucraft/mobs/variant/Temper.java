@@ -12,9 +12,12 @@ import org.bukkit.util.Vector;
 
 import java.util.*;
 
-/** One warning, one straight rush, then back to grazing. Never replace feeding or riding goals. */
+/**
+ * One warning, one straight rush, then back to grazing. A boar does not know when to stop: it overshoots, skids round
+ * and comes again, up to three times. Never replace feeding or riding goals.
+ */
 final class Temper implements Listener {
-    private static final int PAW = 16, REST = 160;
+    private static final int PAW = 16, REST = 160, GALLOP = 26, SKID = 8, RUSHES = 3;
     private final Bodies bodies;
     private final Map<UUID, Guard> guards = new HashMap<>();
     private int tick;
@@ -25,8 +28,8 @@ final class Temper implements Listener {
         final String trait;
         Player target;
         Vector aim;
-        int start, ready;
-        boolean crowded;
+        int start, ready, rushes;
+        boolean crowded, hit;
 
         Guard(Animals animal, String trait) {
             this.animal = animal;
@@ -81,6 +84,8 @@ final class Temper implements Listener {
         g.ready = tick + REST;
         g.target = player;
         g.aim = null;
+        g.rushes = 1;
+        g.hit = false;
         bodies.act(a, "paw");
         a.getWorld().playSound(a.getLocation(), a instanceof Pig ? Sound.ENTITY_PIG_AMBIENT : Sound.ENTITY_SHEEP_AMBIENT,
                 SoundCategory.NEUTRAL, 1.2f, .6f);
@@ -106,7 +111,7 @@ final class Temper implements Listener {
         var a = g.animal;
         var at = a.getLocation();
         boolean dash = g.trait.equals("dash");
-        double reach = dash ? 5 : 1.6;
+        double reach = dash ? 5 : 4;
         for (Player p : at.getNearbyPlayers(reach)) {
             Location here = p.getLocation();
             if (!mortal(a, p) || at.distanceSquared(here) > reach*reach || p.isSneaking() || feeding(a, p) || !a.hasLineOfSight(p)) continue;
@@ -130,7 +135,8 @@ final class Temper implements Listener {
         Player p = g.target;
         int age = tick - g.start;
         Location at = a.getLocation(), to = p.getLocation();
-        if (age >= PAW + (a instanceof Pig ? 12 : 6) || at.distanceSquared(to) > 100 || !a.hasLineOfSight(p)) return false;
+        if (a instanceof Pig) return gallop(g, age, at, to);
+        if (age >= PAW + 6 || at.distanceSquared(to) > 100 || !a.hasLineOfSight(p)) return false;
         var delta = to.toVector().subtract(at.toVector()).setY(0);
         if (g.aim == null) {
             if (delta.lengthSquared() < .001) return false;
@@ -144,11 +150,68 @@ final class Temper implements Listener {
         if (delta.dot(g.aim) < 0) return false;
         if (at.distanceSquared(to) < 1.65 && a.isOnGround()) {
             bodies.strike(a);
-            p.damage(a instanceof Pig ? 4 : 3, a);
+            p.damage(3, a);
             return false;
         }
         if (!a.isOnGround() || !at.add(g.aim).isChunkLoaded()) return false;
         a.setVelocity(g.aim.clone().multiply(.53).setY(a.getVelocity().getY()));
+        return true;
+    }
+
+    /** Full tilt past the target, a skid, and round again. Rocks and water end it. */
+    private boolean gallop(Guard g, int age, Location at, Location to) {
+        var a = g.animal;
+        World world = a.getWorld();
+        if (at.distanceSquared(to) > 400) return false;
+        if (g.aim == null || age < PAW - 3 && g.rushes == 1) {
+            var way = to.toVector().subtract(at.toVector()).setY(0);
+            if (way.lengthSquared() > .01) g.aim = way.normalize();
+            if (g.aim == null) return false;
+        }
+        a.getPathfinder().stopPathfinding();
+        float yaw = at.clone().setDirection(g.aim).getYaw();
+        a.setRotation(yaw, 0);
+        a.setBodyYaw(yaw);
+        if (age < PAW) {
+            if (age % 4 == 0) world.spawnParticle(Particle.CLOUD, at.clone().add(g.aim.clone().multiply(1.3)).add(0, .6, 0), 3, .12, .05, .12, .02);
+            if (age % 5 == 0) world.spawnParticle(Particle.BLOCK, at, 6, .3, .05, .3, at.clone().subtract(0, .3, 0).getBlock().getBlockData());
+            return true;
+        }
+        if (age >= PAW + GALLOP + SKID) {
+            // Still angry, and someone is still there.
+            if (g.rushes >= RUSHES || at.distanceSquared(to) > 144 || !a.hasLineOfSight(g.target)) return false;
+            g.rushes++;
+            g.start = tick - PAW / 2;
+            g.ready = tick + REST;
+            g.aim = null;
+            g.hit = false;
+            bodies.act(a, "paw");
+            world.playSound(at, Sound.ENTITY_HOGLIN_ANGRY, SoundCategory.NEUTRAL, .9f, 1.5f);
+            return true;
+        }
+        Location ahead = at.clone().add(g.aim.clone().multiply(1.1));
+        if (!ahead.isChunkLoaded() || a.isInWater()) return false;
+        var ground = at.clone().subtract(0, .3, 0).getBlock();
+        boolean wall = !ahead.clone().add(0, 1.1, 0).getBlock().isPassable();
+        boolean edge = ahead.getBlock().isPassable() && ahead.clone().subtract(0, 1, 0).getBlock().isPassable()
+                && ahead.clone().subtract(0, 3, 0).getBlock().isPassable();
+        if ((wall || edge) && age < PAW + GALLOP) {
+            g.start = tick - PAW - GALLOP;
+            if (wall) {
+                world.playSound(at, Sound.ENTITY_RAVAGER_STUNNED, SoundCategory.NEUTRAL, .5f, 1.7f);
+                bodies.play(a, "hurt");
+            }
+            return true;
+        }
+        if (!g.hit && a.getBoundingBox().expand(.45, .3, .45).overlaps(g.target.getBoundingBox())) {
+            g.hit = true;
+            bodies.strike(a);
+            g.target.damage(4, a);
+        }
+        double skid = age < PAW + GALLOP ? 1 : 1 - (age - PAW - GALLOP + 1) / (double) SKID;
+        double up = a.isOnGround() && !ahead.getBlock().isPassable() ? .42 : a.getVelocity().getY();
+        a.setVelocity(g.aim.clone().multiply(.5 * skid).setY(up));
+        if (age % 2 == 0) world.spawnParticle(Particle.BLOCK, at, skid < 1 ? 14 : 5, .3, .05, .3, ground.getBlockData());
         return true;
     }
 

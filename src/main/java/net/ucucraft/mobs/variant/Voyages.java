@@ -36,7 +36,7 @@ final class Voyages implements Listener {
         final Variant variant;
         final SeaLife life;
         final Sound sound;
-        final int side;
+        int side;
         double angle, scale, wounds;
         ShipAttacks.Run run;
         UUID provoked, parent;
@@ -234,11 +234,30 @@ final class Voyages implements Listener {
     public void step(EntityMoveEvent event) {
         var s = swimmers.get(event.getEntity().getUniqueId());
         if (s == null || s.life.mood.flies() || !s.entity.hasAI()) return;
-        if (!safe(s, event.getTo(), s.airborne)) {
-            event.setCancelled(true);
-            s.entity.setVelocity(new Vector());
-            s.heading.multiply(-1);
+        // Steering already checked the whole body for this stretch. Here only the swimmer's own column matters.
+        Location to = event.getTo();
+        double below = to.getWorld().getSeaLevel() - .1 - to.getY();
+        if (s.life.safe(below, depth(to, below + to.getY(), Math.max(2, (int) Math.ceil(below + .35))), s.scale, s.airborne, false)) return;
+        event.setCancelled(true);
+        s.entity.setVelocity(new Vector());
+    }
+
+    /** The nearest clear course, so a creature in a narrow bay turns away once instead of shivering on the spot. */
+    private static Vector clearWay(Swimmer s, Location at, double reach) {
+        Vector flat = s.heading.clone().setY(0);
+        if (flat.lengthSquared() < .001) flat = new Vector(1, 0, 0);
+        flat.normalize();
+        Vector was = s.heading;
+        for (int turn : new int[]{35, 70, -35, 105, -70, 140, -105, 180}) {
+            Vector way = flat.clone().rotateAroundY(Math.toRadians(turn * s.side));
+            s.heading = way;
+            if (safe(s, at.clone().add(way.clone().multiply(reach)), false)) {
+                s.side = turn < 0 ? -s.side : s.side;
+                return way;
+            }
         }
+        s.heading = was;
+        return null;
     }
 
     private static boolean safe(Swimmer s, Location at, boolean breach) {
@@ -412,8 +431,9 @@ final class Voyages implements Listener {
         if (!life.mood.flies()) {
             velocity.setY(Math.min(velocity.getY(), (ceiling - at.getY()) * .5));
             if (!safe(s, at.clone().add(velocity.clone().multiply(2)), false)) {
-                s.heading.multiply(-1);
-                velocity.zero();
+                Vector way = clearWay(s, at, 1.2);
+                if (way == null) velocity.zero();
+                else velocity = way.clone().multiply(speed * .6).setY(Math.min(0, velocity.getY()));
             }
         }
         entity.setVelocity(velocity);
