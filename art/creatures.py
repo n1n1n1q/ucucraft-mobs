@@ -230,23 +230,36 @@ def serpent(m, back, belly, finm, ray, glow, segments=8, horn=None):
     m.cube('head', (-5, 2.6, -21), (10, 7, 12), hull(10, 7, 12), name='head'); m.cube('head', (-4, 3.4, -28), (8, 4, 7), hull(8, 4, 7), name='snout'); m.cube('jaw', (-3.5, 1, -27), (7, 2, 14), box(m.rng, belly, 7, 2, 14), name='jaw')
     for k in (1, -1):
         m.plane('head', (5.06 * k, 6, -18), (3, 2), sprite("ggg\n.gg", dict(g=glow)), axis='x', glow=15, name='eye'); block(m, 'head', (2.4 * k, 7, -26.4), (1, 1, 1), flat_mat_(back.ramp[0]), name='nostril', edge=0)
-        fin(m, 'head', (5 * k, 2, -12), finm, 10, 10, sweep=.8, axis='x', rot=(0, 42 * k, 0), ray=ray)
+        fin(m, 'head', (5 * k, 2, -12), finm, 10, 10, sweep=1.9, axis='x', rot=(0, 42 * k, 0), ray=ray)
         for z in (-26, -23, -20):
             block(m, 'head', (3.4 * k, 1.8, z), (1, 2, 1), BONE, name='fang', edge=0)
     horns_ = horn or HORN
     for k in (1, -1):
         a = (3 * k, 9, -13); block(m, 'head', a, (2, 2, 7), horns_, rot=(22.5, 0, 0), origin=a, name='horn')
     fin(m, 'head', (0, 9.4, -20), finm, 9, 5, sweep=.7, axis='x', ray=ray)
-    parent, z = 'body', -10
+    z = -10
     for i in range(segments):
-        w = [9, 10, 10, 9, 8, 7, 5, 4][i * 8 // segments]; h = max(3, w - 1); n = f'seg{i}'; m.bone(n, (0, 5, z), parent)
-        m.cube(n, (-w / 2, 5 - h / 2, z), (w, h, 12), hull(w, h, 12), name='segment', inflate=.02 * (i % 2)); fin(m, n, (0, 5 + h / 2 - .2, z + 1), finm, 10, max(3, 7 - i // 2), sweep=.5, axis='x', ray=ray)
+        w = [9, 10, 10, 9, 8, 7, 5, 4][i * 8 // segments]; h = max(3, w - 1); n = f'seg{i}'; m.bone(n, (0, 5, z), 'body')
+        m.cube(n, (-w / 2, 5 - h / 2, z), (w, h, 12), hull(w, h, 12), name='segment', inflate=.02 * (i % 2)); fin(m, n, (0, 5 + h / 2 - .2, z + 1), finm, 10, max(3, 7 - i // 2), sweep=1.6, axis='x', ray=ray)
         for k in (1, -1):
             m.plane(n, ((w / 2 + .06) * k, 4.6, z + 4), (4, 1), M([glow, shift(glow, .12)], 'smooth').paint(m.rng, 1, 4), axis='x', glow=13, name='light')
-        parent, z = n, z + 11
-    t = 'tail'; m.bone(t, (0, 5, z), parent)
-    for a in (0, 1):
-        fin(m, t, (0, 0 if a else 5, z) if not a else (0, -2, z), finm, 12, 12 if a else 1, sweep=1., axis='x', ray=ray) if a else None
+        z += 11
+    t = 'tail'; m.bone(t, (0, 5, z), 'body')
+    fan = sprite("""
+..........rrr.
+........rrff..
+......rrfff...
+....rrfffd....
+..rrffffd.....
+.rfffrdd......
+rffrr.........
+ddfffrr.......
+..dffffrr.....
+....ddfffrr...
+......ddfffrr.
+........ddfffr
+""", dict(d=finm.ramp[0], f=finm.ramp[2], r=ray))
+    m.plane(t, (0, -1, z - 1), (14, 12), fan[:, ::-1], axis='x', name='fin')
 
 
 def flat_mat_(c):
@@ -255,11 +268,41 @@ def flat_mat_(c):
 
 def _serpent(m, opt):
     segs = [b for b in m.bones if b.startswith('seg')] + ['tail']
-    for n, l, amp in (('idle', 4, 9), ('walk', 2.4, 12)):
-        m.anim(n, l, m.add_sways({**{(b, 'rotation'): (lambda t, i=i, a=amp: (a * .5 * sin(t - i * .11 + .2), a * (1 + i * .12) * sin(t - i * .13), 0)) for i, b in enumerate(segs)},
-                                  ('head', 'rotation'): lambda t, a=amp: (-a * .5 * sin(t + .1), -a * .9 * sin(t + .08), 0), ('jaw', 'rotation'): lambda t: (-3 - 3 * sin(2 * t), 0, 0), ('root', 'position'): lambda t: (0, 1.5 * sin(t), 0)}, l, n == 'walk'))
-        m.anims[n]['step'] = .2
-    m.anim('attack', .7, {('jaw', 'rotation'): ease([(0, (0, 0, 0)), (.35, (-48, 0, 0)), (.55, (3, 0, 0)), (1, (0, 0, 0))]), ('head', 'rotation'): ease([(0, (0, 0, 0)), (.35, (26, 0, 0)), (.55, (-10, 0, 0)), (1, (0, 0, 0))]), ('head', 'position'): ease([(0, (0, 0, 0)), (.35, (0, 4, 5)), (.55, (0, -1, -8)), (1, (0, 0, 0))])}, False)
+    # Each joint samples one travelling wave. Relative angles in a chain used to lift the entire tail.
+    def stroke(amp, sway):
+        def joint(i, t):
+            return sway * sin(t - i / 6), amp * sin(t - i / 4), 0
+        def turn(i, t):
+            x, y, _ = joint(i, t)
+            a, b, _ = joint(i + 1, t)
+            return math.degrees(math.atan2(y - b, 11)), math.degrees(math.atan2(a - x, 11)), 0
+        tracks = {('head', 'position'): lambda t: joint(0, t), ('head', 'rotation'): lambda t: (3 * cos(t), -8 * sin(t), 0),
+                  ('jaw', 'rotation'): lambda t: (-3 - 3 * sin(2 * t), 0, 0)}
+        for i, bone in enumerate(segs):
+            tracks[bone, 'position'] = lambda t, i=i: joint(i, t)
+            tracks[bone, 'rotation'] = lambda t, i=i: turn(i, t)
+        return tracks
+
+    for name, length, amp, sway in (('idle', 4, 2.5, 3), ('walk', 2.4, 3.5, 5), ('chase', 1.6, 3.5, 5.5)):
+        m.anim(name, length, stroke(amp, sway))
+        m.anims[name]['step'] = .2
+    # Lift the first two joints only. The third is the hinge at the waterline.
+    for name, height, length in (('attack', 6, .7), ('rear', 15, 1.4)):
+        lift = ease([(0, (0, 0, 0)), (.32, (0, height, height * .38)), (.55, (0, height * .68, 0)), (1, (0, 0, 0))])
+        tracks = {('head', 'position'): lift, ('head', 'rotation'): ease([(0, (0, 0, 0)), (.32, (31, 12, 0)), (.55, (5, -10, 0)), (1, (0, 0, 0))]),
+                  ('jaw', 'rotation'): ease([(0, (0, 0, 0)), (.32, (-42, 0, 0)), (.55, (3, 0, 0)), (1, (0, 0, 0))])}
+        for i in range(2):
+            tracks[f'seg{i}', 'position'] = lambda t, i=i, f=lift: tuple(v * (1 - .5 * i) for v in f(t))
+            tracks[f'seg{i}', 'rotation'] = lambda t, f=lift: (math.degrees(math.atan2(f(t)[1], 22 - f(t)[2])), 0, 0)
+        # The tail curls along the rail while the neck rises. Keep the joints eleven units apart.
+        def curl(t, count, f=lift, h=height):
+            angle = f(t)[1] / h * .32
+            return (11 * sum(math.sin(i * angle) for i in range(count)), 2 * sin(t - count / 4) * min(count, 1),
+                    11 * sum(math.cos(i * angle) - 1 for i in range(count)))
+        for i, bone in enumerate(segs[2:]):
+            tracks[bone, 'position'] = lambda t, i=i, f=curl: f(t, i)
+            tracks[bone, 'rotation'] = lambda t, i=i, f=lift, h=height: (0, 18.3 * i * f(t)[1] / h, 0)
+        m.anim(name, length, tracks, False)
     m.anim('hurt', .3, {('head', 'rotation'): ease([(0, (0, 0, 0)), (.35, (14, 12, 0)), (1, (0, 0, 0))])}, False)
     m.anim('death', 1.0, {('root', 'rotation'): ease([(0, (0, 0, 0)), (1, (0, 0, 175))])}, False)
 

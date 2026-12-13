@@ -203,6 +203,11 @@ sea-encounters:
   chance: 0.35
   # No new arrivals while this many sea creatures are within 80 blocks.
   nearby-cap: 12
+  # Only crewed vessels under way in deep water. A hit cannot take the hull below spare-below.
+  ship-attacks: true
+  damage-share: 0.05
+  damage-floor: 3.0
+  spare-below: 0.35
 
 # Black Sail ships that hunt players aboard BlockShips vessels. Needs BlockShips and DefCoreLib.
 pirates:

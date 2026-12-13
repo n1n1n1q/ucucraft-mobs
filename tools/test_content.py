@@ -28,7 +28,7 @@ class IndexTest(unittest.TestCase):
             build_pack.build(Path(tmp))
             self.assertEqual((Path(tmp) / 'BESTIARY.md').read_text(), (ROOT / 'BESTIARY.md').read_text())
             rows = [r.split('\t') for r in (Path(tmp) / 'roster.tsv').read_text().splitlines()]
-            self.assertEqual({14}, {len(r) for r in rows})
+            self.assertEqual({15}, {len(r) for r in rows})
             yml = (Path(tmp) / 'sea.yml').read_text()
             for key, _, _, species, *_ in rows:
                 self.assertIn(f'{key}:\n  Type: {species}\n', yml)
@@ -79,8 +79,17 @@ class ModelTest(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_every_mob_has_a_distinct_model(self):
-        self.assertEqual({m.slug for m in roster()}, set(self.models))
-        self.assertEqual(311, len({d['textures'][0]['source'] for d in self.models.values()}))
+        expected = {m.slug for m in roster()}
+        for m in roster():
+            if m.role == 'sea':
+                self.assertTrue(2 <= len(m.morphs) <= 4)
+            for colour in m.morphs:
+                name = m.slug + '__' + colour
+                expected.add(name)
+                for key in ('resolution', 'elements', 'groups', 'outliner', 'animations'):
+                    self.assertEqual(self.models[m.slug][key], self.models[name][key], name)
+        self.assertEqual(expected, set(self.models))
+        self.assertEqual(len(expected), len({d['textures'][0]['source'] for d in self.models.values()}))
 
     def test_clips(self):
         need = {'zombie': {'aggro', 'attack', 'swim'}, 'husk': {'aggro', 'attack'}, 'drowned': {'aggro', 'attack', 'swim'},

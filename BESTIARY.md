@@ -1,6 +1,6 @@
 # Sundered Sea bestiary
 
-311 mobs. Each one is a full animated model over a hidden vanilla mob that keeps its usual AI and hitbox. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
+311 mobs and 353 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
 
 Land pools use map regions and fall back to local biomes. Event pools take priority. Effects trigger on a successful hit against a player, including arrows. Creepers affect players within four blocks when they burst. Their bursts leave terrain intact.
 
@@ -383,9 +383,9 @@ Any ocean
 
 | Mob | Body | Trait | Special moves | Light | BetterMob ID |
 |---|---|---|---|---|---|
-| Harbor Gull | Sea creature | Harmless |  |  | `sea_harbor_gull` |
-| Moon Jelly | Sea creature | Slowness for 3s |  | 12 | `sea_moon_jelly` |
-| Wreckmaw Shark | Sea creature | Weakness for 4s |  |  | `sea_wreckmaw_shark` |
+| Harbor Gull (normal, mantled, sable, albino) | Sea creature | Harmless |  |  | `sea_harbor_gull` |
+| Moon Jelly (normal, lagoon, orchid, gilded) | Sea creature | Slowness for 3s |  | 12 | `sea_moon_jelly` |
+| Wreckmaw Shark (normal, tiger, slate, albino) | Sea creature | Weakness for 4s |  |  | `sea_wreckmaw_shark` |
 
 ## Warm Sea
 
@@ -393,10 +393,10 @@ Temperate and warm oceans
 
 | Mob | Body | Trait | Special moves | Light | BetterMob ID |
 |---|---|---|---|---|---|
-| Sunscale Flyingfish | Sea creature | Harmless |  |  | `sea_sunscale_flyingfish` |
-| Sailwing Manta | Sea creature | Harmless |  |  | `sea_sailwing_manta` |
-| Stormcap Jelly | Sea creature | Poison for 3s |  | 12 | `sea_stormcap_jelly` |
-| Isleback Turtle | Sea creature | Harmless. Luck for sailors within 24 blocks |  |  | `sea_isleback_turtle` |
+| Sunscale Flyingfish (normal, coral, azure, gilded) | Sea creature | Harmless |  |  | `sea_sunscale_flyingfish` |
+| Sailwing Manta (normal, lagoon, midnight, albino) | Sea creature | Harmless |  |  | `sea_sailwing_manta` |
+| Stormcap Jelly (normal, ember, midnight, gilded) | Sea creature | Poison for 3s |  | 12 | `sea_stormcap_jelly` |
+| Isleback Turtle (normal, reef, hawksbill, albino) | Sea creature | Harmless. Luck for sailors within 24 blocks |  |  | `sea_isleback_turtle` |
 
 ## Cold Sea
 
@@ -404,8 +404,8 @@ Cold and frozen oceans
 
 | Mob | Body | Trait | Special moves | Light | BetterMob ID |
 |---|---|---|---|---|---|
-| Frostfin Shark | Sea creature | Freezing and a 2s chill |  | 5 | `sea_frostfin_shark` |
-| Floeback Whale | Sea creature | Harmless. Luck for sailors within 24 blocks |  | 14 | `sea_floeback_whale` |
+| Frostfin Shark (normal, tiger, glacier, melanistic) | Sea creature | Freezing and a 2s chill |  | 5 | `sea_frostfin_shark` |
+| Floeback Whale (normal, slate, glacier, gilded) | Sea creature | Harmless. Luck for sailors within 24 blocks |  | 14 | `sea_floeback_whale` |
 
 ## Deep Sea
 
@@ -413,8 +413,8 @@ Deep oceans
 
 | Mob | Body | Trait | Special moves | Light | BetterMob ID |
 |---|---|---|---|---|---|
-| Lantern Whale | Sea creature | Harmless. Luck for sailors within 24 blocks |  | 14 | `sea_lantern_whale` |
-| Gulper Angler | Sea creature | Darkness for 3s |  | 12 | `sea_gulper_angler` |
+| Lantern Whale (normal, reef, midnight, albino) | Sea creature | Harmless. Luck for sailors within 24 blocks |  | 14 | `sea_lantern_whale` |
+| Gulper Angler (normal, ember, abyss, albino) | Sea creature | Darkness for 3s |  | 12 | `sea_gulper_angler` |
 
 ## Storm Sea
 
@@ -422,8 +422,8 @@ Any ocean in rain or thunder
 
 | Mob | Body | Trait | Special moves | Light | BetterMob ID |
 |---|---|---|---|---|---|
-| Squall Petrel | Sea creature | Pushes away |  |  | `sea_squall_petrel` |
-| Tidecoil Serpent | Sea creature | Pushes away |  | 13 | `sea_tidecoil_serpent` |
+| Squall Petrel (normal, mantled, azure, melanistic) | Sea creature | Pushes away |  |  | `sea_squall_petrel` |
+| Tidecoil Serpent (normal, coral, abyss, gilded) | Sea creature | Pushes away |  | 13 | `sea_tidecoil_serpent` |
 
 ## Black Sails
 
@@ -440,7 +440,7 @@ Pirate ships
 | Keelhauled | Drowned | Slowness III for 1s |  |  | `sea_keelhauled` |
 | Bilge Rat | Rat | Poison for 3s |  |  | `sea_bilge_rat` |
 | Broadside Hermit | Crab | Resists knockback |  | 8 | `sea_broadside_hermit` |
-| Plunder Macaw | Sea creature | Glowing for 6s |  |  | `sea_plunder_macaw` |
+| Plunder Macaw (normal, reef, azure, gilded) | Sea creature | Glowing for 6s |  |  | `sea_plunder_macaw` |
 
 ## Caves
 

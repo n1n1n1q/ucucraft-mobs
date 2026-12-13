@@ -8,13 +8,13 @@ enum SeaLife {
     STORMCAP_JELLY(Mood.DRIFT, 1.2f, 4, .06, 2, 9, 6, 2, 3, "entity.squid.ambient", "SLIME_BALL", .8),
     SAILWING_MANTA(Mood.CRUISE, 1.4f, 2.2, .24, 3, 13, 5, 1, 2, "entity.dolphin.swim", "PRISMARINE_SHARD", .5),
     SUNSCALE_FLYINGFISH(Mood.CRUISE, .5f, 1.2, .38, .8, 9, 3, 4, 7, "entity.fish.swim", "COD", 1),
-    LANTERN_WHALE(Mood.CRUISE, 2.3f, 4.2, .2, 4.5, 24, 14, 1, 1, "entity.dolphin.ambient_water", null, 0),
-    FLOEBACK_WHALE(Mood.CRUISE, 2.3f, 4.2, .18, 4.5, 24, 14, 1, 1, "entity.dolphin.ambient_water", null, 0),
+    LANTERN_WHALE(Mood.CRUISE, 2.3f, 4.2, .2, 4.5, 24, 14, 1, 1, "entity.dolphin.ambient_water", "KELP", .5),
+    FLOEBACK_WHALE(Mood.CRUISE, 2.3f, 4.2, .18, 4.5, 24, 14, 1, 1, "entity.dolphin.ambient_water", "KELP", .5),
     ISLEBACK_TURTLE(Mood.CRUISE, 2f, 2.6, .12, .9, 16, 5, 1, 1, "entity.turtle.swim", "SEAGRASS", 1),
     WRECKMAW_SHARK(Mood.HUNT, 1.15f, 1.8, .34, .9, 11, 5, 1, 2, "entity.dolphin.swim", "PRISMARINE_SHARD", .9),
     FROSTFIN_SHARK(Mood.HUNT, 1.15f, 1.8, .34, .9, 11, 5, 1, 2, "entity.dolphin.swim", "PRISMARINE_SHARD", .9),
     GULPER_ANGLER(Mood.HUNT, 1.3f, 2, .24, 7, 12, 12, 1, 1, "entity.guardian.ambient", "GLOW_INK_SAC", 1),
-    TIDECOIL_SERPENT(Mood.STALK, 1.35f, 2.6, .34, -.3, 10, 8, 1, 1, "entity.elder_guardian.ambient", "PRISMARINE_CRYSTALS", 1),
+    TIDECOIL_SERPENT(Mood.STALK, 1.35f, 2.6, .34, .8, 10, 8, 1, 1, "entity.elder_guardian.ambient", "PRISMARINE_CRYSTALS", 1),
     HARBOR_GULL(Mood.SOAR, .55f, .9, .34, -9, 12, 1, 3, 5, "entity.parrot.ambient", "FEATHER", .6),
     SQUALL_PETREL(Mood.SWOOP, .7f, 1.2, .46, -8, 12, 1, 2, 3, "entity.parrot.imitate.phantom", "FEATHER", 1),
     /** Comes with a pirate ship, never alone. */
@@ -55,7 +55,28 @@ enum SeaLife {
         this.lootChance = lootChance;
     }
 
-    boolean leaps() { return this == SAILWING_MANTA || this == SUNSCALE_FLYINGFISH || this == LANTERN_WHALE || this == FLOEBACK_WHALE; }
+    boolean whale() { return this == LANTERN_WHALE || this == FLOEBACK_WHALE; }
+
+    double speed(double scale) { return speed * Math.sqrt(scale); }
+
+    /** Keep the spine submerged. The serpent's centre is five model units above its feet. */
+    double draft(double scale) {
+        return this == TIDECOIL_SERPENT ? size * scale * 9.5 / 16 : Math.max(.32, hitbox * scale * .32);
+    }
+
+    /** A breach is the only exception, and only over a clear landing in loaded water. */
+    boolean safe(double belowSurface, int depth, double scale, boolean breach, boolean blocked) {
+        if (mood.flies()) return true;
+        if (blocked || depth < 2 || belowSurface > depth - .35) return false;
+        return breach && leaps() ? belowSurface >= -7 : belowSurface >= draft(scale) - .01;
+    }
+
+    int drops(double scale, boolean rare, double roll, int base) {
+        double expected = scale * lootChance;
+        return (roll < expected ? base : 0) + (roll < expected - 1 ? 1 : 0) + (rare ? 1 : 0);
+    }
+
+    boolean leaps() { return this == SAILWING_MANTA || this == SUNSCALE_FLYINGFISH || whale(); }
 
     static SeaLife of(String slug) { return valueOf(slug.toUpperCase(Locale.ROOT)); }
 }

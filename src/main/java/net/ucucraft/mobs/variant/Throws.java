@@ -50,6 +50,8 @@ final class Throws implements Listener {
         if (!(event.getEntity() instanceof Snowball ball) || !ball.getScoreboardTags().contains(TAG)) return;
         ball.getWorld().spawnParticle(Particle.ITEM, ball.getLocation(), 14, .15, .15, .15, .08, ball.getItem());
         if (event.getHitEntity() instanceof LivingEntity victim && ball.getShooter() instanceof LivingEntity shooter && victim != shooter) {
+            // A serpent's deck shot may miss into a ship collider. Only its announced slam hurts a hull.
+            if (shooter instanceof org.bukkit.entity.Dolphin && !(victim instanceof Player)) return;
             var power = shooter.getAttribute(Attribute.ATTACK_DAMAGE);
             double share = ball.getScoreboardTags().stream().filter(t -> t.startsWith(SHARE)).findFirst().map(t -> Integer.parseInt(t.substring(SHARE.length())) / 100.0).orElse(1.0);
             victim.damage((power == null ? 3 : power.getValue()) * share, shooter);

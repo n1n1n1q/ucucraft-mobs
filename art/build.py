@@ -15,6 +15,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / 'tools')]
 
 import build_pack
 from core import dump
+from morphs import recolour
 from kit import DESIGNS
 from sheet import build as draw
 
@@ -78,7 +79,7 @@ def guide_entry(mob, data):
 
 def build(out):
     build_pack.build(out)
-    entries, wrong = [], {}
+    entries, wrong, count = [], {}, 0
     with ZipFile(out / 'sea-content.zip', 'w', ZIP_DEFLATED) as pack:
         def write(name, text):  # Fixed timestamps keep rebuilds byte-identical.
             info = ZipInfo(name, (2026, 1, 1, 0, 0, 0))
@@ -90,12 +91,20 @@ def build(out):
             if light(model) != mob.light:
                 wrong[mob.name] = light(model)
             write(f'BetterModel/models/sea_{mob.slug}.bbmodel', text)
-            entries.append(guide_entry(mob, json.loads(text)))
+            data = json.loads(text)
+            entry = guide_entry(mob, data)
+            entries.append(entry)
+            count += 1
+            for colour in mob.morphs:
+                skin = recolour(model, data, colour)
+                write(f"BetterModel/models/{skin['name']}.bbmodel", json.dumps(skin, separators=(',', ':')))
+                entry.setdefault('morphs', {})[colour] = skin['textures'][0]['source'].split(',')[1]
+                count += 1
         write('BetterMob/mobs/sea.yml', (out / 'sea.yml').read_text())
     payload = base64.b64encode(zlib.compress(json.dumps(entries, separators=(',', ':')).encode(), 9)).decode()
     page = (HERE / 'guide.html').read_text()
     (out / 'field-guide.html').write_text(page.replace('__MODELS__', payload))
-    print(f'{len(entries)} models drawn')
+    print(f'{count} models drawn')
     return wrong
 
 
