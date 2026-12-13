@@ -11,7 +11,7 @@ public enum Steed {
     VERDANT_ELEPHANT(2.095, 90, .24, .088, 1.5, 0, 1.6, 2, .085, .2, .2, Special.SWING, "verdhollow", 2,
             seats("0 50 0, 0 54 13, 0 54 25"), List.of("MELON_SLICE", "SUGAR_CANE", "BAMBOO"), "entity.ravager.ambient", 1.35f, "entity.ravager.hurt"),
     WOOLLY_MAMMOTH(2.268, 110, .23, .084, 1.5, 0, 1.6, 2, .085, .2, .2, Special.SWEEP, "glacier", 2,
-            seats("0 54 0, 0 52.4 13, 0 47.6 25"), List.of("HAY_BLOCK", "WHEAT", "SWEET_BERRIES"), "entity.ravager.ambient", .75f, "entity.ravager.hurt"),
+            seats("0 54 0, 0 51 13, 0 49 25"), List.of("HAY_BLOCK", "WHEAT", "SWEET_BERRIES"), "entity.ravager.ambient", .75f, "entity.ravager.hurt"),
     BRISTLEBACK_WARBOAR(.97, 44, .3, .16, 1.45, 0, 1.1, 0, .08, .36, .17, Special.CHARGE, "westwood", 3,
             seats("0 24 0"), List.of("BROWN_MUSHROOM", "RED_MUSHROOM", "POTATO"), "entity.hoglin.ambient", .9f, "entity.hoglin.hurt"),
     SANDRUNNER(1.01, 24, .32, .205, 1.5, .75, 1.1, 0, .13, .5, .22, Special.KICK, "dunesea", 3,

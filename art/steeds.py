@@ -39,6 +39,15 @@ def tucked(front=84, back=78, fold=-158):
     return pose
 
 
+def couched(drop):
+    """Legs made of one block fold flat along the ground, forelegs ahead and hind legs under the belly."""
+    pose = {}
+    for s in 'rl':
+        pose[f'leg_{s}f'], pose[f'leg_{s}f+'] = 90, (0, drop - 15 if drop > 10 else drop - 8, -2)
+        pose[f'leg_{s}b'], pose[f'leg_{s}b+'] = 90, (0, drop - 15 if drop > 10 else drop - 8, 5)
+    return pose
+
+
 def every(m, prefix, value):
     return {b: value for b in m.bones if b.startswith(prefix)}
 
@@ -75,12 +84,12 @@ def wave(bones, ax=(0, 0, 0), turns=1, lag=.1, grow=1.):
     return {b: (lambda t, i=i: tuple(a * grow ** i * sin(turns * t - i * lag) for a in ax)) for i, b in enumerate(bones)}
 
 
-TRUNK = [f'trunk{i}' for i in range(5)]
+TRUNK = [f'trunk{i}' for i in range(4)]
 
 
 def link(*pitches, yaw=0, roll=0):
     """Poses a trunk from root to tip."""
-    return {f'trunk{i}': (p, yaw * (.5 + i * .25), roll * (.6 + i * .3)) for i, p in enumerate(pitches)}
+    return {f'trunk{i}': (p, yaw * (.5 + i * .3), roll * (.6 + i * .36)) for i, p in enumerate(pitches)}
 
 
 # ---------------------------------------------------------------- giants
@@ -88,7 +97,7 @@ def _giant(m, opt):
     g = m.steed
     old = m.name.startswith('sea_woolly')
     fan = lambda a, n: {'ear_r': lambda t: (0, a * sin(n * t) ** 2, 0), 'ear_l': lambda t: (0, -a * sin(n * t) ** 2, 0), 'tip_r': lambda t: (0, a * .8 * sin(n * t - .12), 0), 'tip_l': lambda t: (0, -a * .8 * sin(n * t - .12), 0)}
-    resting = {f'trunk{i}': (lambda t, i=i: (4 * sin(t - i * .09) + (-3, 0, 5, 12, 22)[i], 0, (2.4 + i) * sin(t + .2 - i * .12))) for i in range(5)}
+    resting = {f'trunk{i}': (lambda t, i=i: (4 * sin(t - i * .09) + (-3, 0, 8, 22)[i], 0, (2.4 + i) * sin(t + .2 - i * .12))) for i in range(4)}
     loop(m, 'idle', 5, {'body': lambda t: (.5 * sin(t), 0, 1.1 * sin(t + .1)), 'body+': lambda t: (.5 * sin(t), .3 * sin(2 * t), 0), 'hi_head': lambda t: (1.6 * sin(t + .2), 3 * sin(t), 1.4 * sin(t + .4)),
                         'jaw': lambda t: -2 + 2 * sin(2 * t), **resting, **fan(20 if not old else 8, 2)}, step=.25)
     for name, duty, swing, knee, length, roll in (('walk', .66, g['swing'], g['knee'], g['walk'], 2.6), ('chase', .52, g['reach'], g['knee'] * 1.4, g['run'], 3.2)):
@@ -99,25 +108,25 @@ def _giant(m, opt):
                                'body': lambda t, r=roll: (1.1 * sin(2 * t + .1), 0, r * sin(t + .1)), 'body+': lambda t: (.8 * sin(t + .1), 0, 0),
                                'hi_head': lambda t, f=fast: ((7 if f else 0) + (3 if f else 2.4) * sin(2 * t - .1), 1.6 * sin(t), -roll * .7 * sin(t)),
                                'jaw': -6 if fast else -2,
-                               **{b: (lambda t, i=i, f=fast: ((9 if f else 6) * sin(2 * t - .12 * i - .1) + ((14, 10, 4, 0, -8)[i] if f else +(-2, 0, 4, 10, 18)[i]), 0, (3 + i) * sin(t - .1 * i))) for i, b in enumerate(TRUNK)},
+                               **{b: (lambda t, i=i, f=fast: ((9 if f else 6) * sin(2 * t - .12 * i - .1) + ((14, 10, 2, -8)[i] if f else (-2, 0, 8, 20)[i]), 0, (3 + i) * sin(t - .1 * i))) for i, b in enumerate(TRUNK)},
                                **fan(26 if not old else 12, 1)}, True, step=length / 16)
     side = lambda a: {'hi_head': (6, a * .7, -a * .2), 'body': (0, a * .12, a * .05)}
-    trunk_swing = [(.34, {**side(-26), **link(30, 12, 6, 4, 0, roll=-26), 'root+': (0, 1, 2)}), (.5, {**side(-30), **link(34, 14, 10, 10, 8, roll=-30)}),
-                   (.68, {**side(26), **link(34, 18, 12, 8, 4, roll=34), 'root+': (0, 0, -3)}), (.86, {**side(32), **link(24, 12, 14, 20, 26, roll=30)})]
-    tusk_sweep = [(.34, {'hi_head': (-26, -18, -14), 'body': (-4, -3, 0), 'root+': (0, -2, 3), **link(-10, -18, -26, -34, -30)}), (.5, {'hi_head': (-30, -24, -16)}),
-                  (.66, {'hi_head': (22, 22, 12), 'body': (5, 4, 2), 'root+': (0, 1, -4), **link(26, 18, 10, 4, 0)}), (.82, {'hi_head': (26, 30, 14), **link(34, 24, 14, 10, 8)})]
+    trunk_swing = [(.34, {**side(-26), **link(30, 12, 8, 2, roll=-26), 'root+': (0, 1, 2)}), (.5, {**side(-30), **link(34, 14, 14, 12, roll=-30)}),
+                   (.68, {**side(26), **link(34, 18, 16, 8, roll=34), 'root+': (0, 0, -3)}), (.86, {**side(32), **link(24, 12, 22, 34, roll=30)})]
+    tusk_sweep = [(.34, {'hi_head': (-26, -18, -14), 'body': (-4, -3, 0), 'root+': (0, -2, 3), **link(-10, -18, -40, -46)}), (.5, {'hi_head': (-30, -24, -16)}),
+                  (.66, {'hi_head': (22, 22, 12), 'body': (5, 4, 2), 'root+': (0, 1, -4), **link(26, 18, 12, 2)}), (.82, {'hi_head': (26, 30, 14), **link(34, 24, 18, 12)})]
     act(m, 'special', 1.3, *(tusk_sweep if old else trunk_swing))
-    act(m, 'attack', .8, (.24, {'hi_head': (-16, -6, 0), 'body': -2, 'root+': (0, -1, 2), **link(-8, -16, -26, -34, -30)}), (.42, {'hi_head': (18, 4, 0), 'body': 4, 'root+': (0, 1, -4), **link(22, 14, 8, 0, 0)}))
+    act(m, 'attack', .8, (.24, {'hi_head': (-16, -6, 0), 'body': -2, 'root+': (0, -1, 2), **link(-8, -16, -40, -46)}), (.42, {'hi_head': (18, 4, 0), 'body': 4, 'root+': (0, 1, -4), **link(22, 14, 8, 0)}))
     # The trunk feels for food, takes it and curls back to the mouth.
-    act(m, 'eat', 2.6, (.5, {'hi_head': (-12, 0, 0), **link(6, 4, 2, 14, 40)}), (.8, {'hi_head': (-13, 3, 0), **link(8, 4, 4, 20, 58)}), (1.3, {'hi_head': (6, 0, 0), **link(22, -26, -62, -74, -60), 'jaw': -26}),
-        (1.55, {**link(20, -30, -70, -80, -64), 'jaw': -24}), (1.8, {'jaw': -4, 'hi_head': (3, 0, 0), **link(10, -10, -20, -20, -10)}), (2.0, {'jaw': -14}), (2.2, {'jaw': -3}), (2.4, {'jaw': -10}))
-    low = {'root+': lambda t: (0, -g['hip'] * .66 + .3 * sin(t), 0), **tucked()}
+    act(m, 'eat', 2.6, (.5, {'hi_head': (-12, 0, 0), **link(6, 4, 6, 44)}), (.8, {'hi_head': (-13, 3, 0), **link(8, 4, 10, 64)}), (1.3, {'hi_head': (6, 0, 0), **link(24, -34, -92, -92), 'jaw': -26}),
+        (1.55, {**link(22, -38, -100, -98), 'jaw': -24}), (1.8, {'jaw': -4, 'hi_head': (3, 0, 0), **link(10, -10, -30, -24)}), (2.0, {'jaw': -14}), (2.2, {'jaw': -3}), (2.4, {'jaw': -10}))
+    low = {'root+': lambda t: (0, -15 + .3 * sin(t), 0), **couched(15)}
     loop(m, 'sit', 5, {**low, 'body': lambda t: (.5 * sin(t), 0, 0), 'hi_head': lambda t: (3 + 1.6 * sin(t), 5 * sin(t), 0),
-                       **{b: (lambda t, i=i: ((10, 16, 22, 26, 18)[i] + 3 * sin(t - .1 * i), 0, 3 * sin(t - .1 * i))) for i, b in enumerate(TRUNK)}, **fan(16 if not old else 6, 2)}, step=.25)
-    hop(m, 1.1, 2.4, 9, 38, 26, link(-6, -10, -16, -20, -14))
-    up = {'hi_head': (20, 0, 0), 'jaw': -24, 'body': (3, 0, 0), **link(44, 34, 30, 24, 20)}
+                       **{b: (lambda t, i=i: ((10, 18, 30, 30)[i] + 3 * sin(t - .1 * i), 0, 3 * sin(t - .1 * i))) for i, b in enumerate(TRUNK)}, **fan(16 if not old else 6, 2)}, step=.25)
+    hop(m, 1.1, 2.4, 9, 30, 24, link(-6, -10, -24, -26))
+    up = {'hi_head': (20, 0, 0), 'jaw': -24, 'body': (3, 0, 0), **link(44, 38, 38, 30)}
     act(m, 'spawn', 1.6, (.45, up), (.95, {**up, 'hi_head': (22, 5, 3), 'ear_r': (0, 34, 0), 'ear_l': (0, -34, 0)}))
-    act(m, 'hurt', .35, (.1, {'hi_head': (12, 8, 8), 'body': (3, 0, 2), **link(20, 10, 6, 0, 0)}))
+    act(m, 'hurt', .35, (.1, {'hi_head': (12, 8, 8), 'body': (3, 0, 2), **link(20, 10, 6, 0)}))
     topple(m, 10)
     layers(m)
 
@@ -132,7 +141,7 @@ def _hoofed(m, opt):
                                 'hi_head': lambda t: (3 * sin(2 * t - .1) - (4 if boar else 0), 0, -1.4 * sin(t)), **raised(4)}, True, step=.05)
     # Hind legs drive together, then the forelegs catch the weight.
     loop(m, 'chase', g['run'], {**quad_legs(GALLOP, .34, g['reach'], g['knee'] * 1.6, 1.6), 'root+': lambda t: (0, -1.4 + 1.9 * sin(t + .52), 0), 'body': lambda t: ((6 if boar else 8) * sin(t + .18), 0, 0),
-                                'hi_head': lambda t: ((-16 if boar else -4) - (6 if boar else 8) * sin(t + .06), 0, 0), 'jaw': -6 if boar else -2, **raised(44)}, True, step=.05)
+                                'hi_head': lambda t: ((-16 if boar else -4) - (6 if boar else 8) * sin(t + .06), 0, 0), 'jaw': -6 if boar else -2, **raised(-34)}, True, step=.05)
     if boar:
         act(m, 'special', .9, (.16, {'hi_head': (-30, 0, 0), 'body': -8, 'root+': (0, -2, 3)}), (.3, {'hi_head': (34, 0, 10), 'body': 10, 'root+': (0, 2, -6), 'jaw': -20}), (.48, {'hi_head': (30, 14, 16)}), (.66, {'hi_head': (-6, -6, -4), 'body': -2}))
         act(m, 'attack', .6, (.16, {'hi_head': (-24, -14, -10), 'body': -4}), (.3, {'hi_head': (26, 16, 14), 'body': 6, 'root+': (0, 1, -3), 'jaw': -14}))
@@ -145,7 +154,7 @@ def _hoofed(m, opt):
     sink = {'hi_head+': (0, -1, 0) if boar else (0, -6, -1), 'body': -4 if boar else -11}
     act(m, 'eat', 2.4, (.4, {'hi_head': (down, 0, 0), **sink}), (.7, {'hi_head': (down + 10, -7, 0), 'jaw': -14}), (1., {'hi_head': (down, -7, 0), 'jaw': 0}), (1.3, {'hi_head': (down + 10, 7, 0), 'jaw': -14}),
         (1.6, {'hi_head': (down, 7, 0), 'jaw': 0, **sink}))
-    loop(m, 'sit', 4, {'root+': lambda t: (0, -g['hip'] * .6 + .2 * sin(t), 0), **tucked(82, 76, -150), 'body': lambda t: (.6 * sin(t), 0, 0), 'hi_head': lambda t: (2 * sin(t) + (0 if boar else 4), 7 * sin(t), 0), **raised(0)}, step=.25)
+    loop(m, 'sit', 4, {'root+': lambda t: (0, (-7 if boar else -g['hip'] * .6) + .2 * sin(t), 0), **(couched(7) if boar else tucked(82, 76, -150)), 'body': lambda t: (.6 * sin(t), 0, 0), 'hi_head': lambda t: (2 * sin(t) + (0 if boar else 4), 7 * sin(t), 0), **raised(0)}, step=.25)
     hop(m, 1., 3, 20 if not boar else 14, 54, 44)
     act(m, 'spawn', .7, (.2, {'hi_head': (16, -10, 4), 'body': 3}), (.45, {'hi_head': (-8, 8, -4)}))
     act(m, 'hurt', .3, (.1, {'hi_head': (14, 8, 8), 'body': (6, 0, -6)}))
@@ -156,48 +165,51 @@ def _hoofed(m, opt):
 # ---------------------------------------------------------------- the running bird
 def _runner(m, opt):
     g = m.steed
-    fans = [b for b in m.bones if b.startswith('fan')]
-    neck = lambda a, b, c: {'neck': a, 'neck1': b, 'hi_head': c}
+    crests = [b for b in m.bones if b.startswith('crest')]
 
-    def legs(duty, swing, fold, spring):
+    def legs(duty, swing, fold, lift):
+        """The joint points backward, so a lifted foot swings up in front of it."""
         pose = {}
         for s, at in (('r', 0.), ('l', .5)):
-            def joints(t, at=at):
+            pose['leg_' + s] = lambda t, at=at: stride(t - at, duty, swing)[0] - .30 * fold * stride(t - at, duty, swing)[1]
+            pose['shin_' + s] = lambda t, at=at: fold * stride(t - at, duty, swing)[1]
+            pose['leg_' + s + '+'] = lambda t, at=at: (0, lift * stride(t - at, duty, swing)[1], 0)
+
+            def toes(t, at=at):
                 a, f = stride(t - at, duty, swing)
-                p = (t - at) % 1
-                load = math.sin(math.pi * p / duty) if p < duty else 0
-                return a + f * fold * .42, -f * fold - load * spring, f * fold * .95 + load * spring * 1.5
-            pose['leg_' + s] = lambda t, j=joints: j(t)[0]
-            pose['shin_' + s] = lambda t, j=joints: j(t)[1]
-            pose['foot_' + s] = lambda t, j=joints: j(t)[2]
-            # Toes lie flat under load and hang in the air.
-            pose['toes_' + s] = lambda t, j=joints, at=at: -sum(j(t)) if (t - at) % 1 < duty else -sum(j(t)) - 46 * math.sin(math.pi * ((t - at) % 1 - duty) / (1 - duty))
+                # Flat under load, hanging in the air.
+                return -(a + .7 * fold * f) - 40 * f
+            pose['toes_' + s] = toes
         return pose
-    loop(m, 'idle', 4, {'body': lambda t: (.8 * sin(2 * t), 0, 0), 'body+': lambda t: (0, .25 * sin(2 * t), 0), 'neck': lambda t: (2.4 * sin(t), 0, 2 * sin(t)), 'neck1': lambda t: (-2 * sin(t - .1), 0, 0),
-                        'hi_head': lambda t: (2 * sin(2 * t), 9 * max(-.6, min(.6, 1.6 * sin(t))), 4 * sin(t)), 'jaw': lambda t: -2 - 2 * sin(3 * t), 'tail': lambda t: (3 * sin(t + .2), 0, 2 * sin(t))}, step=.2)
-    loop(m, 'walk', g['walk'], {**legs(.6, g['swing'], 56, 5), 'root+': lambda t: (0, -1.2 + .6 * cos(2 * t - .3), 0), 'body': lambda t: (1.2 * sin(2 * t), 2 * sin(t), 2 * sin(t)),
-                                'neck': lambda t: (6 * sin(2 * t), 0, 0), 'neck1': lambda t: (-5 * sin(2 * t), 0, 0), 'hi_head': lambda t: (-1.4 * sin(2 * t), -2 * sin(t), 0), 'hi_head+': lambda t: (0, 0, .8 * sin(2 * t + .2)),
-                                'tail': lambda t: (4 * sin(2 * t - .1), 5 * sin(t), 0)}, True, step=.05)
-    # Neck low and stretched, head level, tail up and steering.
-    loop(m, 'chase', g['run'], {**legs(.36, g['reach'], 96, 10), 'root+': lambda t: (0, -1.2 + 1.7 * cos(2 * t + .28), 0), 'body': lambda t: (-5 + 2 * sin(2 * t), 3 * sin(t), 3 * sin(t)),
-                                'neck': lambda t: (-26 + 4 * sin(2 * t), 0, 0), 'neck1': lambda t: (8 - 4 * sin(2 * t), 0, 0), 'hi_head': lambda t: (22 - 2 * sin(2 * t), -3 * sin(t), 0), 'jaw': -7,
-                                **{f'crest{i}': (lambda t, i=i: (-16 + 7 * sin(2 * t - i * .07), 0, 0)) for i in range(6)},
-                                'wing_r': lambda t: (0, 6, 18 + 9 * sin(2 * t)), 'wing_l': lambda t: (0, -6, -18 - 9 * sin(2 * t)), 'tail': lambda t: (-16 + 5 * sin(2 * t - .1), 8 * sin(t), 0),
-                                **{f: (lambda t, i=i: (0, 0, (3 - i) * 2)) for i, f in enumerate(fans)}}, True, step=.05)
-    kick = {'leg_r': 74, 'shin_r': -30, 'foot_r': 24, 'toes_r': -10, 'body': (16, 0, 4), 'root+': (0, 3, 1), **neck(14, 0, -18), 'wing_r': (0, 10, 46), 'wing_l': (0, -10, -46)}
-    act(m, 'special', .8, (.16, {'leg_r': 50, 'shin_r': -96, 'foot_r': 60, 'body': (8, 0, 3), 'root+': (0, 1, 2), **neck(10, 0, -8)}), (.3, kick), (.42, {**kick, 'leg_r': 66}), (.56, {'leg_r': 30, 'shin_r': -40, 'foot_r': 20, 'body': (-4, 0, 0)}))
-    act(m, 'attack', .5, (.14, {**neck(22, 14, -22), 'jaw': -22}), (.26, {**neck(-44, -22, 26), 'jaw': -14, 'body': -6}), (.32, {'jaw': 0}))
-    act(m, 'eat', 2.2, (.4, {**neck(-74, -44, 26), 'body': -13}), (.5, {'jaw': -20}), (.58, {**neck(-82, -48, 30), 'jaw': 0}), (.8, {**neck(-60, -36, 20)}), (1., {**neck(-80, -48, 30), 'jaw': -18}), (1.08, {'jaw': 0, 'body': -13}),
-        (1.5, {**neck(14, 8, 14), 'body': 2, 'jaw': -10}), (1.75, {**neck(10, 6, 8), 'jaw': 0}))
-    loop(m, 'sit', 4, {'root+': lambda t: (0, -12.6 + .2 * sin(t), 0), **{f'leg_{s}': 40 for s in 'rl'}, **{f'shin_{s}': -118 for s in 'rl'}, **{f'foot_{s}': 168 for s in 'rl'}, **{f'toes_{s}': -90 for s in 'rl'},
-                       'neck': lambda t: (4 + 2 * sin(t), 0, 0), 'neck1': lambda t: (-3 * sin(t), 0, 0), 'hi_head': lambda t: (-2 + 2 * sin(t), 14 * sin(t), 0)}, step=.25)
-    spread = {'wing_r': (0, 8, 64), 'wing_l': (0, -8, -64)}
-    act(m, 'jump', .9, (.13, {'root+': (0, -4, 1), 'leg_r': 36, 'leg_l': 36, 'shin_r': -60, 'shin_l': -60, 'foot_r': 44, 'foot_l': 44, 'toes_r': -20, 'toes_l': -20, **neck(-10, -6, 12)}),
-        (.32, {'root+': (0, 2, 0), 'body': 10, 'leg_r': -34, 'leg_l': -22, 'shin_r': -8, 'shin_l': -14, 'foot_r': 6, 'foot_l': 10, 'toes_r': -40, 'toes_l': -40, **neck(6, 4, -12), **spread}),
-        (.54, {'body': 2, 'leg_r': 30, 'leg_l': 16, 'shin_r': -50, 'shin_l': -40, 'foot_r': 40, 'foot_l': 30, 'toes_r': -20, 'toes_l': -10, 'wing_r': (0, 8, 40), 'wing_l': (0, -8, -40)}),
-        (.7, {'root+': (0, -3, 0), 'body': -6, 'leg_r': 30, 'leg_l': 30, 'shin_r': -48, 'shin_l': -48, 'foot_r': 36, 'foot_l': 36, 'toes_r': -18, 'toes_l': -18, **neck(-12, -6, 14)}))
-    act(m, 'spawn', .9, (.2, {**neck(16, 10, 4), **spread, 'jaw': -20, 'body': 6}), (.4, {'wing_r': (0, 8, 30), 'wing_l': (0, -8, -30)}), (.58, {**neck(14, 8, 8), **spread, 'jaw': -16}))
-    act(m, 'hurt', .3, (.1, {**neck(18, 10, 10), 'body': (6, 0, -6), 'wing_r': (0, 8, 40), 'wing_l': (0, -8, -40)}))
+
+    def both(leg, shin, toe=None):
+        toe = -(leg + shin) if toe is None else toe
+        return {f'{part}_{s}': v for s in 'rl' for part, v in (('leg', leg), ('shin', shin), ('toes', toe))}
+    crest = lambda a: {b: a for b in crests}
+    loop(m, 'idle', 4, {'body': lambda t: (.8 * sin(2 * t), 0, 0), 'neck': lambda t: (2 * sin(t), 0, 1.5 * sin(t)), 'hi_head': lambda t: (-1.6 * sin(t), 10 * max(-.6, min(.6, 1.6 * sin(t))), 0),
+                        'jaw': lambda t: -2 - 2 * sin(3 * t), 'tail': lambda t: (3 * sin(t + .2), 0, 2 * sin(t))}, step=.2)
+    # The head holds still while the body walks on under it.
+    loop(m, 'walk', g['walk'], {**legs(.6, g['swing'], 44, .6), 'root+': lambda t: (0, -1. + .5 * cos(2 * t - .3), 0), 'body': lambda t: (1.2 * sin(2 * t), 2 * sin(t), 2 * sin(t)),
+                                'neck': lambda t: (5 * sin(2 * t), 0, 0), 'hi_head': lambda t: (-5 * sin(2 * t), -2 * sin(t), 0), 'tail': lambda t: (4 * sin(2 * t - .1), 5 * sin(t), 0)}, True, step=.05)
+    # Neck low and stretched, head level, wings out.
+    loop(m, 'chase', g['run'], {**legs(.36, g['reach'], 78, 1.6), 'root+': lambda t: (0, -1.2 + 1.7 * cos(2 * t + .28), 0), 'body': lambda t: (-4 + 2 * sin(2 * t), 3 * sin(t), 3 * sin(t)),
+                                'neck': lambda t: (-30 + 4 * sin(2 * t), 0, 0), 'hi_head': lambda t: (32 - 4 * sin(2 * t), -3 * sin(t), 0), 'jaw': -7,
+                                **{f'crest{i}': (lambda t, i=i: (16 + 7 * sin(2 * t - i * .07), 0, 0)) for i in range(len(crests))},
+                                'wing_r': lambda t: (0, 8, 26 + 12 * sin(2 * t)), 'wing_l': lambda t: (0, -8, -26 - 12 * sin(2 * t)), 'tail': lambda t: (-12 + 5 * sin(2 * t - .1), 8 * sin(t), 0)}, True, step=.05)
+    spread = lambda a: {'wing_r': (0, 8, a), 'wing_l': (0, -8, -a)}
+    kick = {'leg_r': 66, 'shin_r': 22, 'toes_r': -20, 'body': (14, 0, 4), 'root+': (0, 3, 1), 'neck': 12, 'hi_head': -20, **spread(56)}
+    act(m, 'special', .8, (.16, {'leg_r': 14, 'shin_r': 84, 'toes_r': -40, 'body': (8, 0, 3), 'root+': (0, 1, 2), 'neck': 10, 'hi_head': -12}), (.3, kick), (.42, {**kick, 'leg_r': 60}), (.56, {'leg_r': 12, 'shin_r': 30, 'body': (-4, 0, 0)}))
+    act(m, 'attack', .5, (.14, {'neck': (20, 8, 0), 'hi_head': -18, 'jaw': -22}), (.26, {'neck': (-56, 0, 0), 'hi_head': 18, 'jaw': -14, 'body': -6}), (.32, {'jaw': 0}))
+    low = {'body': -16, 'root+': (0, -1.6, 0), 'tail': 12}
+    act(m, 'eat', 2.2, (.4, {**low, 'neck': -104, 'hi_head': 40}), (.5, {'jaw': -20}), (.58, {**low, 'neck': -112, 'hi_head': 44, 'jaw': 0}), (.8, {'neck': -96, 'hi_head': 36}), (1., {**low, 'neck': -112, 'hi_head': 44, 'jaw': -18}), (1.08, {'jaw': 0, **low}),
+        (1.5, {'neck': 12, 'hi_head': 14, 'body': 2, 'root+': NONE, 'jaw': -10, 'tail': 0}), (1.75, {'neck': 8, 'hi_head': 8, 'jaw': 0}))
+    loop(m, 'sit', 4, {'root+': lambda t: (0, -10.6 + .2 * sin(t), 0), **both(-36, 126), 'neck': lambda t: (4 + 2 * sin(t), 0, 0), 'hi_head': lambda t: (-4 - 2 * sin(t), 14 * sin(t), 0)}, step=.25)
+    act(m, 'jump', .9, (.13, {'root+': (0, -4, 1), **both(-28, 62), 'neck': -14, 'hi_head': 12}),
+        (.32, {'root+': (0, 2, 0), 'body': 10, **both(-30, 10, -20), 'neck': 10, 'hi_head': -14, **spread(64)}),
+        (.54, {'body': 2, **both(6, 50, -50), **spread(40)}),
+        (.7, {'root+': (0, -3, 0), 'body': -6, **both(-24, 54), 'neck': -16, 'hi_head': 12}))
+    act(m, 'spawn', .9, (.2, {'neck': 14, 'hi_head': 8, **spread(64), 'jaw': -20, 'body': 6}), (.4, spread(30)), (.58, {'neck': 12, 'hi_head': 8, **spread(64), 'jaw': -16}))
+    act(m, 'hurt', .3, (.1, {'neck': 18, 'hi_head': 10, 'body': (6, 0, -6), **spread(40)}))
     topple(m)
     layers(m)
 

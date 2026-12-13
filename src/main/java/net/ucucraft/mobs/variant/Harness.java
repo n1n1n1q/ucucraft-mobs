@@ -67,6 +67,11 @@ final class Harness implements Wardrobe, Runnable {
         tracker.hideOption(HIDDEN);
         tracker.scaler(ModelScaler.value((float) (steed.drawn() * size)));
         tracker.rotator(steed.swims() && !steed.raft() ? Bodies.PITCHED : ModelRotator.YAW);
+        // Point exactly where the animal goes. The default lets a body trail up to 15 degrees behind.
+        tracker.bodyRotator().setValue(data -> {
+            data.setStable(0);
+            data.setPlayerMode(true);
+        });
         var old = suits.get(animal.getUniqueId());
         if (old != null && old.tracker == tracker) return true;
         var suit = new Suit(animal, steed, tracker);

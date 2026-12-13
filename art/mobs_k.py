@@ -2,6 +2,7 @@
 
 Tack hangs on bones of its own, which idle keeps shrunk away. The clips `saddle` and `chest` bring it out."""
 from kit import *
+from coat import hide, hoof, lay, pelt, shade, strand, tones, tufts, tusk
 from poses import act, held, loop
 from render import euler
 import steeds  # registers the clips
@@ -154,77 +155,94 @@ def coffer(m, bone, at, size, wood, metal, side=0):
 
 
 # ---------------------------------------------------------------- the giants
-def trunk(m, links, mat, parent='hi_head', wrinkle=3):
-    """Each link hangs from the last, so a swing travels down it."""
-    last = parent
-    for i, (pivot, size, ahead) in enumerate(links):
+def trunk(m, links, mat, kind='hide', tip=None):
+    """Four plain blocks, each hanging from the last, so a swing travels down them."""
+    last = 'hi_head'
+    for i, (pivot, size) in enumerate(links):
         n = m.bone(f'trunk{i}', pivot, last)
         w, h, d = size
-        b = wrinkles(box(m.rng, mat, w, h, d), mat, wrinkle)
+        b = hide(m.rng, mat, w, h, d, kind, .80 - i * .05, .44 - i * .03, round_=.2)
+        # Creases run across the front and fade on the sides.
+        for y in range(2, b.h - 1, 3):
+            for view, p in ((b.front, .8), (b.right, .45), (b.left, .45)):
+                at = m.rng.random(view.shape[1]) < p
+                view[y, at] = shade(view[y][at][None], mat, -1)[0]
+        if tip is not None and i == len(links) - 1:
+            b.side[-2:, :, :3] = tip.ramp[2]
+            b.side[-1, m.rng.random(b.side.shape[1]) < .5, :3] = tip.ramp[1]
+            b.bottom[..., :3] = tip.ramp[1]
+            b.bottom[1:3, 1:-1:2, :3] = tip.ramp[0]
         x, y, z = pivot
-        m.cube(n, (x - w / 2, y - h + 1.2, z - d / 2 + ahead), size, b, name='trunk')
+        m.cube(n, (x - w / 2, y - h + 1, z - d / 2), size, b, name='trunk')
         last = n
     return last
 
 
-def elephant(m, hide, pale, moss, bloom, cloth, trim, motif):
+def pillar(m, side, x, z, size, mat, nail, kind='hide', parent='root'):
+    """One block for a leg, with its toenails painted on."""
+    w, h, d = size
+    leg = m.bone('leg_' + side, (x, h - 2, z), parent)
+    b = hide(m.rng, mat, w, h, d, kind, .64, .36)
+    hoof(b, nail, 1, 3)
+    return m.cube(leg, (x - w / 2, 0, z - d / 2), size, b, name='leg')
+
+
+def gaze(view, y, art, colors, margin=0):
+    """The same eye on both edges of a face, mirrored."""
+    rows = art.strip().split('\n')
+    w = len(rows[0].strip())
+    stamp(view, art, colors, margin, y)
+    stamp(view, art, colors, view.shape[1] - margin - w, y, flip=True)
+
+
+def elephant(m, skin, pale, moss, bloom, cloth, trim, motif):
     rng = m.rng
-    frame(m, 'giant', (44, 56), ('body', (0, 32, 8), 'root'), ('hi_head', (0, 43, -14), 'body'), ('jaw', (0, 35, -19), 'hi_head'))
-    m.steed = dict(walk=1.8, run=1.1, swing=25, reach=33, knee=34, hip=25)
+    frame(m, 'giant', (42, 56), ('body', (0, 30, 8), 'root'), ('hi_head', (0, 43, -12), 'body'), ('jaw', (0, 34, -20), 'hi_head'))
+    m.steed = dict(walk=1.8, run=1.1, swing=24, reach=34, knee=14, hip=20)
     seats(m, (0, 50, 0), (0, 54, 13), (0, 54, 25))
-    block(m, 'body', (0, 19, 8.5), (26, 27, 31), hide, name='barrel')
-    block(m, 'body', (0, 20, -9), (25, 27, 12), hide, name='chest')
-    block(m, 'body', (0, 22, 27), (23, 21, 11), hide, name='rump')
-    block(m, 'body', (0, 45, 7), (18, 3.4, 30), hide, name='spine')
-    block(m, 'body', (0, 17.6, 8), (19, 2.2, 26), pale, name='belly', edge=0)
-    for side, x, z in (('rf', 7.6, -9), ('lf', -7.6, -9), ('rb', 7.4, 24.5), ('lb', -7.4, 24.5)):
-        limb(m, side, x, z, 25, 12, (10.6, 11.6), (9.6, 10), hide, nails=pale)
-    # Skull: two domes, hollow temples, a heavy brow.
-    h = box(rng, hide, 18, 20, 16)
-    speckle(rng, h.front[:9], pale.ramp[2:4], .1, 2)
-    m.cube('hi_head', (-9, 34, -31), (18, 20, 16), h, name='head')
+    body = hide(rng, skin, 26, 28, 43, folds=(('right', .82, .42, 4, 12), ('left', .18, .42, 4, 12), ('right', .2, .46, 4, 12), ('left', .8, .46, 4, 12), ('back', .5, .3, 4, 11)), spine=.2)
+    m.cube('body', (-13, 20, -13.5), (26, 28, 43), body, name='body')
+    nails = (skin.ramp[0], pale.ramp[2], pale.ramp[4])
+    for side, x, z in (('rf', 7.4, -7.5), ('lf', -7.4, -7.5), ('rb', 7.4, 23.5), ('lb', -7.4, 23.5)):
+        pillar(m, side, x, z, (10, 22, 10), skin, nails)
+    head = hide(rng, skin, 18, 20, 16, top=.84, low=.4, folds=(('right', .4, .5, 3, 7), ('left', .6, .5, 3, 7)))
+    ink = dict(k=PUPIL, w='#f7efe0', d=skin.ramp[0], l=skin.ramp[-1], p=pale.ramp[2])
+    gaze(head.front, 6, '.lll\nddd.\nwkd.\nkkd.\n.dd.\n....\npp..\n.p..', ink)
+    stamp(head.right, 'd\nw\nk', ink, 15, 7)
+    stamp(head.left, 'd\nw\nk', ink, 0, 7)
+    m.cube('hi_head', (-9, 33, -29), (18, 20, 16), head, name='head')
     for k, s in BOTH:
-        block(m, 'hi_head', (4.4 * k, 52.4, -23.6), (8, 4.4, 10), hide, name='dome')
-        block(m, 'hi_head', (8.6 * k, 36.4, -25), (2.4, 6, 8), hide, name='cheek')
-        block(m, 'hi_head', (8.9 * k, 46.6, -29), (1.6, 1.6, 4.4), hide, name='brow', edge=0)
-        # Ears: a broad leaf with a folded rim, freckled with pink where the skin is thin.
-        n = m.bone('ear_' + s, (8.6 * k, 50, -17.4), 'hi_head', (0, -20 * k, -6 * k))
-        for w, y, hh, out, depth in ((15, 37, 16, 0, 1.6), (12, 52.8, 2.6, 1, 1.4), (10, 32, 5.4, 1.4, 1.4), (5, 28.8, 3.4, 3, 1.2)):
-            e = box(rng, hide, w, hh, depth, edge=0)
-            for v, inner in ((e.front, True), (e.back, False)):
-                field = noise(rng, v.shape[0], v.shape[1], 3, 3)
-                outer = np.linspace(0, 1, v.shape[1])[None] if (v is e.front) == (k > 0) else np.linspace(1, 0, v.shape[1])[None]
-                mark = field + outer * .55 > (1.02 if inner else 1.36)
-                v[mark, :3] = pale.ramp[3 if inner else 1]
-            m.cube(n, (8.6 * k + out if k > 0 else -8.6 - out - w, y, -18.2), (w, hh, depth), e, name='ear')
-        m.bone('tip_' + s, (22 * k, 44, -17.4), n, (0, -30 * k, 0))
-        m.cube('tip_' + s, (22 * k if k > 0 else -26.5, 36, -18.1), (4.5, 15, 1.3), box(rng, hide, 4.5, 15, 1.3, edge=0), name='ear')
-        chain(m, 'hi_head', (5.8 * k, 36.6, -29), ((8, 3.6, -56, -9 * k), (7, 3.2, -30, -5 * k), (6, 2.6, -2, 4 * k), (4.4, 1.8, 22, 10 * k)), IVORY, name='tusk')
-        block(m, 'hi_head', (5.8 * k, 35, -29.8), (4.8, 4.8, 3.4), hide, name='socket', edge=0)
-    eye(m, 'hi_head', 9, 43.4, -30.2, True, 3)
-    j = box(rng, pale, 9, 4, 10)
-    m.cube('jaw', (-4.5, 31.4, -29), (9, 4, 10), j, name='jaw')
-    block(m, 'jaw', (0, 30, -27.4), (5, 2, 5), pale, name='chin', edge=0)
-    trunk(m, (((0, 45, -31), (11, 12, 7), -1), ((0, 35, -32.6), (9, 10, 7), 0), ((0, 27, -32.8), (7.6, 9, 6.4), 0),
-              ((0, 19.6, -33), (6.4, 8, 5.6), 0), ((0, 13, -33), (5.4, 6, 5), -.2)), hide)
-    block(m, 'trunk4', (0, 7.4, -33.8), (6, 1.8, 5.6), pale, name='tip', edge=0)
-    block(m, 'trunk4', (0, 6.4, -35.8), (2.2, 1.6, 1.6), pale, name='finger', edge=0)
-    m.loose('tail', (0, 41, 32), 'body', (5, 0, 8), rot=(-12, 0, 0))
-    block(m, 'tail', (0, 27, 33), (2, 15, 2), hide, name='tail', edge=0)
-    m.loose('tuft', (0, 28, 33), 'tail', (7, 0, 10), phase=-.15)
-    card(m, 'tuft', (0, 29, 33), hanging(rng, M('#2c2420', 'fur'), 5, 7, 1), 45, hang=True, cross=True)
+        # A broad ear with a lobe. Thin skin shows pink inside it.
+        n = m.bone('ear_' + s, (8.5 * k, 46, -17), 'hi_head', (0, -20 * k, -4 * k))
+        for w, hh, y, out in ((16, 18, 35, 0), (9, 4, 31, 1)):
+            e = hide(rng, skin, w, hh, 2, top=.86, low=.4)
+            inner = e.front
+            yy, xx = np.mgrid[:hh, :w]
+            near = xx if k > 0 else w - 1 - xx
+            field = noise(rng, hh, w, 2.4, 2)
+            pink = (near > 1 + field * 2) & (near < w - 2 - (field > .6)) & (yy > 2 + field * 2) & (yy < hh - 2 + (w < 10) - (field > .55))
+            if w < 10:
+                pink = (xx > 1) & (xx < w - 2) & (yy < 2)
+            inner[pink, :3] = pale.ramp[np.clip((3.4 - yy / hh * 2.2 + field).astype(int), 1, 4)][pink]
+            m.cube(n, (8.5 * k + out if k > 0 else -8.5 - out - w, y, -18), (w, hh, 2), e, name='ear')
+        at = (6.6 * k, 36.5, -27)
+        m.cube('hi_head', (at[0] - 1.5, 35, -40), (3, 3, 13), tusk(rng, IVORY, 3, 3, 13), rot=(14, -9 * k, 0), origin=at, name='tusk')
+    j = hide(rng, skin, 8, 4, 9, top=.5, low=.3)
+    j.front[1:3, 1:-1, :3] = pale.ramp[2]
+    m.cube('jaw', (-4, 30, -28), (8, 4, 9), j, name='jaw')
+    trunk(m, (((0, 47, -30.5), (9, 12, 8)), ((0, 36.6, -31), (8, 11, 7)), ((0, 27, -31.4), (7, 10, 6)), ((0, 18.2, -31.8), (6, 10, 5))), skin, tip=pale)
+    m.loose('tail', (0, 42, 29), 'body', (5, 0, 8), rot=(-12, 0, 0))
+    block(m, 'tail', (0, 26, 30), (2, 17, 1), skin, art=hide(rng, skin, 2, 17, 1, top=.6, low=.2), name='tail')
+    card(m, 'tail', (0, 27.5, 30), strand(rng, M(gradient('#1f191b', '#2c2425', '#3a302e', '#4a3e39'), 'fur'), 4, 6, 2), 0, hang=True, name='tuft')
     if moss is not None:
         # An old animal that stands still long enough to be gardened on.
-        shell(m, 'body', (-13, 19, -7), (26, 27, 31), moss, 7, 3.2, .3, .3, name='moss')
-        shell(m, 'body', (-11.5, 22, 21.5), (23, 21, 11), moss, 6, 2.6, .3, .36, name='moss')
-        shell(m, 'body', (-9, 45, -8), (18, 3.4, 30), moss, 3, 1, 0, .34, name='moss')
-        for k, _ in BOTH:
-            shell(m, 'hi_head', (4.4 * k - 4, 52.4, -28.6), (8, 4.4, 10), moss, 2.6, 1.4, .3, .34, name='moss')
-        for x, y, z, kind in ((-6, 43, 30, 'orchid'), (6, 43, 28.6, 'bell'), (3, 56.8, -24, 'orchid'), (-9.6, 46, -6, 'bell')):
-            flower(m, 'hi_head' if z < -20 else 'body', (x, y, z), kind, bloom)
-        for x, y, z, yaw in ((7, 43, 31, 20), (-2, 43, 31.6, 70), (-5, 56.8, -22, 10), (10, 46, -7, 50)):
-            tuft(m, 'hi_head' if z < -20 else 'body', (x, y, z), LEAF, 7, 5, yaw)
-        vines(m, 'body', moss, [(13.5, 40, 3, 90), (13.5, 41, 19, 90), (-13.5, 40, 10, 90), (-13.5, 41, -2, 90), (11.8, 39, 28, 90)], 9, 5)
+        m.cube('body', (-13, 20, -13.5), (26, 28, 43), pelt(rng, moss, 26, 28, 43, 9, 6, 'down', tooth=4), inflate=.3, name='moss')
+        m.cube('hi_head', (-9, 33, -29), (18, 20, 16), pelt(rng, moss, 18, 20, 16, 4, 3, 'down', tooth=3), inflate=.3, name='moss')
+        for bone, at, kind in (('body', (-7, 48.2, 26), 'orchid'), ('body', (8, 48.2, 25), 'bell'), ('hi_head', (5, 53.2, -19), 'orchid'), ('hi_head', (-4.6, 53.2, -25), 'daisy')):
+            flower(m, bone, at, kind, '#fff3e6' if kind == 'daisy' else bloom)
+        for bone, at, yaw in (('body', (9, 48.2, -9), 45), ('body', (-9, 48.2, 4), 30), ('hi_head', (-5, 53.2, -17), 20)):
+            tuft(m, bone, at, LEAF, 7, 5, yaw)
+        vines(m, 'body', moss, [(13.6, 41, 2, 90), (-13.6, 41, 16, 90)], 11, 4)
     howdah(m, cloth, trim, motif)
     return m
 
@@ -279,88 +297,76 @@ def howdah(m, cloth, trim, motif):
 # The old one that carries a garden, and a pale temple animal.
 SCARLETS, INDIGO, SAFFRON = M('#b7352f', 'cloth'), M('#3b4a8f', 'cloth'), M('#e9a52f', 'cloth')
 TEALS = M('#1f8a86', 'cloth')
+TURF = M(gradient('#33491f', '#44602a', '#587835', '#6f9142', '#88a853'), 'moss')
 
 
 @mob('Verdant Elephant', spawn=None)
 def _(m):
-    elephant(m, M(gradient('#4d4850', '#625c60', '#78706f', '#8f8580', '#a69a90', '#bdb0a2'), 'skin', .5), M(gradient('#7d5e5e', '#a07c76', '#bf9a8c', '#d8b8a5', '#e9cfba'), 'skin'),
-             M('#5f8f3c', 'moss'), '#f08bb4', SCARLETS, SAFFRON, TEALS)
+    elephant(m, M(gradient('#544c55', '#685f66', '#7d7377', '#93888a', '#aa9f9d')), M(gradient('#8a5f62', '#ab7c79', '#c99a92', '#e0b9ab', '#f2d6c6')),
+             TURF, '#f08bb4', SCARLETS, SAFFRON, TEALS)
 
 
 @mob('verdant_elephant__ivory', spawn=None)
 def _(m):
-    elephant(m, M(gradient('#8d7c77', '#aa9890', '#c4b3a7', '#dacbbd', '#ebdfd0', '#f8f0e2'), 'skin', .5), M(gradient('#a56f6c', '#c58f86', '#dcae9f', '#edcbba', '#f8e0d0'), 'skin'),
+    elephant(m, M(gradient('#a1897f', '#bba396', '#d2bdae', '#e6d5c5', '#f6eadb')), M(gradient('#a56f6c', '#c58f86', '#dcae9f', '#edcbba', '#f8e0d0')),
              None, None, TEALS, SAFFRON, SCARLETS)
-
-
-def locks(m, name, parent, at, width, length, mat, axis='x', amp=(0, 0, 5), phase=0., tip=None, depth=2):
-    """A hanging curtain of hair, two cards deep. `at` is the middle of its top edge."""
-    n = m.loose(name, at, parent, amp, beats=1, phase=phase, walk=1.5)
-    x, y, z = at
-    for i in range(depth):
-        art = hanging(m.rng, mat, width, length - i * 3, 2.6, .35)
-        if tip is not None:
-            for c in range(art.shape[1]):
-                rows = np.flatnonzero(art[:, c, 3])
-                if len(rows):
-                    art[rows[-2 - c % 2:], c, :3] = tip.ramp[2 + (c * 7) % 3]
-        off = (.7 + i * .8) * (1 if (x if axis == 'x' else z) > 0 else -1)
-        if axis == 'x':
-            m.plane(n, (x + off, y - length + i * 3, z - width / 2), (width, length - i * 3), art, axis='x', name='locks')
-        else:
-            m.plane(n, (x - width / 2, y - length + i * 3, z + off), (width, length - i * 3), art, name='locks')
 
 
 def mammoth(m, coat, under, tip, skin, felt, trim, motif, snow=True):
     rng = m.rng
-    frame(m, 'giant', (46, 60), ('body', (0, 32, 6), 'root'), ('hi_head', (0, 46, -15), 'body'), ('jaw', (0, 36, -20), 'hi_head'))
-    m.steed = dict(walk=1.8, run=1.15, swing=24, reach=32, knee=32, hip=24)
-    seats(m, (0, 54, 0), (0, 52.4, 13), (0, 47.6, 25))
-    block(m, 'body', (0, 21, -6), (26, 31, 18), coat, name='shoulder')
-    block(m, 'body', (0, 20, 9), (27, 29, 17), coat, name='barrel')
-    block(m, 'body', (0, 20, 22.6), (25, 23, 14), coat, name='rump')
-    block(m, 'body', (0, 51, -6.4), (19, 3, 14), coat, name='hump')
-    for side, x, z in (('rf', 8, -9), ('lf', -8, -9), ('rb', 7.6, 21), ('lb', -7.6, 21)):
-        limb(m, side, x, z, 24, 12, (11.6, 12), (10.4, 10.6), coat, nails=skin, low=under)
-        shell(m, 'shin_' + side, (x - 5.2, 3, z - 5.3), (10.4, 9.6, 10.6), coat, 6, 2.2, .3, .5, name='feather')
-    # Skirts on both flanks in three overlapping panels.
+    frame(m, 'giant', (44, 60), ('body', (0, 30, 6), 'root'), ('hi_head', (0, 46, -14), 'body'), ('jaw', (0, 36, -21), 'hi_head'))
+    m.steed = dict(walk=1.8, run=1.15, swing=23, reach=32, knee=14, hip=19)
+    seats(m, (0, 54, 0), (0, 51, 13), (0, 49, 25))
+    nails = (under.ramp[0], skin.ramp[2], skin.ramp[4])
+    for side, x, z in (('rf', 7.6, -8), ('lf', -7.6, -8), ('rb', 7.4, 21), ('lb', -7.4, 21)):
+        pillar(m, side, x, z, (10, 21, 10), under, nails, 'fur')
+    # High shoulders, then the long slope of the back. A dark skirt hangs out from under a lighter mantle.
+    for at, size, cape in (((-13, 20, -15), (26, 32, 18), 19), ((-12.5, 20, 2.6), (25, 27, 25), 14)):
+        w, h, d = size
+        m.cube('body', at, size, hide(rng, under, w, h, d, 'fur', .5, .2), name='body')
+        m.cube('body', (at[0], at[1] - 7, at[2]), (w, 24, d), pelt(rng, under, w, 24, d, 24, 7, cap=False, top=.8, low=.12, tooth=3), inflate=.3, name='skirt')
+        m.cube('body', at, size, pelt(rng, coat, w, h, d, cape, 6, tip=tip, tooth=3), inflate=.6, name='mantle')
+    head = hide(rng, under, 19, 20, 16, 'fur', .7, .3)
+    ink = dict(k=PUPIL, w='#f3e6cf', d=under.ramp[0], s=skin.ramp[3], t=skin.ramp[2])
+    gaze(head.front, 9, '.dd.\nwkd.\nkkd.\n.ss.\n.tt.', ink)
+    stamp(head.right, 'w\nk', ink, 15, 10)
+    stamp(head.left, 'w\nk', ink, 0, 10)
+    m.cube('hi_head', (-9.5, 36, -31), (19, 20, 16), head, name='head')
+    hair = pelt(rng, coat, 19, 20, 16, 9, 4, tip=tip, tooth=3)
+    for x in (*range(0, 5), *range(14, 19)):   # parted over the eyes
+        hair.front[7 + (x % 2):, x] = 0
+    m.cube('hi_head', (-9.5, 36, -31), (19, 20, 16), hair, inflate=.5, name='hair')
+    m.cube('hi_head', (-6.5, 49, -28), (13, 11, 12), pelt(rng, coat, 13, 11, 12, 11, 4, tooth=3), inflate=.2, name='topknot')
     for k, s in BOTH:
-        for i, (z, w, y, h) in enumerate(((-7.4, 15, 31, 20), (7, 16, 30, 22), (20.6, 14, 29, 19))):
-            locks(m, f'skirt_{s}{i}', 'body', (12.6 * k, y, z), w, h, coat if i % 2 == 0 else under, phase=i * .14 + (.5 if k < 0 else 0), tip=tip, amp=(2, 0, 5 * k))
-    locks(m, 'bib', 'body', (0, 34, -15), 22, 20, coat, 'z', (5, 0, 2), tip=tip)
-    locks(m, 'bustle', 'body', (0, 34, 29.6), 21, 14, coat, 'z', (4, 0, 2), phase=.4, tip=tip)
-    # A high domed skull with a topknot.
-    m.cube('hi_head', (-9.5, 37, -31), (19, 20, 16), box(rng, coat, 19, 20, 16), name='head')
-    block(m, 'hi_head', (0, 55.6, -22.4), (15, 6, 13), coat, name='dome')
-    block(m, 'hi_head', (0, 60.8, -21.6), (9, 3, 8), coat, name='dome')
-    shell(m, 'hi_head', (-9.5, 37, -31), (19, 20, 16), under, 8, 3, .3, .5, name='fringe')
-    for x, y, z, w, hh in ((0, 62.4, -23, 10, 5), (3, 61, -18, 9, 5)):
-        tuft(m, 'hi_head', (x, y, z), under, w, hh, 30)
-    for k, s in BOTH:
-        block(m, 'hi_head', (9.3 * k, 47.4, -29), (1.8, 2, 4.6), coat, name='brow', edge=0)
-        n = m.bone('ear_' + s, (9.4 * k, 51, -17), 'hi_head', (0, -22 * k, -10 * k))
-        block(m, n, (13.4 * k, 43, -17), (8, 9, 2), under, name='ear')
-        card(m, n, (14 * k, 44, -17), hanging(rng, coat, 8, 6, 1.6), 0, hang=True, name='locks')
-        chain(m, 'hi_head', (6 * k, 38, -29), ((9, 5, -62, -14 * k), (10, 4.8, -36, -26 * k), (10, 4.4, -6, -20 * k), (10, 3.8, 24, 4 * k), (9, 3, 50, 34 * k), (6, 2, 66, 60 * k)), IVORY, name='tusk')
-        block(m, 'hi_head', (6 * k, 36, -29.6), (6.4, 6, 4), coat, name='socket', edge=0)
-    eye(m, 'hi_head', 10.1, 44, -30.6, True, 3)
-    m.cube('jaw', (-5, 32.6, -29), (10, 4.4, 10), box(rng, under, 10, 4.4, 10), name='jaw')
-    card(m, 'jaw', (0, 34, -26), hanging(rng, coat, 10, 9, 2), 0, hang=True, name='beard')
-    card(m, 'jaw', (0, 34, -23), hanging(rng, under, 9, 8, 2), 0, hang=True, name='beard')
-    trunk(m, (((0, 47, -31), (11.6, 12, 7.4), -1), ((0, 37, -32.8), (9.6, 10, 7.2), 0), ((0, 29, -33), (8, 9, 6.6), 0),
-              ((0, 21.4, -33.2), (6.8, 8, 5.8), 0), ((0, 14.8, -33.2), (5.8, 6.4, 5.2), -.2)), coat)
-    shell(m, 'trunk0', (-5.8, 36.2, -35.7), (11.6, 12, 7.4), under, 5, 2, .3, .35, name='fringe')
-    block(m, 'trunk4', (0, 8.6, -34), (6.4, 2, 6), skin, name='tip', edge=0)
-    m.loose('tail', (0, 38, 29), 'body', (5, 0, 8), rot=(-10, 0, 0))
-    card(m, 'tail', (0, 39, 30.4), hanging(rng, under, 6, 14, 2), 45, hang=True, cross=True)
+        n = m.bone('ear_' + s, (9.5 * k, 50, -18), 'hi_head', (0, -24 * k, -12 * k))
+        block(m, n, (13 * k, 42, -18), (7, 9, 2), coat, art=hide(rng, coat, 7, 9, 2, 'fur', .7, .2), name='ear')
+        # Each tusk is two blocks: out from the cheek, then straight up.
+        at = (7 * k, 39, -28)
+        turn = dict(rot=(-16, -13 * k, 0), origin=at, name='tusk')
+        m.cube('hi_head', (at[0] - 2, 37, -45), (4, 4, 17), tusk(rng, IVORY, 4, 4, 17), **turn)
+        m.cube('hi_head', (at[0] - 1.5, 41, -44.5), (3, 10, 3), upright(rng, 3, 10, 3), **turn)
+    m.cube('jaw', (-4.5, 32.5, -30), (9, 4, 10), hide(rng, under, 9, 4, 10, 'fur', .5, .2), name='jaw')
+    card(m, 'jaw', (0, 33.6, -27), strand(rng, coat, 9, 9, 4, tip=tip), 0, hang=True, name='beard')
+    trunk(m, (((0, 48, -32), (10, 13, 8)), ((0, 37, -32.5), (8, 11, 7)), ((0, 27.4, -33), (7, 10, 6)), ((0, 18.6, -33.4), (6, 10, 5))), under, 'fur', tip=skin)
+    m.cube('trunk0', (-5, 36, -36), (10, 13, 8), pelt(rng, coat, 10, 13, 8, 7, 3, tip=tip), inflate=.25, name='hair')
+    m.loose('tail', (0, 40, 27), 'body', (5, 0, 8), rot=(-12, 0, 0))
+    card(m, 'tail', (0, 41, 28.4), strand(rng, under, 5, 16, 3), 45, hang=True, cross=True, name='tuft')
     if snow:
-        shell(m, 'body', (-13.5, 20, .5), (27, 29, 17), SNOW, 3, 2, .2, .4, name='snow')
-        shell(m, 'body', (-12.5, 20, 15.6), (25, 23, 14), SNOW, 4, 2, .25, .44, name='snow')
-        shell(m, 'hi_head', (-4.5, 60.8, -25.6), (9, 3, 8), SNOW, 2, 1, 0, .4, name='snow')
-        shell(m, 'hi_head', (-7.5, 55.6, -28.9), (15, 6, 13), SNOW, 2, 1.2, .2, .36, name='snow')
-        icicles(m, 'body', ICE, [(13.6 * k, 29, z, n) for k in (1, -1) for z, n in ((-12, 4), (14.6, 5), (27, 3))])
+        for bone, at, size in (('body', (-12.5, 20, 2.6), (25, 27, 25)), ('body', (-13, 20, -15), (26, 32, 18)), ('hi_head', (-6.5, 49, -28), (13, 11, 12))):
+            s = pelt(rng, SNOW, *size, 3, 3, 'down', .95, .5, tooth=4)
+            bare = noise(rng, s.d, s.w, 6, 6) > .64
+            s.top[bare] = 0
+            m.cube(bone, at, size, s, inflate=.8, name='snow')
     longsaddle(m, felt, trim, motif)
     return m
+
+
+def upright(rng, w, h, d):
+    """The risen half of a tusk: it goes on getting paler toward the point."""
+    b = tusk(rng, IVORY, w, h, d, 'y')
+    b.side[-3:, :, :3] = IVORY.ramp[-2]
+    b.side[:2, :, :3] = IVORY.ramp[-1]
+    return b
 
 
 def longsaddle(m, felt, trim, motif):
@@ -368,10 +374,9 @@ def longsaddle(m, felt, trim, motif):
     rng = m.rng
     t = m.bone('tack_saddle', (0, 48, 8), 'body')
     m.cube(t, (-13.5, 36, -7), (27, 17, 12), woven(rng, 27, 17, 12, felt, trim, motif, 2), inflate=.5, name='cloth')
-    m.cube(t, (-14, 33.4, 3.6), (28, 16.4, 14.4), woven(rng, 28, 16.4, 14.4, felt, trim, motif, 2), inflate=.5, name='cloth')
-    m.cube(t, (-13, 28, 17.4), (26, 16, 12), woven(rng, 26, 16, 12, felt, trim, motif, 2), inflate=.5, name='cloth')
+    m.cube(t, (-13, 30.4, 5.4), (26, 17, 24), woven(rng, 26, 17, 24, felt, trim, motif, 3), inflate=.8, name='cloth')
     wood, fur = M('#8a5a35', 'plank'), M('#d9d0c2', 'fur')
-    for y, z in ((54, 0), (52.4, 13), (47.6, 25)):
+    for y, z in ((54, 0), (51, 13), (49, 25)):
         block(m, t, (0, y - 3.4, z), (14, 2.6, 11), wood, name='frame')
         block(m, t, (0, y - 1.2, z), (12, 1.4, 10), fur, inflate=.2, name='fleece')
         shell(m, t, (-7, y - 5.4, z - 5.5), (14, 5, 11), fur, 3, 1.4, .3, .5, top=False, name='fleece')
@@ -402,229 +407,263 @@ def longsaddle(m, felt, trim, motif):
 
 @mob('Woolly Mammoth', spawn=None)
 def _(m):
-    mammoth(m, M(gradient('#3d2420', '#5a3527', '#784a2f', '#96623b', '#b37d4c'), 'fur', .62), M(gradient('#2f1d1f', '#472a24', '#60392a', '#7a4b33', '#95613f'), 'fur', .7), M('#b98149', 'fur', .6),
-            M('#8c7068'), M('#3d6285', 'cloth'), M('#e6dcc6', 'cloth'), M('#c4473c', 'cloth'))
+    mammoth(m, M(gradient('#5c2f22', '#7a4029', '#995332', '#b86b3e', '#d4884e'), 'fur'), M(gradient('#2f1c1f', '#422727', '#57332d', '#6c4133', '#82513b'), 'fur'), M('#c98a50', 'fur'),
+            M(gradient('#5c4443', '#7b5f5a', '#9a7c72', '#b8998b', '#d3b8a6')), M('#3d6285', 'cloth'), M('#e6dcc6', 'cloth'), M('#c4473c', 'cloth'))
 
 
 @mob('woolly_mammoth__cinder', spawn=None)
 def _(m):
-    mammoth(m, M(gradient('#1f1c25', '#302b34', '#443c44', '#5b5054', '#756766'), 'fur', .62), M(gradient('#17151d', '#242029', '#352e37', '#473f46', '#5d5355'), 'fur', .7), M('#8a7a72', 'fur', .6),
-            M('#6d5f62'), M('#8f3c34', 'cloth'), M('#e6dcc6', 'cloth'), M('#3d6285', 'cloth'))
+    mammoth(m, M(gradient('#2b2833', '#3c3843', '#504a53', '#675f64', '#817775'), 'fur'), M(gradient('#17151d', '#221f28', '#302b34', '#403942', '#524950'), 'fur'), M('#8f8580', 'fur'),
+            M(gradient('#3d3538', '#564a4c', '#706161', '#8b7a76', '#a6948c')), M('#8f3c34', 'cloth'), M('#e6dcc6', 'cloth'), M('#3d6285', 'cloth'))
 
 
 # ---------------------------------------------------------------- the boar
-def ridge(m, parent, places, mat, tip, lift=0):
-    """Bristles that lie back until the animal loses its temper. places: (x, y, z, width, height, depth)."""
+def comb(rng, mat, tip, w, h, d):
+    """Bristles as clean teeth, dark with lit ends."""
+    b = Box(w, h, d)
+    n = b.side.shape[1]
+    reach = np.array([h - (i % 3) * 2 - int(rng.integers(0, 2)) for i in range(n)])
+    y = (h - 1 - np.arange(h))[:, None]
+    b.side[:] = lay(mat, np.clip(.75 - y / h * .5 + tones(rng, 'shag', h, n) * .6, 0, .999))
+    ends = y >= reach - 2
+    b.side[ends, :3] = tip.ramp[-2]
+    b.side[y >= reach] = 0
+    return b
+
+
+def ridge(m, parent, places, mat, tip, first=0):
+    """Bristles that lie back until the animal loses its temper. places: (y, z, width, height, depth)."""
     for i, (y, z, w, h, d) in enumerate(places):
-        n = m.bone(f'ridge{i}' if parent != 'hi_head' else f'crest{i}', (0, y, z), parent, (-34, 0, 0))
-        b = drape(m.rng, mat, w, h, d, h * .7, 2, .3, False, up=True)
-        for c in range(b.side.shape[1]):
-            rows = np.flatnonzero(b.side[:, c, 3])
-            if len(rows) and c % 2:
-                b.side[rows[:2], c, :3] = tip.ramp[-2]
-        m.cube(n, (-w / 2, y - 1, z - d / 2), (w, h, d), b, name='bristle')
-        m.plane(n, (0, y - 1, z - d / 2 - 1), (math.ceil(d) + 2, h), rising(m.rng, mat, math.ceil(d) + 2, h), axis='x', name='bristle')
+        n = m.bone(f'ridge{i + first}' if parent != 'hi_head' else f'crest{i}', (0, y, z), parent, (36, 0, 0))
+        m.cube(n, (-w / 2, y - 1, z - d / 2), (w, h, d), comb(m.rng, mat, tip, w, h, d), name='bristle')
 
 
-def warboar(m, hide, dark, bristle, tip, cheek, cloth, trim, glow_eye='#ffb52e'):
+def warboar(m, coat, mane, tip, cheek, cloth, trim, iris='#f2b441'):
     rng = m.rng
-    frame(m, 'boar', (22, 30), ('body', (0, 17, 2), 'root'), ('hi_head', (0, 19, -15), 'body'), ('jaw', (0, 13, -22), 'hi_head'))
-    m.steed = dict(walk=.9, run=.5, swing=30, reach=44, knee=44, hip=14)
+    frame(m, 'boar', (22, 32), ('body', (0, 15, 2), 'root'), ('hi_head', (0, 19, -14), 'body', (-12, 0, 0)), ('jaw', (0, 13, -22), 'hi_head'))
+    m.steed = dict(walk=.8, run=.46, swing=32, reach=46, knee=12, hip=10)
     seats(m, (0, 24, 0))
     # All shoulder. The back drops away behind the hump.
-    block(m, 'body', (0, 9.6, -10), (18, 18, 14), hide, name='shoulder')
-    block(m, 'body', (0, 27, -10.4), (12, 2.4, 11), dark, name='hump')
-    block(m, 'body', (0, 9.6, 3), (16, 13, 15), hide, name='barrel')
-    block(m, 'body', (0, 10, 13.4), (14.6, 11, 8), hide, name='rump')
-    block(m, 'body', (0, 7.8, -8), (12, 2.4, 12), dark, name='chest')
-    shell(m, 'body', (-9, 9.6, -17), (18, 18, 14), dark, 7, 2.6, .3, .35, name='mane')
-    shell(m, 'body', (-8, 9.6, -4.5), (16, 13, 15), dark, 3, 1.6, .3, .3, name='mane')
-    for side, x, z, w in (('rf', 5.6, -10.6, 6.6), ('lf', -5.6, -10.6, 6.6), ('rb', 5, 12.6, 6), ('lb', -5, 12.6, 6)):
-        limb(m, side, x, z, 14, 6.6, (w, 7), (4.4, 4.6), hide, foot=DARKHORN, low=dark, foot_h=2.4)
-    m.cube('hi_head', (-6.5, 12, -27), (13, 13, 12), box(rng, hide, 13, 13, 12), name='head')
-    shell(m, 'hi_head', (-6.5, 12, -27), (13, 13, 12), dark, 5, 2, .3, .35, name='mane')
-    m.cube('hi_head', (-4.5, 12.6, -36), (9, 8, 10), box(rng, cheek, 9, 8, 10), name='snout')
-    block(m, 'hi_head', (0, 19.6, -31.4), (7, 2.4, 10), cheek, rot=(-10, 0, 0), name='bridge')
-    nose = box(rng, M('#a8605c'), 10, 7, 2.4)
-    stamp(nose.front, '..........\n..........\n.nn....nn.\n.nn....nn.\n..........', dict(n='#3f2028'))
-    block(m, 'hi_head', (0, 12.6, -37), (10, 7, 2.4), cheek, art=nose, name='disc')
-    m.cube('jaw', (-3.5, 9.8, -34), (7, 3.4, 13), box(rng, dark, 7, 3.4, 13), name='jaw')
+    back = hide(rng, coat, 15, 13, 19, folds=(('right', .25, .4, 3, 7), ('left', .75, .4, 3, 7)), spine=.3)
+    m.cube('body', (-7.5, 9, -1), (15, 13, 19), back, name='body')
+    hump = hide(rng, coat, 18, 18, 16, folds=(('right', .5, .45, 3, 9), ('left', .5, .45, 3, 9)), spine=.3)
+    for view, x in ((hump.right, 4), (hump.left, 8)):   # old claw marks
+        stamp(view, '..s..s\n.s..s.\n.s..s.\ns..s..', dict(s=cheek.ramp[-1]), x, 9)
+    m.cube('body', (-9, 9, -16), (18, 18, 16), hump, name='body')
+    m.cube('body', (-9, 9, -16), (18, 18, 16), pelt(rng, mane, 18, 18, 16, 6, 4, top=.8, low=.2), inflate=.35, name='mane')
+    horn = ('#1f1a1d', '#3a3133', '#5a4d49')
+    for side, x, z, size in (('rf', 5.4, -10, (6, 12, 6)), ('lf', -5.4, -10, (6, 12, 6)), ('rb', 4.6, 13, (5, 11, 6)), ('lb', -4.6, 13, (5, 11, 6))):
+        pillar(m, side, x, z, size, coat, horn)
+    head = hide(rng, coat, 12, 12, 12, top=.8, low=.4, folds=(('right', .5, .5, 3, 6), ('left', .5, .5, 3, 6)))
+    ink = dict(k=PUPIL, i=iris, d=mane.ramp[0], w='#fbf0d8')
+    gaze(head.front, 2, 'dd..\n.dd.\nwik.', ink, 0)
+    stamp(head.right, 'dd\n.w', ink, 10, 3)
+    stamp(head.left, 'dd\nw.', ink, 0, 3)
+    m.cube('hi_head', (-6, 12, -27), (12, 12, 12), head, name='head')
+    snout = hide(rng, cheek, 8, 7, 9, top=.84, low=.35)
+    for y in (1, 3):   # wrinkled bridge
+        for view in (snout.right, snout.left):
+            view[y, 3:7] = shade(view[y, 3:7], cheek, -1)
+        snout.top[y * 2, 1:-1] = shade(snout.top[y * 2, 1:-1], cheek, -2)
+    m.cube('hi_head', (-4, 12, -36), (8, 7, 9), snout, name='snout')
+    nose = hide(rng, SNOUT, 8, 6, 2, top=.8, low=.4)
+    stamp(nose.front, '........\n........\n.nn..nn.\n.nn..nn.', dict(n='#4a2329'))
+    m.cube('hi_head', (-4, 12.6, -37.4), (8, 6, 2), nose, inflate=.2, name='nose')
+    j = hide(rng, coat, 6, 3, 13, top=.5, low=.25)
+    m.cube('jaw', (-3, 9.4, -35), (6, 3, 13), j, name='jaw')
     for k, s in BOTH:
-        n = m.loose('ear_' + s, (5.6 * k, 24, -19), 'hi_head', (6, 0, 7 * k), beats=2, phase=.2 * k, rot=(0, 0, -24 * k))
-        e = box(rng, dark, 4, 7, 1.6)
-        e.front[2:6, 1:3, :3] = cheek.ramp[2]
-        block(m, n, (7 * k, 23, -19), (4, 7, 1.6), dark, art=e, name='ear')
-        block(m, 'hi_head', (6.1 * k, 20.6, -24.6), (1.8, 2, 5), dark, rot=(0, 0, -14 * k), name='brow', edge=0)
-        chain(m, 'jaw', (4 * k, 12.2, -32), ((6, 3, 6, -58 * k), (6, 2.7, 46, -38 * k), (5, 2.1, 72, -10 * k), (3, 1.3, 88, 20 * k)) if k > 0
-              else ((6, 3, 6, -58 * k), (6, 2.7, 46, -38 * k), (3, 2.3, 72, -10 * k)), IVORY, name='tusk')
-        chain(m, 'hi_head', (4.2 * k, 14.6, -28), ((4, 2, 24, -62 * k), (4, 1.6, 64, -34 * k)), IVORY, name='tusk')
-    eye(m, 'hi_head', 6.5, 18.4, -26.4, False, 2, glow_eye, glow=10)
-    # One tusk broke and somebody bound the stump.
-    block(m, 'jaw', (-9, 12.6, -35), (3.2, 1.6, 3.2), BRASS, rot=(0, 38, 0), name='ring', edge=0)
-    ridge(m, 'body', ((28.6, -13.6, 5, 9, 5), (28.8, -8, 5, 10, 5), (25, -3, 4, 8, 4)), bristle, tip)
-    ridge(m, 'hi_head', ((24.4, -23, 5, 7, 4), (24.6, -18.4, 5, 9, 4)), bristle, tip)
-    for i, (y, z, w, h, d) in enumerate(((22, 9.4, 4, 6, 4), (20.6, 14.4, 3, 5, 4))):
-        n = m.bone(f'ridge{i + 3}', (0, y, z), 'body', (-34, 0, 0))
-        m.cube(n, (-w / 2, y - 1, z - d / 2), (w, h, d), drape(rng, bristle, w, h, d, h * .7, 1.6, .3, False, up=True), name='bristle')
-    m.loose('tail', (0, 19, 17), 'body', (8, 0, 18), beats=2, rot=(-20, 0, 0))
-    block(m, 'tail', (0, 12.6, 17.6), (1.4, 7, 1.4), hide, name='tail', edge=0)
-    card(m, 'tail', (0, 13.6, 17.6), hanging(rng, bristle, 4, 5, .8), 45, hang=True, cross=True)
+        n = m.loose('ear_' + s, (5.4 * k, 22, -19), 'hi_head', (6, 0, 7 * k), beats=2, phase=.2 * k, rot=(0, 0, -30 * k))
+        e = hide(rng, coat, 7, 5, 1, top=.7, low=.3)
+        e.front[1:4, 1:6, :3] = cheek.ramp[2]
+        e.front[1, 1:6, :3] = cheek.ramp[1]
+        if k < 0:   # a bite out of one ear
+            e.front[3:, 0:2], e.back[3:, -2:] = 0, 0
+        m.cube(n, (5.4 if k > 0 else -12.4, 19, -19.5), (7, 5, 1), e, name='ear')
+        at = (4.6 * k, 12, -33)
+        turn = dict(rot=(8, 0, -14 * k), origin=at, name='tusk')
+        m.cube('jaw', (at[0] - 1.5, 10.6, -34.5), (3, 3, 3), tusk(rng, IVORY, 3, 3, 3, 'y'), **turn)
+        m.cube('jaw', (at[0] - 1, 13, -34), (2, 8 if k > 0 else 5, 2), upright(rng, 2, 8 if k > 0 else 5, 2), **turn)
+    block(m, 'jaw', (-5, 14, -33), (2.8, 1.4, 2.8), BRASS, rot=(8, 0, 14), origin=(-4.6, 12, -33), name='ring', edge=0)
+    ridge(m, 'body', ((27, -13, 4, 9, 5), (27, -8, 4, 10, 5), (26.6, -3, 4, 8, 5), (21.6, 4, 3, 6, 5), (21.6, 10, 3, 5, 5)), mane, tip)
+    ridge(m, 'hi_head', ((23.4, -22, 4, 6, 4), (23.8, -17.4, 4, 8, 4)), mane, tip)
+    m.loose('tail', (0, 19, 17.4), 'body', (8, 0, 18), beats=2, rot=(-18, 0, 0))
+    m.cube('tail', (-.5, 12, 17.4), (1, 8, 1), hide(rng, coat, 1, 8, 1, top=.6, low=.3), name='tail')
+    card(m, 'tail', (0, 13, 17.9), strand(rng, mane, 3, 5, 2, tip=tip), 0, hang=True, name='tuft')
     t = m.bone('tack_saddle', (0, 20, 2), 'body')
-    m.cube(t, (-8.5, 11, -4), (17, 12, 14), woven(rng, 17, 12, 14, cloth, trim, trim, 2), inflate=.5, name='cloth')
-    saddle(m, t, 24, 1.4, LEATHER, IRON, (10, 11), horn=False, cantle=6)
+    m.cube(t, (-8.5, 11, -4), (17, 12, 14), woven(rng, 17, 12, 14, cloth, trim, trim, 2), inflate=.6, name='cloth')
+    saddle(m, t, 24.6, 2, LEATHER, IRON, (10, 11), horn=False, cantle=6)
     for k, _ in BOTH:
-        block(m, t, (8.9 * k, 9, 2), (1, 12, 3), DARKLEATHER, name='girth', edge=0)
-        block(m, t, (9.4 * k, 17.4, -9), (1, 5, 9), LEATHER, name='plate')
+        block(m, t, (9.4 * k, 15, -9), (1, 7, 9), LEATHER, name='plate')
         for z in (-12, -9, -6):
-            block(m, t, (10 * k, 19, z), (.8, 1.4, 1.4), IRON, name='stud', edge=0)
-        block(m, t, (9.1 * k, 20, -3), (1, 2, 8), DARKLEATHER, name='strap', edge=0)
-    stirrups(m, t, 9.6, 19, 0, DARKLEATHER, IRON, 7)
-    brow = m.bone('tack_saddle_brow', (0, 24, -27), 'hi_head')
-    plate = box(rng, IRON, 9, 11, 1.4)
-    stamp(plate.front, 'd.......d\n.........\n....c....\n...ccc...\n....c....\n....c....\n....c....', dict(d=IRON.ramp[0], c=cloth.ramp[-2]))
-    block(m, brow, (0, 15.4, -27.6), (9, 11, 1.4), IRON, art=plate, name='plate')
-    block(m, brow, (0, 24.6, -26), (10, 1.6, 4), IRON, name='plate', edge=0)
-    chain(m, brow, (0, 23.4, -28), ((4, 2.4, 24, 0), (3.4, 1.4, 34, 0)), DARKIRON, name='spike')
+            block(m, t, (10 * k, 18, z), (.8, 1.4, 1.4), IRON, name='stud', edge=0)
+    stirrups(m, t, 9.8, 19, 0, DARKLEATHER, IRON, 7)
+    brow = m.bone('tack_saddle_brow', (0, 23, -27), 'hi_head')
+    plate = box(rng, IRON, 6, 9, 1)
+    stamp(plate.front, 'd....d\n......\n..cc..\n.cccc.\n..cc..\n..cc..', dict(d=IRON.ramp[0], c=cloth.ramp[-2]))
+    block(m, brow, (0, 15.6, -27.5), (6, 9, 1), IRON, art=plate, name='plate')
+    block(m, brow, (0, 24, -24), (10, 1, 7), IRON, name='plate', edge=0)
+    chain(m, brow, (0, 22.4, -27.6), ((6, 2, 30, 0),), DARKIRON, name='spike')
     return m
+
+
+SNOUT = M(gradient('#8a4448', '#a85a58', '#c4756b', '#dc9583', '#eeb6a0'))
 
 
 @mob('Bristleback Warboar', spawn=None)
 def _(m):
-    warboar(m, M(gradient('#38231f', '#523127', '#6f4431', '#8c5a3e', '#a8714e'), 'fur', .7), M(gradient('#221a20', '#342528', '#4a332f', '#624538'), 'fur'), M('#2b2126', 'fur'), M('#c4672f', 'fur'),
-            M('#9a6b58'), M('#8f2f2c', 'cloth'), M('#d7a54a', 'cloth'))
+    warboar(m, M(gradient('#5e3527', '#784631', '#935a3d', '#ae724c', '#c98d60')), M(gradient('#231b23', '#32272d', '#443539', '#5a4744', '#735d53'), 'fur'), M('#d9763a', 'fur'),
+            M(gradient('#7c5144', '#9a6a57', '#b7866d', '#d1a487', '#e6c2a4')), M('#8f2f2c', 'cloth'), M('#d7a54a', 'cloth'))
 
 
 @mob('bristleback_warboar__ashen', spawn=None)
 def _(m):
-    warboar(m, M(gradient('#4a484e', '#65615f', '#827b73', '#a0978a', '#beb4a3'), 'fur', .7), M(gradient('#2d2c33', '#43403f', '#5c5750', '#777064'), 'fur'), M('#3a363a', 'fur'), M('#e8dcc2', 'fur'),
-            M('#a98578'), M('#3a5a3c', 'cloth'), M('#d7a54a', 'cloth'))
+    warboar(m, M(gradient('#67636a', '#807b7d', '#9a948f', '#b4ada3', '#cec7b9')), M(gradient('#33303a', '#45414a', '#5b555b', '#746c6c', '#8e857f'), 'fur'), M('#efe4cc', 'fur'),
+            M(gradient('#8a6d69', '#a78880', '#c2a498', '#dabfb0', '#eed8c8')), M('#3a5a3c', 'cloth'), M('#d7a54a', 'cloth'), '#8fc7e0')
 
 
 @mob('bristleback_warboar__cinder', spawn=None)
 def _(m):
-    warboar(m, M(gradient('#17141b', '#25202a', '#362d36', '#4a3d43', '#624f50'), 'fur', .7), M(gradient('#100e14', '#1b171f', '#28212a', '#383036'), 'fur'), M('#7c2a20', 'fur'), M('#f08a3c', 'fur'),
-            M('#6d4b4c'), M('#4b3a6b', 'cloth'), M('#d7a54a', 'cloth'), '#ff5a3a')
+    warboar(m, M(gradient('#262029', '#352d36', '#473c44', '#5b4d52', '#726162')), M(gradient('#4a1a1a', '#6b261f', '#8f3524', '#b34a2b', '#d56a35'), 'fur'), M('#ffb04e', 'fur'),
+            M(gradient('#4d3538', '#674748', '#835c58', '#9f756b', '#b99180')), M('#4b3a6b', 'cloth'), M('#d7a54a', 'cloth'), '#ff7a3a')
 
 
 # ---------------------------------------------------------------- the running bird
-def plume_card(rng, w, h, mat, tip, quill):
-    """One feather, its tip at the top."""
-    art = mat.paint(rng, h, w)
-    mid = (w - 1) / 2
-    y, x = np.mgrid[:h, :w]
-    half = (w / 2) * np.clip(np.sin(np.pi * np.clip((y + 1) / (h + 1) * .86 + .06, 0, 1)), 0, 1) ** .6
-    art[np.abs(x - mid) > half] = 0
-    eye_ = (art[..., 3] > 0) & (y < h * .3)
-    art[eye_, :3] = tip.ramp[-2]
-    art[(art[..., 3] > 0) & (np.abs(x - mid) < .4), :3] = quill.ramp[-2]
+def quills(rng, plume, flash, pale, w, h, n, notch=2):
+    """A spread of broad feathers on one card: dark gaps, a pale band, coloured ends. The tips are at the top."""
+    art = lay(plume, np.clip(.35 + .5 * (np.arange(h) / h)[:, None] + tones(rng, 'down', h, w), 0, .999))
+    each = w / n
+    for x in range(w):
+        i, part = int(x / each), (x % each) / each
+        drop = round(abs(i - (n - 1) / 2) * notch) + (1 if part < .2 or part > .75 else 0)
+        art[:drop, x] = 0
+        art[drop:drop + 3, x, :3] = flash.ramp[min(len(flash.ramp) - 1, 2 + (part > .3))]
+        art[drop + 3:drop + 4, x, :3] = pale.ramp[-1]
+        if part < 1 / each and i:
+            art[drop + 1:, x] = shade(art[drop + 1:, x][None], plume, -2)[0]
     return art
 
 
 def sandrunner(m, plume, pale, skin, flash, beak, legs_, rug, trim, motif):
     rng = m.rng
-    frame(m, 'runner', (20, 44), ('body', (0, 21, 1), 'root'), ('neck', (0, 25, -8), 'body', (-30, 0, 0)), ('neck1', (0, 34, -8.6), 'neck', (44, 0, 0)),
-          ('hi_head', (0, 43, -8.6), 'neck1', (-14, 0, 0)), ('jaw', (0, 43.2, -12), 'hi_head'))
-    m.steed = dict(walk=.8, run=.42, swing=34, reach=52, hip=18)
+    frame(m, 'runner', (20, 46), ('body', (0, 20, 1), 'root'), ('neck', (0, 25, -6.4), 'body', (-20, 0, 0)), ('hi_head', (0, 41, -7.5), 'neck', (20, 0, 0)), ('jaw', (0, 39.6, -13), 'hi_head'))
+    m.steed = dict(walk=.8, run=.42, swing=30, reach=46, hip=17)
     seats(m, (0, 25, 0))
-    # A deep keel in front, tapering into a high tail.
-    b = block(m, 'body', (0, 14, -1.6), (12, 11, 13), plume, name='barrel').box
-    cover(rng, b, pale, 4, 1.4, .2, up=True, shadow=False)
-    block(m, 'body', (0, 15, -9), (9.6, 10, 5), pale, rot=(14, 0, 0), name='breast')
-    block(m, 'body', (0, 16.4, 7), (10, 9, 8), plume, rot=(10, 0, 0), name='rump')
-    block(m, 'body', (0, 20, 12), (7, 6, 6), plume, rot=(24, 0, 0), name='rump')
-    shell(m, 'body', (-6, 14, -8.1), (12, 11, 13), plume, 8, 2.4, .35, .4, name='feathers')
+    body = hide(rng, plume, 12, 11, 17, 'down', spine=.2)
+    for view in (body.right, body.front, body.left, body.back):   # a pale underside, climbing at the chest
+        hem = tufts(rng, view.shape[1], 8 if view is body.front else 4, 2)
+        low = (view.shape[0] - 1 - np.arange(view.shape[0]))[:, None] < hem
+        view[low] = lay(pale, np.clip(.75 + tones(rng, 'down', *view.shape[:2]), 0, .999))[low]
+    body.bottom[:] = lay(pale, np.full(body.bottom.shape[:2], .3))
+    m.cube('body', (-6, 14, -8), (12, 11, 17), body, name='body')
     for k, s in BOTH:
-        leg = m.bone('leg_' + s, (4.2 * k, 19, 1), 'root')
-        th = block(m, leg, (4.7 * k, 10, .2), (5.6, 10.6, 7.6), plume, rot=(10, 0, 0), name='thigh').box
-        cover(rng, th, pale, 3, 1.6, .3, up=True, shadow=False)
-        shin = m.bone('shin_' + s, (4.6 * k, 11.6, -.8), leg)
-        block(m, shin, (4.6 * k, 6.4, 1.3), (3.2, 6, 3.2), legs_, rot=(24, 0, 0), name='shank', edge=0)
-        foot = m.bone('foot_' + s, (4.6 * k, 7, 2.8), shin)
-        block(m, foot, (4.6 * k, .6, 1.4), (2.4, 7.2, 2.4), legs_, rot=(-12, 0, 0), name='shank', edge=0)
-        block(m, foot, (4.6 * k, 5.6, 2.8), (3.2, 2.8, 3), legs_, name='ankle', edge=0)
-        toes = m.bone('toes_' + s, (4.6 * k, .8, .4), foot)
-        for a, long in ((0, 6.4), (26, 5), (-26, 5)):
-            m.cube(toes, (4.6 * k - .9, 0, -long + .8), (1.8, 1.6, long), box(rng, legs_, 1.8, 1.6, long, edge=0), rot=(0, a, 0), origin=(4.6 * k, .6, .6), name='toe')
-            end = np.array([4.6 * k, 0, .6]) + euler((0, a, 0)) @ np.array([0, 0, -long - .2])
-            block(m, toes, (end[0], 0, end[2]), (1.1, 1.1, 1.8), DARKHORN, rot=(0, a, 0), name='claw', edge=0)
-        block(m, toes, (4.6 * k, .3, 2.4), (1.4, 1.2, 2.6), legs_, name='spur', edge=0)
+        leg = m.bone('leg_' + s, (3.4 * k, 17, 1), 'root', (-14, 0, 0))
+        m.cube(leg, (3.4 * k - 2.5, 10, -2), (5, 7, 6), hide(rng, plume, 5, 7, 6, 'down', .7, .3), name='thigh')
+        shin = m.bone('shin_' + s, (3.4 * k, 11, 1), leg, (14, 0, 0))
+        shank = hide(rng, legs_, 2, 11, 2, 'bone', .8, .3)
+        shank.side[2::3] = shade(shank.side[2::3], legs_, -1)
+        m.cube(shin, (3.4 * k - 1, 0, 0), (2, 11, 2), shank, name='shank')
+        toes = m.bone('toes_' + s, (3.4 * k, 0, 1), shin)
+        foot = np.zeros((7, 5, 4), np.uint8)
+        stamp(foot, 'c.c.c\nl.l.l\nl.l.l\nl.l.l\nlllll\n.lll.\n..l..', dict(c='#2e2529', l=legs_.ramp[2]))
+        m.plane(toes, (3.4 * k - 2.5, .06, -4), (5, 7), foot, axis='y', name='toes')
+        m.plane(toes, (3.4 * k - 2.5, .9, -4), (5, 7), foot, axis='y', name='toes')
         # Small wings, useless for flight and good for balance.
-        w = m.loose('wing_' + s, (6 * k, 24.4, -5), 'body', (2, 4 * k, 5 * k), beats=2, phase=.1, rot=(8, 0, 0), walk=2)
-        wb = box(rng, plume, 1.6, 8, 11)
-        cover(rng, wb, flash, 2, 1, 0, up=True, shadow=False)
-        block(m, w, (6.9 * k, 16.6, 0), (1.6, 8, 11), plume, art=wb, name='wing')
-        for i in range(4):
-            art = plume_card(rng, 4, 9, plume if i % 2 else pale, flash, pale)
-            m.plane(w, (7.3 * k, 17 + i * 1.7, 3 + i * .5), (4, 9), art, axis='x', rot=(78 - i * 9, 0, 0), origin=(7.3 * k, 17 + i * 1.7, 5), name='quill')
-    # A ruff, then the long painted neck.
-    for y, w, hh, mat in ((20.6, 8, 8, plume), (25.6, 6, 5, pale)):
-        shell(m, 'neck', (-w / 2, y, -8 - w / 2), (w, hh, w), mat, hh - 2, 1.6, .3, .2, name='ruff')
-    block(m, 'neck', (0, 22, -8), (5.6, 13, 5.6), skin, name='neck')
-    n1 = box(rng, skin, 4.6, 11, 4.6)
-    for y in (3, 6):
-        n1.side[y, :, :3] = flash.ramp[-2]
-    block(m, 'neck1', (0, 33, -8.6), (4.6, 11, 4.6), skin, art=n1, name='neck')
-    m.cube('hi_head', (-3.5, 42, -14.6), (7, 7, 9), box(rng, skin, 7, 7, 9), name='head')
-    block(m, 'hi_head', (0, 47.6, -9.4), (5.6, 2.4, 7.4), plume, name='cap')
-    for k, _ in BOTH:
-        block(m, 'hi_head', (3.3 * k, 47, -12), (1.4, 1.2, 4.4), plume, rot=(10, 0, 0), name='brow', edge=0)
-    eye(m, 'hi_head', 3.5, 44.2, -13.4, True, 3, '#f2a524')
+        w = m.loose('wing_' + s, (6 * k, 24, -5), 'body', (2, 3 * k, 5 * k), beats=2, phase=.1, rot=(0, 0, 4 * k), walk=2)
+        b = hide(rng, plume, 1, 9, 13, 'down', .9, .4)
+        for view in (b.right, b.left):
+            aft = np.arange(13) if view is b.left else np.arange(13)[::-1]   # 0 at the front
+            hem = 5 + aft // 3
+            y = np.arange(9)[:, None]
+            view[(y >= hem - 3) & (y < hem - 2), :3] = pale.ramp[-1]
+            view[y >= hem - 2, :3] = flash.ramp[2]
+            view[(y >= hem - 2) & (aft[None] % 3 == 2), :3] = flash.ramp[1]
+            view[y >= hem] = 0
+        b.front[6:], b.bottom[:] = 0, 0
+        m.cube(w, (6 if k > 0 else -7, 15.6, -5.5), (1, 9, 13), b, name='wing')
+    neck = hide(rng, skin, 5, 17, 5, 'down', .85, .5)
+    for y, c in ((5, flash.ramp[2]), (6, flash.ramp[1]), (9, flash.ramp[2])):
+        on = rng.random(20) < .9
+        neck.side[y, on, :3] = c
+    m.cube('neck', (-2.5, 24, -9.6), (5, 17, 5), neck, name='neck')
+    m.cube('neck', (-3.5, 20, -10.6), (7, 9, 7), pelt(rng, pale, 7, 9, 7, 8, 3, 'down', .95, .45), inflate=.2, name='ruff')
+    head = hide(rng, skin, 7, 7, 8, 'down', .85, .5)
+    head.top[:, :, :3] = lay(plume, np.clip(.8 + tones(rng, 'down', 8, 7), 0, .999))[..., :3]
+    head.side[0] = lay(plume, np.clip(.7 + tones(rng, 'down', 1, 30), 0, .999))[0]
+    ink = dict(k=PUPIL, w='#fff6e2', i=IRIS.ramp[2], d=skin.ramp[0])
+    stamp(head.right, 'ddd\niwk\nikk\n.d.', ink, 5, 1)
+    stamp(head.left, 'ddd\nkwi\nkki\n.d.', ink, 0, 1)
+    m.cube('hi_head', (-3.5, 38, -13.5), (7, 7, 8), head, name='head')
     # A bill that could open a coconut.
-    block(m, 'hi_head', (0, 43.2, -17.2), (5, 5, 7), beak, name='beak')
-    block(m, 'hi_head', (0, 45.8, -16), (3.4, 2.8, 5), beak, name='beak')
-    block(m, 'hi_head', (0, 41.2, -20.4), (3.6, 6, 2.2), beak, name='hook')
-    block(m, 'hi_head', (0, 48, -14.8), (2.4, 1.2, 3), flash, name='cere', edge=0)
-    for k, _ in BOTH:
-        m.plane('hi_head', (2.54 * k, 46, -16.4), (1, 1), sprite('n', dict(n=beak.ramp[0])), axis='x', name='nostril')
-    m.cube('jaw', (-2, 41.6, -18.8), (4, 1.8, 7), box(rng, beak, 4, 1.8, 7, edge=0), name='jaw')
-    for i in range(6):
-        n = m.loose(f'crest{i}', (0, 48.6, -10 + i * .7), 'hi_head', (6, 0, 2), beats=1, phase=i * .06, rot=(4 + i * 15, 0, 0))
-        long = (11, 13, 14, 13, 11, 9)[i]
-        m.plane(n, (0, 48, -12 + i * .7), (4, long), plume_card(rng, 4, long, flash if i % 2 else skin, flash, pale), axis='x', name='crest')
+    bill = hide(rng, beak, 5, 5, 6, 'bone', .9, .35)
+    for view, x in ((bill.right, 4), (bill.left, 1)):
+        view[1, x, :3] = beak.ramp[0]
+    m.cube('hi_head', (-2.5, 39.6, -19.5), (5, 5, 6), bill, name='beak')
+    m.cube('hi_head', (-1.5, 37.6, -20), (3, 4, 2), hide(rng, beak, 3, 4, 2, 'bone', .5, .1), name='hook')
+    m.cube('jaw', (-2, 38.2, -17.5), (4, 1, 5), hide(rng, beak, 4, 1, 5, 'bone', .4, .3), name='jaw')
+    for i, (z, long, lean) in enumerate(((-11.5, 8, 12), (-9.5, 9, 34), (-7.5, 8, 58))):
+        n = m.loose(f'crest{i}', (0, 44.6, z), 'hi_head', (6, 0, 2), beats=1, phase=i * .06, rot=(lean, 0, 0))
+        m.plane(n, (0, 44, z - 1.5), (3, long), quills(rng, flash, beak, pale, 3, long, 1), axis='x', name='crest')
     # A fan for a rudder.
-    m.bone('tail', (0, 24, 13), 'body', (48, 0, 0))
-    for i in range(7):
-        a, far = (i - 3) * 16, abs(i - 3)
-        n = m.loose(f'fan{i}', (0, 24, 13), 'tail', (3, 0, 3), phase=i * .05, rot=(far * 3, 0, -a))
-        m.plane(n, (-2.5, 23, 13 + far * .3), (5, 17 - far), plume_card(rng, 5, 17 - far, plume if i % 2 else pale, flash, pale), name='fan')
+    m.loose('tail', (0, 24, 8), 'body', (3, 0, 2), beats=1, rot=(50, 0, 0))
+    m.plane('tail', (-7.5, 23, 8), (15, 14), quills(rng, plume, flash, pale, 15, 14, 5), name='fan')
+    m.plane('tail', (-4.5, 23, 7.2), (9, 9), quills(rng, pale, flash, plume, 9, 9, 3), name='fan')
     t = m.bone('tack_saddle', (0, 22, 0), 'body')
-    m.cube(t, (-6.5, 16, -5.6), (13, 10, 11), woven(rng, 13, 10, 11, rug, trim, motif, 2), inflate=.9, name='cloth')
+    m.cube(t, (-6.5, 15, -5.5), (13, 10, 11), woven(rng, 13, 10, 11, rug, trim, motif, 2), inflate=.8, name='cloth')
     saddle(m, t, 26.6, .4, LEATHER, BRASS, (8, 9), cantle=4)
     block(m, t, (0, 25, 7), (11, 3, 3), motif, name='bedroll')
     for x in (-4, 4):
         block(m, t, (x, 24.8, 7), (1, 3.5, 3.5), DARKLEATHER, name='strap', edge=0)
-    block(m, t, (0, 18, -11.6), (11, 1.8, 1), DARKLEATHER, name='strap', edge=0)
-    for k, _ in BOTH:
-        block(m, t, (5.9 * k, 18, -8.6), (1, 1.8, 6), DARKLEATHER, name='strap', edge=0)
+    block(m, t, (0, 18, -8.4), (13, 2, 1), DARKLEATHER, name='strap', edge=0)
     stirrups(m, t, 8.4, 19, -2, DARKLEATHER, BRASS, 5)
     for i, x in enumerate((-3.6, 0, 3.6)):
-        tassel(m, t, (x, 18.4, -12.4), f'tassel{i}', motif, BRASS, 4)
-    brow = m.bone('tack_saddle_brow', (0, 45, -11), 'hi_head')
+        tassel(m, t, (x, 18.4, -9.2), f'tassel{i}', motif, BRASS, 4)
+    brow = m.bone('tack_saddle_brow', (0, 43, -10), 'hi_head')
     for k, _ in BOTH:
-        block(m, brow, (3.7 * k, 43, -10), (.6, 1.2, 9), DARKLEATHER, name='strap', edge=0)
-        block(m, brow, (3.9 * k, 42.4, -14), (.8, 2.2, 2.2), BRASS, name='ring', edge=0)
+        block(m, brow, (3.6 * k, 39, -10.4), (.6, 1, 7), DARKLEATHER, name='strap', edge=0)
+        block(m, brow, (2.9 * k, 38.6, -14.6), (.8, 2, 2), BRASS, name='ring', edge=0)
     return m
+
+
+IRIS = M('#f2a524')
 
 
 @mob('Sandrunner', spawn=None)
 def _(m):
-    sandrunner(m, M(gradient('#8a5a35', '#b07a42', '#cf9a54', '#e6b970', '#f6d596'), 'fur', .9), M(gradient('#c9a87e', '#e0c69c', '#f0deba', '#fbf1d8'), 'fur', .8), M(gradient('#14656b', '#1f8a88', '#3bada0', '#74cdb6'), 'skin'),
-               M('#e8663a', 'fur', .7), M(gradient('#6b3f2c', '#9c6136', '#cf9144', '#eebb62'), 'bone'), M('#a8745a', 'scale'), M('#a5382f', 'cloth'), M('#f0d9a8', 'cloth'), M('#2f7f86', 'cloth'))
+    sandrunner(m, M(gradient('#8f5f3a', '#ad7a45', '#c99655', '#e0b26b', '#f2ce8a')), M(gradient('#c2a077', '#d8bb91', '#ead4ad', '#f6e7c8', '#fff6e2')), M(gradient('#17696c', '#22857f', '#38a093', '#5cbaa6', '#8ad2ba')),
+               M(gradient('#a53c28', '#c75031', '#e4693c', '#f68a52')), M(gradient('#6b3f2c', '#96592f', '#c17f38', '#e3a648', '#f8cd6e'), 'bone'), M(gradient('#6e4a42', '#8c6152', '#aa7c66', '#c69a7e')), M('#a5382f', 'cloth'), M('#f0d9a8', 'cloth'), M('#2f7f86', 'cloth'))
 
 
 @mob('sandrunner__dusk', spawn=None)
 def _(m):
-    sandrunner(m, M(gradient('#231d33', '#352b49', '#4b3c5f', '#665177', '#856a8d'), 'fur', .9), M(gradient('#7a6387', '#9a82a0', '#bba5b8', '#dccbd0'), 'fur', .8), M(gradient('#8f3140', '#b84a4c', '#db6d5b', '#f19a7c'), 'skin'),
-               M('#f2b441', 'fur', .7), M(gradient('#2d2730', '#473b43', '#665358', '#8a7270'), 'bone'), M('#5d4a56', 'scale'), M('#2f7f86', 'cloth'), M('#f0d9a8', 'cloth'), M('#e8663a', 'cloth'))
+    sandrunner(m, M(gradient('#2c2540', '#3d3354', '#524569', '#6b5a80', '#877498')), M(gradient('#776187', '#94799d', '#b295b2', '#ceb4c6', '#e6d2d9')), M(gradient('#8f3140', '#ad4248', '#ca5b55', '#e27b69', '#f5a083')),
+               M(gradient('#b5752a', '#d89431', '#f2b441', '#ffd56e')), M(gradient('#2d2730', '#40363e', '#584a50', '#736265', '#917f7c'), 'bone'), M(gradient('#3f313d', '#564552', '#705c67', '#8c7780')), M('#2f7f86', 'cloth'), M('#f0d9a8', 'cloth'), M('#e8663a', 'cloth'))
 
 
 @mob('sandrunner__blossom', spawn=None)
 def _(m):
-    sandrunner(m, M(gradient('#b98d84', '#d7aea0', '#eccbbb', '#f8e2d5', '#fff5ec'), 'fur', .9), M(gradient('#d9c3bb', '#ecdcd4', '#f9efe8', '#ffffff'), 'fur', .8), M(gradient('#3f6cab', '#5b8fca', '#84b3e0', '#b4d6f1'), 'skin'),
-               M('#e0567f', 'fur', .7), M(gradient('#4b4148', '#6c5d62', '#918085', '#bba8a6'), 'bone'), M('#c48f86', 'scale'), M('#5a3f7a', 'cloth'), M('#f0d9a8', 'cloth'), M('#e0567f', 'cloth'))
+    sandrunner(m, M(gradient('#c2928b', '#d8ada2', '#eac7ba', '#f6ddd1', '#fff1e8')), M(gradient('#d0b8b4', '#e2cfc9', '#f1e4de', '#fbf3ee', '#ffffff')), M(gradient('#3f6cab', '#5583bf', '#709dd0', '#91b9e0', '#b8d6ef')),
+               M(gradient('#a83862', '#c94a75', '#e5658c', '#f78eaa')), M(gradient('#4b4148', '#655860', '#83747a', '#a39396', '#c3b4b2'), 'bone'), M(gradient('#8f5f60', '#ad7a76', '#c99890', '#e2b8ac')), M('#5a3f7a', 'cloth'), M('#f0d9a8', 'cloth'), M('#e0567f', 'cloth'))
 
 
 # ---------------------------------------------------------------- the ram
+def locks(m, name, parent, at, width, length, mat, axis='x', amp=(0, 0, 5), phase=0., tip=None, depth=2):
+    """A hanging curtain of hair, two cards deep. `at` is the middle of its top edge."""
+    n = m.loose(name, at, parent, amp, beats=1, phase=phase, walk=1.5)
+    x, y, z = at
+    for i in range(depth):
+        art = hanging(m.rng, mat, width, length - i * 3, 2.6, .35)
+        if tip is not None:
+            for c in range(art.shape[1]):
+                rows = np.flatnonzero(art[:, c, 3])
+                if len(rows):
+                    art[rows[-2 - c % 2:], c, :3] = tip.ramp[2 + (c * 7) % 3]
+        off = (.7 + i * .8) * (1 if (x if axis == 'x' else z) > 0 else -1)
+        if axis == 'x':
+            m.plane(n, (x + off, y - length + i * 3, z - width / 2), (width, length - i * 3), art, axis='x', name='locks')
+        else:
+            m.plane(n, (x - width / 2, y - length + i * 3, z + off), (width, length - i * 3), art, name='locks')
+
+
 def ram(m, fleece, shade_, face_, horn, legs_, rug, trim, motif):
     rng = m.rng
     frame(m, 'ram', (20, 32), ('body', (0, 18, 1), 'root'), ('hi_head', (0, 25, -11), 'body'), ('jaw', (0, 22, -18), 'hi_head'))
