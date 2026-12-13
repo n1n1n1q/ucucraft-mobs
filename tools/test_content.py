@@ -123,21 +123,22 @@ class ModelTest(unittest.TestCase):
                     self.assertIn('attack', clips)
 
     def test_mounts(self):
+        swimmers = ('isleback_turtle', 'sailwing_manta')
         java = (ROOT / 'src/main/java/net/ucucraft/mobs/companion/Steed.java').read_text()
-        for slug in [m.slug for m in roster() if m.role == 'mount'] + ['isleback_turtle']:
-            for name in [n for n in self.models if n == slug or slug != 'isleback_turtle' and n.startswith(slug + '__')]:
+        for slug in [m.slug for m in roster() if m.role == 'mount'] + list(swimmers):
+            for name in [n for n in self.models if n == slug or slug not in swimmers and n.startswith(slug + '__')]:
                 data = self.models[name]
                 clips = {a['name']: a for a in data['animations']}
                 bones = {b['name']: b for b in data['groups']}
                 self.assertLess(len(data['elements']), 190, name)
-                self.assertLessEqual({'saddle'} if slug == 'isleback_turtle' else {'saddle', 'eat', 'sit', 'jump', 'special', 'attack', 'chase'}, set(clips), name)
+                self.assertLessEqual({'saddle'} if slug in swimmers else {'saddle', 'eat', 'sit', 'jump', 'special', 'attack', 'chase'}, set(clips), name)
                 self.assertEqual('climb' in clips and 'swim' in clips, slug == 'great_salamander', name)
                 # The rider sits where the server puts the seat, so both must agree on the spot.
                 seats = re.search(slug.upper() + r'\(.*?seats\("([^"]+)"\)', java, re.S).group(1)
                 want = [tuple(float(v) for v in spot.split()) for spot in seats.split(',')]
                 self.assertEqual(want, [tuple(bones[f'seat_{i}']['origin']) for i in range(len(want))], name)
                 self.assertNotIn(f'seat_{len(want)}', bones)
-                self.assertEqual((0, 0), want[0][::2] if slug != 'isleback_turtle' else (0, 0))
+                self.assertEqual((0, 0), want[0][::2] if slug not in swimmers else (0, 0))
                 # Tack is hidden in every clip but its own.
                 tack = {b['uuid'] for b in data['groups'] if b['name'].startswith(('tack_saddle', 'tack_chest'))}
                 for clip, a in clips.items():

@@ -34,7 +34,7 @@ final class Bodies implements Runnable {
     private static final EntityHideOption HIDDEN = new EntityHideOption(true, false, true, true);
     /** Clips that leave some bones to whatever plays below, such as legs that keep running during a swing. */
     private static final Set<String> PARTIAL = Set.of("attack", "shoot", "hurt");
-    private static final ModelRotator PITCHED = pitched();
+    static final ModelRotator PITCHED = pitched();
     private final Map<UUID, Body> bodies = new HashMap<>();
     /** Players whose client reported the model pack. Everyone else keeps seeing the vanilla mob. */
     private final Set<UUID> equipped = ConcurrentHashMap.newKeySet();
@@ -45,6 +45,8 @@ final class Bodies implements Runnable {
     private final NamespacedKey rooted, coat, calf;
     private final Lights lights = new Lights();
     private boolean glowing = true;
+    /** Glowing animals that are kept elsewhere. */
+    private java.util.function.Supplier<List<Lights.Lamp>> lamps = List::of;
     private int tick;
 
     private static final class Body {
@@ -98,6 +100,8 @@ final class Bodies implements Runnable {
         return bodies.values().stream().filter(b -> b.variant.plain() && b.entity.getWorld() == at.getWorld()
                 && b.entity.getLocation().distanceSquared(at) < range * range).count();
     }
+    boolean sees(UUID player) { return !packRequired || equipped.contains(player); }
+    void lamps(java.util.function.Supplier<List<Lights.Lamp>> more) { lamps = more; }
     void glowing(boolean value) { glowing = value; }
     void packRequired(boolean value) { packRequired = value; }
     void equipped(UUID player, boolean loaded) {
@@ -366,9 +370,12 @@ final class Bodies implements Runnable {
     }
 
     private void shine() {
-        var lamps = glowing ? bodies.values().stream().filter(b -> lamp(b) > 0 && b.dead == 0 && b.entity.isValid()
-                && !b.entity.isInvisible()).map(b -> new Lights.Lamp(b.entity, lamp(b))).toList() : List.<Lights.Lamp>of();
-        lights.update(lamps, Bukkit.getOnlinePlayers().stream()
+        var lit = new ArrayList<Lights.Lamp>();
+        if (glowing) {
+            for (Body b : bodies.values()) if (lamp(b) > 0 && b.dead == 0 && b.entity.isValid() && !b.entity.isInvisible()) lit.add(new Lights.Lamp(b.entity, lamp(b)));
+            lit.addAll(lamps.get());
+        }
+        lights.update(lit, Bukkit.getOnlinePlayers().stream()
                 .filter(p -> !packRequired || equipped.contains(p.getUniqueId())).toList());
     }
 

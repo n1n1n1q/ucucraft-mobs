@@ -5,6 +5,7 @@ import eu.northsoft.bettermob.api.event.mob.BetterMobSpawnEvent;
 import eu.northsoft.bettermob.api.event.mob.BetterMobLoadEvent;
 import kr.toxicity.model.api.BetterModel;
 import net.kyori.adventure.text.Component;
+import net.ucucraft.mobs.companion.Stables;
 import net.ucucraft.mobs.mob.MobTags;
 import net.ucucraft.mobs.pirate.Stage;
 import net.ucucraft.mobs.scaling.SpawnGuard;
@@ -42,6 +43,8 @@ public final class RegionalVariants implements Listener, Stage {
     private final Voyages voyages;
     private final Moves moves;
     private final Fauna fauna;
+    private final Harness harness;
+    private Stables stables;
     private Roster roster;
 
     public RegionalVariants(JavaPlugin plugin, RandomGenerator random, MobTags tags, BetterMobAPI engine, SpawnGuard guard) {
@@ -55,7 +58,18 @@ public final class RegionalVariants implements Listener, Stage {
         voyages = new Voyages(plugin, random, engine, guard, bodies);
         fauna = new Fauna(plugin, bodies, engine, random, identity);
         moves = new Moves(plugin, random, bodies);
+        harness = new Harness(bodies, id -> roster.byId.get(id), this::variant, this::land, at -> underground(at, at.getBlock().getBiome().getKey().toString()));
+        bodies.lamps(harness::lamps);
+        Bukkit.getScheduler().runTaskTimer(plugin, harness, 2, 2);
         Bukkit.getPluginManager().registerEvents(new Throws(), plugin);
+    }
+
+    public net.ucucraft.mobs.companion.Wardrobe wardrobe() { return harness; }
+    /** Wild and tame mounts live there. This class only passes them on. */
+    public void stables(Stables stables) { this.stables = stables; }
+
+    private String land(Location at) {
+        return roster.land(WorldHooks.region(at), at.getBlock().getBiome().getKey().toString());
     }
 
     public void reload() {
@@ -208,6 +222,15 @@ public final class RegionalVariants implements Listener, Stage {
         Variant v = roster.byId.get(event.getMob().id());
         if (v == null || !event.getMob().modelId().isEmpty()) return;
         var entity = event.getEntity();
+        if (v.mount()) {
+            // A mount is an animal of our own. The one from the mob engine only marks the place.
+            Location at = entity.getLocation();
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (entity.isValid()) entity.remove();
+                if (stables != null) stables.hatch(net.ucucraft.mobs.companion.Steed.of(v.slug()), at, true);
+            });
+            return;
+        }
         entity.getPersistentDataContainer().set(identity, PersistentDataType.STRING, v.slug());
         if (entity instanceof Enemy) {
             entity.setRemoveWhenFarAway(true);
@@ -224,6 +247,7 @@ public final class RegionalVariants implements Listener, Stage {
         Variant v = roster.byId.get(event.getMob().id());
         if (v == null || !event.getMob().modelId().isEmpty()) return;
         LivingEntity entity = event.getEntity();
+        if (v.mount()) return;
         // BetterModel hides the body per viewer. An older build saved the real invisibility flag in the world.
         if (entity.isInvisible() && !entity.hasPotionEffect(PotionEffectType.INVISIBILITY)
                 && v.slug().equals(entity.getPersistentDataContainer().get(identity, PersistentDataType.STRING))) {
@@ -330,7 +354,10 @@ public final class RegionalVariants implements Listener, Stage {
     // The hidden animal must not be fed, tamed, ridden or scooped into a bucket.
     @EventHandler(ignoreCancelled = true)
     public void onTouch(PlayerInteractEntityEvent event) {
-        if (wild(event.getRightClicked())) event.setCancelled(true);
+        if (!wild(event.getRightClicked())) return;
+        event.setCancelled(true);
+        if (stables != null && event.getRightClicked() instanceof LivingEntity animal && event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND)
+            stables.court(event.getPlayer(), animal);
     }
 
     @EventHandler(ignoreCancelled = true)

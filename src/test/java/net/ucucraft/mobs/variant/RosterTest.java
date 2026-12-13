@@ -35,7 +35,7 @@ class RosterTest {
     }
 
     @Test void completeness() {
-        assertEquals(347, roster.byId.size());
+        assertEquals(353, roster.byId.size());
         assertEquals(9, roster.byId.values().stream().filter(Roster.Variant::elemental).count());
         assertEquals(14, roster.byId.values().stream().filter(Roster.Variant::sea).count());
         assertEquals(48, roster.byId.values().stream().filter(v -> v.species().equals("CREEPER")).count());
@@ -43,7 +43,7 @@ class RosterTest {
             assertEquals(pool.equals("blood_moon") ? 17 : 16, roster.byId.values().stream().filter(v -> v.pool().equals(pool) && v.kin() == null).count());
         for (String key : List.of("SkeletalMinion", "SwarmWraith", "InfernalArcher", "VoidStalker"))
             assertTrue(roster.byId.containsKey(key));
-        assertEquals(347, roster.byId.values().stream().map(Roster.Variant::slug).distinct().count());
+        assertEquals(353, roster.byId.values().stream().map(Roster.Variant::slug).distinct().count());
     }
 
     @Test void caves() {
@@ -63,7 +63,7 @@ class RosterTest {
 
     @Test void bodiesOfTheirOwn() {
         for (var v : roster.byId.values()) {
-            if (v.role().equals("-") || v.plain() || v.fauna() || v.sea()) assertNull(v.kin(), v.slug());
+            if (v.role().equals("-") || v.plain() || v.fauna() || v.sea() || v.mount()) assertNull(v.kin(), v.slug());
             else assertNotNull(v.kin(), v.slug());
             // Ordinary mobs in other clothes must stay ordinary, and the pirate raid steers its own crew.
             if (v.plain() || v.fauna() || v.pool().equals("black_sails")) assertTrue(v.moves().isEmpty(), v.slug());

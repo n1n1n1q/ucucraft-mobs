@@ -48,6 +48,7 @@ final class Roster {
         boolean sea() { return role.equals("sea"); }
         boolean salamander() { return role.equals("salamander"); }
         boolean fauna() { return role.equals("fauna"); }
+        boolean mount() { return role.equals("mount"); }
         boolean plain() { return role.equals("plain"); }
         boolean voiced() { return kin() != null; }
     }
@@ -115,6 +116,12 @@ final class Roster {
     List<Variant> regional(String region, String biome, String type) {
         var pool = options(regions.get(region), type);
         return pool.isEmpty() ? options(biomes.get(biome), type) : pool;
+    }
+
+    /** The land a place belongs to, or null. */
+    String land(String region, String biome) {
+        String own = regions.get(region);
+        return own != null ? own : biomes.get(biome);
     }
 
     boolean animal(String type) { return fauna.contains(type); }

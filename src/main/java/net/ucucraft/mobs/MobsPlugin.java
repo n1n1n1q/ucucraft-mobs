@@ -6,6 +6,7 @@ import java.util.random.RandomGenerator;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.ucucraft.mobs.cluster.ClusterFinder;
 import net.ucucraft.mobs.command.MobsCommand;
+import net.ucucraft.mobs.companion.Stables;
 import net.ucucraft.mobs.config.ConfigManager;
 import net.ucucraft.mobs.difficulty.DifficultyService;
 import net.ucucraft.mobs.hook.CountriesHook;
@@ -40,6 +41,7 @@ public final class MobsPlugin extends JavaPlugin {
     private RewardService rewards;
     private SwarmService swarm;
     private Pirates pirates;
+    private Stables stables;
 
     @Override
     public void onEnable() {
@@ -62,6 +64,9 @@ public final class MobsPlugin extends JavaPlugin {
         showcase = new MobShowcase(this, engine, guard, tags, variants);
         getServer().getPluginManager().registerEvents(showcase, this);
         reloadAll();
+        stables = new Stables(this, variants.wardrobe(), lang, random);
+        stables.reload();
+        variants.stables(stables);
         if (Pirates.possible()) pirates = new Pirates(this, variants, lang, rewards, difficulty, random);
         else getLogger().info("BlockShips is not installed, so no pirate ships will sail.");
         getServer().getScheduler().runTaskTimer(this, variants::patrols, 600, 600);
@@ -75,12 +80,13 @@ public final class MobsPlugin extends JavaPlugin {
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar()
                 .register("ucmobs", "UCUCraft mobs", List.of("ucm"),
-                        new MobsCommand(lang, difficulty, swarm, showcase, pirates, this::reloadAll)));
+                        new MobsCommand(lang, difficulty, swarm, showcase, pirates, stables, this::reloadAll)));
     }
 
     @Override
     public void onDisable() {
         if (pirates != null) pirates.stop();
+        if (stables != null) stables.stop();
         if (showcase != null) showcase.stop();
         if (variants != null) variants.stop();
         if (swarm != null) {
@@ -96,6 +102,7 @@ public final class MobsPlugin extends JavaPlugin {
         difficulty.reload(config.section("difficulty"));
         spawnScaling.reload(config.section("scaling"));
         variants.reload();
+        if (stables != null) stables.reload();
         rewards.reload(config.section("rewards"));
         swarm.reload(config.section("events.swarm"));
     }

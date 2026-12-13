@@ -7,6 +7,7 @@ import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.ucucraft.mobs.companion.Stables;
 import net.ucucraft.mobs.difficulty.DifficultyService;
 import net.ucucraft.mobs.difficulty.DifficultyTier;
 import net.ucucraft.mobs.lang.LangManager;
@@ -18,7 +19,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /ucmobs reload|info|swarm|test|pirates}. */
+/** {@code /ucmobs reload|info|swarm|test|pirates|mounts}. */
 @SuppressWarnings("UnstableApiUsage")
 public final class MobsCommand implements BasicCommand {
 
@@ -29,14 +30,16 @@ public final class MobsCommand implements BasicCommand {
     private final MobShowcase showcase;
     /** Null without BlockShips. */
     private final Pirates pirates;
+    private final Stables stables;
 
-    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, MobShowcase showcase, Pirates pirates, Runnable reload) {
+    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, MobShowcase showcase, Pirates pirates, Stables stables, Runnable reload) {
         this.lang = lang;
         this.difficulty = difficulty;
         this.swarm = swarm;
         this.reload = reload;
         this.showcase = showcase;
         this.pirates = pirates;
+        this.stables = stables;
     }
 
     @Override
@@ -56,6 +59,10 @@ public final class MobsCommand implements BasicCommand {
                 else if (pirates == null) lang.send(sender, Msg.PIRATES_OFF);
                 else pirates.command(sender, args);
             }
+            case "mounts" -> {
+                if (sender.hasPermission("mobs.command.test")) stables.command(sender, args);
+                else lang.send(sender, Msg.NO_PERMISSION);
+            }
             default -> lang.send(sender, Msg.UNKNOWN_COMMAND);
         }
     }
@@ -64,8 +71,8 @@ public final class MobsCommand implements BasicCommand {
     public @NotNull java.util.Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
         if (args.length <= 1) {
             String prefix = args.length == 0 ? "" : args[0].toLowerCase();
-            return Stream.of("reload", "info", "swarm", "test", "pirates")
-                    .filter(s -> !s.equals("test") && !s.equals("pirates") || source.getSender().hasPermission("mobs.command.test"))
+            return Stream.of("reload", "info", "swarm", "test", "pirates", "mounts")
+                    .filter(s -> !List.of("test", "pirates", "mounts").contains(s) || source.getSender().hasPermission("mobs.command.test"))
                     .filter(s -> s.startsWith(prefix)).toList();
         }
         if (args[0].equalsIgnoreCase("test") && source.getSender().hasPermission("mobs.command.test")) {
@@ -73,6 +80,9 @@ public final class MobsCommand implements BasicCommand {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("pirates") && source.getSender().hasPermission("mobs.command.test")) {
             return Stream.concat(Pirates.KINDS.stream(), source.getSender().isOp() ? Stream.of("info", "clear", "win") : Stream.of("info", "clear")).filter(s -> s.startsWith(args[1].toLowerCase())).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("mounts") && source.getSender().hasPermission("mobs.command.test")) {
+            return Stream.concat(stables.kinds().stream(), Stables.ORDERS.stream()).filter(s -> s.startsWith(args[1].toLowerCase())).toList();
         }
         return List.of();
     }

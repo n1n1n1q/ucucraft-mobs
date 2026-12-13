@@ -2,6 +2,7 @@ package net.ucucraft.mobs.variant;
 
 import eu.northsoft.bettermob.api.BetterMobAPI;
 import io.papermc.paper.event.entity.EntityMoveEvent;
+import net.ucucraft.mobs.companion.Stables;
 import net.ucucraft.mobs.mob.MobTags;
 import net.ucucraft.mobs.pirate.Hulls;
 import net.ucucraft.mobs.scaling.SpawnGuard;
@@ -513,7 +514,7 @@ final class Voyages implements Listener {
         if (!mortal(near) || near.getWorld().getDifficulty() == Difficulty.PEACEFUL) return null;
         double range = near.getLocation().distance(s.entity.getLocation());
         return switch (s.life.mood) {
-            case HUNT -> near.isInWater() && range < 22 && s.cooldown <= 0 ? near : null;
+            case HUNT -> near.isInWater() && !Stables.afloat(near) && range < 22 && s.cooldown <= 0 ? near : null;
             case STALK -> range < 24 && (near.isInWater() || hull != null && hull.sailing(near)
                     && near.getY() <= near.getWorld().getSeaLevel() + 5) ? near : null;
             case SWOOP -> range < 26 && near.getLocation().getBlock().getLightFromSky() > 10 ? near : null;
