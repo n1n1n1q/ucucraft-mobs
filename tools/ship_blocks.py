@@ -110,15 +110,18 @@ def cutter():
     s.hull(-6, [(2,1),(8,2),(2,1),(1,0)], SPRUCE, 'blue_wool', OAK, RAIL, 2)
     s.ports(2, 2, [0])
     s.posts(2, -3, 1, -4)
-    s.mast(2, 2, 5)
-    s.mast(1, 5, 10)
-    for h in range(4,10):
-        for z in range(-5+(h-4)//3, 2-(h-4)//3):
-            s[0,h,z] = SPAR+'[axis=z]' if h == 4 or h == 9 else BONE
-    for z,h,color in [(-3,5,'blue_wool'),(-1,7,'brown_wool'),(-4,8,'light_gray_wool')]:
+    # A gaff sail. The boom clears a head at the wheel and the peak rises aft.
+    s.mast(2, 2, 11)
+    for z in range(-6, 2):
+        s[0,5,z] = SPAR+'[axis=z]'
+        peak = 9+(1-z)//3
+        for h in range(6, peak):
+            s[0,h,z] = BONE
+        s[0,peak,z] = SPAR+'[axis=z]'
+    for z,h,color in [(-3,7,'blue_wool'),(-1,8,'brown_wool'),(-5,9,'light_gray_wool'),(-5,6,'light_gray_wool')]:
         s[0,h,z] = color
-    for z in range(-2,1):
-        s[0,10,z] = 'blue_wool'
+    for z in range(-1,2):
+        s[0,11,z] = 'blue_wool'
     s[0,3,6] = 'oak_slab'
     s.save('cutter')
 
@@ -257,61 +260,95 @@ def wraith():
 
 def galleon():
     s = Ship()
-    # The lower gun deck doubles as the watertight floor. The upper deck overhangs it.
-    for z in range(-16,18):
-        w = min(4, (17-z)//2+1, z+19)
-        u = max(0,w-2)
-        if -14 <= z <= 13:
-            s.row(0,z,u,DARK)
-            s.pair(u,1,z,RED)
-            s.pair(u,2,z,DARK)
-        s.row(3,z,w,SPRUCE)
-        s.pair(w,3,z,GOLD)
-        s.pair(w,4,z,RAIL)
-        if -12 <= z <= 12:
-            s[0,-1,z] = DARK
-        if z in (-14,13):
-            s.row(1,z,u,RED)
-            s.row(2,z,u,DARK)
-    s.keel(6,-4,4)
-    for z in (-8,-3,2,7):
-        for y in (1,4):
-            s.pair(2 if y==1 else 4,y,z,BLACK)
-            s.pair(3 if y==1 else 5,y,z,'polished_blackstone_wall')
-            if y == 4:
-                s.pair(6,y,z,'polished_blackstone_wall')
-    for z in [-2,-3,-4]:
-        del s[0,3,z]
-    for i in range(3):
-        for y in range(1,1+i):
-            s[0,y,-2-i]=DARK
-        s[0,1+i,-2-i]=STAIR
-    for z in range(-16,-10):
-        s.row(5,z,4,SPRUCE)
-        s.pair(4,4,z,RED)
-        s.pair(4,6,z,RAIL)
-        for x in range(-3,4):
-            del s[x,3,z]
-        if z == -11:
-            s.row(4,z,3,DARK)
-    s.row(6,-16,4,DARK)
-    s.pair(3,4,-10,STAIR)
-    s.pair(3,5,-11,STAIR)
-    s.posts(6,-13,2,-14)
-    s.row(5,-16,4,GOLD)
-    s.pair(4,7,-16,'lantern')
-    s.row(4,-16,3,'yellow_stained_glass')
-    for z in range(-15,-11):
-        s.pair(4,4,z,'yellow_stained_glass')
-    for z,h,w in [(-9,17,3),(3,22,5),(11,19,4)]:
-        s.squares(z,4,h,[(7,9,w,BLACK,'red_wool'),(12,13,w-2,BONE,BONE)])
-    for h in range(20,23):
-        for z in range(-3,3):
-            s[0,h,z]=BLACK
-    s.jib(18,8,6,BONE)
-    for i in range(4):
-        s[0,4+i,16+i//2]=RED
-        s[0,5+i,16+i//2]=GOLD
+    # A real hull: three cells under water, two rows of guns above it, hollow inside.
+    aft, fore = -14, 12
+    def beam(z):
+        return 4 if z <= 7 else max(1, 4-(z-6)//2)
+    def low(z):
+        return max(1, beam(z+2)-1)
+    for z in range(aft, fore+1):
+        w, u = beam(z), low(z)
+        end = z in (aft, fore)
+        if aft+2 <= z <= fore-3:
+            s.row(-3, z, u if z > 4 else u-1, DARK)
+            for x in range(-u+1, u):
+                s.setdefault((x,-2,z), '~')
+                s.setdefault((x,-1,z), '~')
+            s.pair(u,-2,z,DARK)
+            s.pair(u,-1,z,DARK)
+        if z in (aft+2, fore-3):
+            for y in (-3,-2,-1):
+                s.row(y,z,u,DARK)
+        if aft+1 <= z <= fore-1:
+            s.pair(min(w,u+1),0,z,RED)
+            if u+1 < w:
+                s.pair(w,0,z,DARK)
+            if z in (aft+1, fore-1):
+                s.row(0,z,min(w,u+1),RED)
+        if z < aft+2:
+            s.row(0,z,w,DARK)
+        if z >= fore-3:
+            s.row(0,z,min(w,u+1),DARK)
+        s.pair(w,1,z,DARK)
+        s.row(2,z,w,SPRUCE)
+        s.pair(w,2,z,GOLD)
+        s.pair(w,3,z,DARK if end else RAIL)
+        if end:
+            s.row(1,z,w,DARK)
+    for z in (-9,-4,1):
+        s.pair(4,1,z,BLACK)
+        s.pair(5,1,z,'polished_blackstone_wall')
+    for z in (-6,-2,2,5):
+        s.pair(4,3,z,BLACK)
+        s.pair(5,3,z,'polished_blackstone_wall')
+    for z in range(-9, 6):
+        s[0,-4,z] = DARK
+        if -5 <= z <= 2:
+            s[0,-5,z] = DARK
+    # Main hatch. The mast goes down to the keel and carries the ladder.
+    for z in range(-6,1):
+        for x in (-1,0,1):
+            s.pop((x,2,z), None)
+    for y in range(-2,2):
+        s[0,y,1] = SPAR
+        s[0,y,0] = 'ladder[facing=north]'
+    s[0,2,1] = SPAR
+    s[0,2,0] = 'ladder[facing=north]'
+    # Stern castle: lit windows below, the wheel on top.
+    for z in range(aft,-10):
+        s.pair(4,3,z,RED)
+        s.pair(4,4,z,GOLD)
+        s.row(4,z,3,SPRUCE)
+        s.pair(4,5,z,RAIL)
+    for z in (-12,-11):
+        s.pair(4,3,z,'yellow_stained_glass')
+    s.row(3,aft,4,RED)
+    for x in (1,3):
+        s.pair(x,3,aft,'yellow_stained_glass')
+        s.pair(x,1,aft,'yellow_stained_glass')
+    s.row(5,aft,4,RED)
+    s.pair(4,6,aft,'lantern')
+    s.pair(3,3,-10,STAIR)
+    s.pair(3,4,-11,STAIR)
+    s.posts(5,-12,2,-12)
+    for z, courses, top in [(-7,[(7,10,3)],12),(1,[(6,10,5),(13,15,4)],20),(7,[(6,9,4),(12,13,3)],15)]:
+        s.mast(z,3,top)
+        for foot, head, width in courses:
+            for h in range(foot, head+1):
+                s.row(h, z+1, width-int(h == head and width > 3), 'red_wool' if h == foot else BLACK if foot < 8 and h == foot+1 else BONE)
+            s.row(head+1, z+1, width, SPAR+'[axis=x]')
+    s.row(18,1,1,DARK)
+    for h in (19,20):
+        for z in range(-2,1):
+            s[0,h,z] = BLACK
+    for i in range(6):
+        s[0,3+i//2,11+i] = SPAR+'[axis=z]'
+        if i % 2:
+            s[0,4+i//2,11+i] = SPAR+'[axis=z]'
+    s[0,2,13] = GOLD
+    s.jib(15,6,5,BONE)
+    for k in [k for k,v in s.items() if v == '~' and k[1] > 0]:
+        del s[k]
     s.save('galleon')
 
 

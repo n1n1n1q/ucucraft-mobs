@@ -2,10 +2,16 @@ package net.ucucraft.mobs.pirate;
 
 import net.ucucraft.mobs.pirate.BlockPlan.Cell;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.StringReader;
+import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -56,5 +62,45 @@ class BlockPlanTest {
         for (String bad : List.of(HULL.replace("B..", "X.."), HULL.replace("B..", "B."),
                 HULL.replace("north", "up"), HULL.replace("-1 1 -1", "0 1 0"), HULL.replace("0 1 0", "2 1 0")))
             assertThrows(IOException.class, () -> BlockPlan.read(new StringReader(bad)));
+    }
+
+    /** Every hull a player can win must be cheap timber in one piece, with the wheel behind the bow. */
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void everyPrizeCanBeBuilt(Kind kind) throws IOException {
+        BlockPlan plan;
+        try (var in = getClass().getResourceAsStream("/ships/" + kind.id() + ".blocks")) {
+            plan = BlockPlan.read(new InputStreamReader(in));
+        }
+        var hull = new HashSet<Cell>();
+        plan.cells().forEach((cell, data) -> {
+            String block = data.replaceFirst("\\[.*", "");
+            assertTrue(BlockPlan.timber(block), kind + " uses " + block);
+            if (!block.equals("air")) hull.add(cell);
+        });
+        hull.add(plan.wheel().cell());
+        hull.add(plan.chest().cell());
+        assertTrue(hull.size() <= 1000, kind + " has " + hull.size() + " blocks, BlockShips stops at 1000");
+        var seen = new HashSet<>(Set.of(plan.wheel().cell()));
+        var queue = new ArrayDeque<>(seen);
+        while (!queue.isEmpty()) {
+            Cell c = queue.poll();
+            for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                Cell next = new Cell(c.x() + d[0], c.y() + d[1], c.z() + d[2]);
+                if (hull.contains(next) && seen.add(next)) queue.add(next);
+            }
+        }
+        assertEquals(hull, seen, kind + " has loose blocks");
+        assertEquals("south", plan.wheel().face());
+        assertTrue(plan.wheel().cell().z() < 0);
+        Cell wheel = plan.wheel().cell(), chest = plan.chest().cell();
+        for (int up = 1; up <= 2; up++) assertFalse(hull.contains(new Cell(wheel.x(), wheel.y() + up, wheel.z())), kind + " wheel is covered");
+        assertFalse(hull.contains(new Cell(chest.x(), chest.y() + 1, chest.z())), kind + " chest cannot open");
+        int floor = wheel.y() - 1;
+        assertTrue(hull.contains(new Cell(wheel.x(), floor, wheel.z() - 1)) || hull.contains(new Cell(wheel.x(), floor, wheel.z())), kind + " has no floor at the wheel");
+    }
+
+    @Test void refusesPreciousMetal() {
+        for (String bad : List.of("gold_block", "diamond_block", "waxed_copper_trapdoor", "tnt", "command_block")) assertFalse(BlockPlan.timber(bad), bad);
     }
 }

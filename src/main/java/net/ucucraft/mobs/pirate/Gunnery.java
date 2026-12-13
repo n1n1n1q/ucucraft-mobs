@@ -44,8 +44,11 @@ final class Gunnery {
     private final RandomGenerator random;
     private final List<Ball> balls = new ArrayList<>();
 
-    Gunnery(Vessel ship, RandomGenerator random) {
+    private final Fleet fleet;
+
+    Gunnery(Vessel ship, Fleet fleet, RandomGenerator random) {
         this.ship = ship;
+        this.fleet = fleet;
         this.random = random;
     }
 
@@ -139,7 +142,7 @@ final class Gunnery {
         if (q.afloat() && q.health() > q.maxHealth() * rules.spare()) {
             Vector local = q.toLocal(center);
             if (Math.abs(local.getX() - q.midX) < q.beam + 2 && Math.abs(local.getZ() - q.midZ) < q.length + 2)
-                q.hit(Math.max(rules.shipLeast(), q.maxHealth() * rules.shipShare() * 1.25), source);
+                q.hit(fleet.toll(Math.max(rules.shipLeast(), q.maxHealth() * rules.shipShare() * 1.25), q.maxHealth(), Bukkit.getCurrentTick()), source);
         }
     }
 
@@ -192,7 +195,7 @@ final class Gunnery {
             world.playSound(at, Sound.ITEM_SHIELD_BREAK, SoundCategory.HOSTILE, 1.6f, .55f);
             world.spawnParticle(Particle.BLOCK, at, 40, .5, .5, .5, .1, Material.OAK_PLANKS.createBlockData(), true);
             if (quarry != null && quarry.afloat() && quarry.id().equals(Quarry.mechanism(hull)) && quarry.health() > quarry.maxHealth() * rules.spare())
-                Quarry.strike(hull, ball.shipDamage, source);
+                Quarry.strike(hull, fleet.toll(ball.shipDamage, quarry.maxHealth(), Bukkit.getCurrentTick()), source);
         }
         for (Player player : at.getNearbyPlayers(2.6)) {
             if (!Raid.mortal(player)) continue;

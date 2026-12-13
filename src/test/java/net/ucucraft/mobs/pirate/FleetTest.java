@@ -25,6 +25,14 @@ class FleetTest {
         assertTrue(Fleet.strength(5, 14, 40, 310, 90) < strong);
     }
 
+    @Test void aWholeFleetCannotTakeMoreThanItsShareAtOnce() {
+        var fleet = new Fleet(Fleet.LINES.getFirst(), List.of());
+        double taken = 0;
+        for (int shot = 0; shot < 30; shot++) taken += fleet.toll(8, 100, 1000 + shot);
+        assertTrue(taken <= 100 * Fleet.TOLL * 1.16, "took " + taken);
+        assertEquals(8, fleet.toll(8, 100, 1400), 1e-9);
+    }
+
     @Test void partialInstallStillOffersTheOldDrawings() {
         var available = Fleet.LINES.stream().filter(l -> EnumSet.of(Kind.SLOOP, Kind.BRIG).containsAll(l.ships())).toList();
         assertEquals("raider", Fleet.choose(available, 2, false, new Random(0)).id());

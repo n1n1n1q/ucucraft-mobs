@@ -30,6 +30,17 @@ record BlockPlan(Map<Cell, String> cells, Fitting wheel, Fitting chest) {
         }
     }
 
+    private static final Set<String> STOCK = Set.of("air", "barrel", "lantern", "soul_lantern", "ladder", "glass", "glass_pane", "cauldron",
+            "blackstone", "polished_blackstone", "deepslate", "polished_deepslate", "cobblestone", "stone", "black_concrete",
+            "black_terracotta", "brown_terracotta", "iron_bars", "hay_block", "bookshelf", "crafting_table");
+    private static final List<String> TIMBER = List.of("_planks", "_log", "_wood", "_slab", "_stairs", "_fence", "_fence_gate", "_trapdoor",
+            "_wool", "_carpet", "_wall", "_stained_glass", "_stained_glass_pane");
+
+    /** Cheap shipyard goods only, so nobody captures ships for the metal. Names, so that a test can check every drawing. */
+    static boolean timber(String block) {
+        return STOCK.contains(block) || !block.contains("copper") && TIMBER.stream().anyMatch(block::endsWith);
+    }
+
     private static int number(String s) {
         int value = Integer.parseInt(s);
         if (value < -128 || value > 128) throw new IllegalArgumentException("outside drawing");

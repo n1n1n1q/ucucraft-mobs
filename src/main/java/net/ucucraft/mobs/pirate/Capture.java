@@ -54,7 +54,7 @@ final class Capture {
         var palette = new HashMap<String, BlockData>();
         plan.cells().forEach((cell, raw) -> blocks.put(block(cell), palette.computeIfAbsent(raw, key -> {
             BlockData data = Bukkit.createBlockData(key.startsWith("minecraft:") ? key : "minecraft:" + key);
-            if (!timber(data.getMaterial())) throw new IllegalArgumentException("unsafe hull material " + key);
+            if (!BlockPlan.timber(data.getMaterial().getKey().getKey())) throw new IllegalArgumentException("unsafe hull material " + key);
             data.rotate(rotation);
             return data;
         })));
@@ -70,18 +70,6 @@ final class Capture {
     private Block block(BlockPlan.Cell cell) {
         var c = cell.turn(turn);
         return world.getBlockAt(x + c.x(), y + c.y(), z + c.z());
-    }
-
-    private static boolean timber(Material m) {
-        return m.isAir() || Tag.PLANKS.isTagged(m) || Tag.LOGS.isTagged(m) || Tag.WOOL.isTagged(m)
-                || Tag.WOODEN_SLABS.isTagged(m) || Tag.WOODEN_STAIRS.isTagged(m) || Tag.WOODEN_FENCES.isTagged(m)
-                || Tag.WOODEN_TRAPDOORS.isTagged(m) || Tag.WOOL_CARPETS.isTagged(m) || Tag.FENCE_GATES.isTagged(m)
-                || switch (m) {
-                    case BARREL, LANTERN, SOUL_LANTERN, LADDER, GLASS, GLASS_PANE, BLACKSTONE, POLISHED_BLACKSTONE,
-                         DEEPSLATE, POLISHED_DEEPSLATE, COBBLESTONE, STONE, BLACK_CONCRETE, BLACK_TERRACOTTA,
-                         BROWN_TERRACOTTA, IRON_BARS, HAY_BLOCK, BOOKSHELF, CRAFTING_TABLE -> true;
-                    default -> false;
-                };
     }
 
     private boolean replaceable(Block b) {

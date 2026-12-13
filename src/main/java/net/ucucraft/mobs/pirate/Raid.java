@@ -63,7 +63,7 @@ final class Raid {
         this.random = random;
         this.rules = rules;
         this.loot = loot;
-        gunnery = new Gunnery(ship, random);
+        gunnery = new Gunnery(ship, fleet, random);
         this.fleet = fleet;
         station = fleet.ships.size();
         side = station % 2 == 0 ? 1 : -1;

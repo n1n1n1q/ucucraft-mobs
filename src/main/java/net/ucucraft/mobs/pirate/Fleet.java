@@ -46,6 +46,22 @@ final class Fleet {
         this.sea = sea;
     }
 
+    private double spent;
+    private int charged;
+
+    /** Share of a hull the whole fleet may take in ten seconds. A galleon has eight guns a side. */
+    static final double TOLL = .25;
+
+    /** What is left of a hit once the guns of every ship in the fleet share one purse. */
+    double toll(double harm, double most, int tick) {
+        double purse = most * TOLL;
+        spent = Math.max(0, spent - purse * Math.max(0, tick - charged) / 200);
+        charged = tick;
+        double allowed = Math.clamp(purse - spent, 0, harm);
+        spent += allowed;
+        return allowed;
+    }
+
     boolean mayBoard(Raid raid) {
         return ships.stream().noneMatch(r -> r != raid && (r.phase() == Raid.Phase.CLOSE || r.phase() == Raid.Phase.BOARD));
     }

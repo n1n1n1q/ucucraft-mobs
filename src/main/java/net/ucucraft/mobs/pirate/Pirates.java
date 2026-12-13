@@ -139,6 +139,26 @@ public final class Pirates implements Listener {
         Fleet.Line line = request == null ? Fleet.choose(lines, power, haunted(player.getLocation()), random)
                 : lines.stream().filter(l -> l.id().equals(request)).findFirst().orElse(null);
         if (line == null) return Msg.PIRATES_NO_ROOM;
+        // Near a coast the first choice may not fit. Try weaker fleets before giving up.
+        var berths = new ArrayList<Fleet.Line>(List.of(line));
+        if (request == null) lines.stream().filter(l -> l != line && l.strength() <= line.strength() && l.ships().size() <= line.ships().size()
+                && (haunted(player.getLocation()) || !l.ships().contains(Kind.WRAITH)))
+                .sorted(Comparator.comparingInt(Fleet.Line::strength).reversed()).limit(3).forEach(berths::add);
+        for (Fleet.Line option : berths) {
+            Fleet fleet = muster(option, player, ship, aboard, plans, local);
+            if (fleet == null) continue;
+            for (Player sailor : ship.crew()) {
+                for (Raid raid : fleet.ships) lang.send(sailor, Msg.PIRATES_SIGHTED, Placeholder.component("ship", raid.name()));
+                sailor.playSound(sailor.getLocation(), Sound.BLOCK_BELL_USE, SoundCategory.HOSTILE, 1.5f, .6f);
+            }
+            return null;
+        }
+        return Msg.PIRATES_NO_ROOM;
+    }
+
+    /** The flag must find water. An escort that does not stays home. */
+    private Fleet muster(Fleet.Line line, Player player, Quarry ship, List<Player> aboard, Map<Kind, Blueprint> plans, double local) {
+        var config = plugin.getConfig();
         var fleet = new Fleet(line, raids);
         aboard.forEach(p -> fleet.party.add(p.getUniqueId()));
         fleet.party.add(player.getUniqueId());
@@ -151,31 +171,29 @@ public final class Pirates implements Listener {
             for (Kind kind : line.ships()) {
                 int index = fleet.ships.size();
                 Blueprint plan = plans.get(kind);
-                double heading = course + index * 360.0 / line.ships().size();
-                Vessel vessel = launch(ship, kind, plan, heading, local);
-                if (vessel == null) return Msg.PIRATES_NO_ROOM;
+                Vessel vessel = launch(ship, kind, plan, course + index * 360.0 / line.ships().size(), local);
+                if (vessel == null) {
+                    if (index == 0) return null;
+                    continue;
+                }
                 var raid = new Raid(kind, vessel, ship, stage, lang, random, rules, fleet,
                         new Hoard(fleet.party, rewards, difficulty, index == 0 && line.ships().size() > 1));
                 fleet.ships.add(raid);
                 raids.add(raid);
                 crew(raid, plan, kind);
-                if (raid.hands.stream().noneMatch(h -> h.leader && h.alive())) return Msg.PIRATES_NO_ROOM;
+                if (raid.hands.stream().noneMatch(h -> h.leader && h.alive())) return null;
             }
             ready = true;
+            return fleet;
         } catch (RuntimeException bad) {
             plugin.getLogger().log(java.util.logging.Level.WARNING, "Cannot launch " + line.id(), bad);
-            return Msg.PIRATES_NO_ROOM;
+            return null;
         } finally {
             if (!ready) {
                 fleet.ships.forEach(Raid::finish);
                 raids.removeAll(fleet.ships);
             }
         }
-        for (Player sailor : ship.crew()) {
-            for (Raid raid : fleet.ships) lang.send(sailor, Msg.PIRATES_SIGHTED, Placeholder.component("ship", raid.name()));
-            sailor.playSound(sailor.getLocation(), Sound.BLOCK_BELL_USE, SoundCategory.HOSTILE, 1.5f, .6f);
-        }
-        return null;
     }
 
     private Vessel launch(Quarry ship, Kind kind, Blueprint plan, double course, double local) {
@@ -363,7 +381,8 @@ public final class Pirates implements Listener {
         if (captured.getOrDefault(id, 0L) > now) { lang.send(player, Msg.PIRATES_COOLDOWN); return; }
         int tick = Bukkit.getCurrentTick();
         Integer asked = raid.confirm.get(id);
-        if (asked != null && asked == tick) return;
+        // One click arrives as two packets, now and then in two ticks.
+        if (asked != null && tick - asked < 6) return;
         if (!player.isSneaking() || asked == null || tick - asked > 160) {
             raid.confirm.put(id, tick);
             lang.send(player, Msg.PIRATES_CONFIRM);

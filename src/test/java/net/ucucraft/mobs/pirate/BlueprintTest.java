@@ -2,7 +2,7 @@ package net.ucucraft.mobs.pirate;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -25,8 +25,9 @@ class BlueprintTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"sloop", "brig"})
-    void everyStationHasAFloor(String name) throws IOException {
+    @EnumSource(Kind.class)
+    void everyStationHasAFloor(Kind kind) throws IOException {
+        String name = kind.id();
         Blueprint plan = read(name);
         for (var posts : plan.posts.entrySet()) for (Blueprint.Point p : posts.getValue())
             assertEquals(p.y(), floor(plan, p), .3, name + " " + posts.getKey() + " " + p);
@@ -34,13 +35,34 @@ class BlueprintTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"sloop", "brig"})
-    void staysLightEnoughForAServer(String name) throws IOException {
+    @EnumSource(Kind.class)
+    void staysLightEnoughForAServer(Kind kind) throws IOException {
+        String name = kind.id();
         Blueprint plan = read(name);
-        assertTrue(plan.solids.size() < 130, "colliders " + plan.solids.size());
-        assertTrue(plan.parts.size() < 400, "displays " + plan.parts.size());
+        int most = switch (kind) {
+            case CUTTER -> 130;
+            case SLOOP, LUGGER -> 225;
+            case KETCH -> 260;
+            case BRIG -> 400;
+            case XEBEC -> 320;
+            case WRAITH -> 340;
+            case GALLEON -> 620;
+        };
+        assertTrue(plan.solids.size() < (kind == Kind.GALLEON ? 280 : 130), name + " colliders " + plan.solids.size());
+        assertTrue(plan.parts.size() <= most, name + " displays " + plan.parts.size());
         assertTrue(plan.solids.stream().allMatch(s -> s.size() <= 3), "a shulker cannot grow past 3");
         assertEquals(0, plan.guns.size() % 2);
+    }
+
+    /** A sailor is 1.95 tall. Nothing solid may stand in the space above a station. */
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void everyStationHasHeadroom(Kind kind) throws IOException {
+        Blueprint plan = read(kind.id());
+        for (var posts : plan.posts.entrySet()) for (Blueprint.Point p : posts.getValue()) for (Blueprint.Solid s : plan.solids) {
+            boolean over = Math.abs(s.x() - p.x()) < s.size() / 2 + .2 && Math.abs(s.z() - p.z()) < s.size() / 2 + .2;
+            assertFalse(over && s.y() < p.y() + 1.8 && s.y() + s.size() > p.y() + .35, kind + " " + posts.getKey() + " " + p + " is inside " + s);
+        }
     }
 
     @Test void reportsTheBrokenLine() {
