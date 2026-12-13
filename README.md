@@ -1,6 +1,6 @@
 # UCUCraft Mobs
 
-[Browse the 311 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
+[Browse the 347 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
 
 Targets Paper 26.4 build 61 and Java 25. BetterMob manages the native Minecraft mobs. UCUCraft puts a full animated BetterModel body over each one, hides the vanilla body, selects pools, applies combat traits, steers sea creatures, sends pirate ships, scales difficulty and runs swarms.
 
@@ -94,8 +94,8 @@ Operators with `mobs.command` and `mobs.command.test` can stand on flat ground a
 
 | Command | Action |
 |---|---|
-| `/ucm test auto` | Show all 311 in order for six seconds each. Stay facing an open spot. |
-| `/ucm test 87` | Jump to a number from 1 to 311. |
+| `/ucm test auto` | Show all 347 in order for six seconds each. Stay facing an open spot. |
+| `/ucm test 87` | Jump to a number from 1 to 347. |
 | `/ucm test sea_totality_creeper` | View an ID directly. Use Tab for suggestions. |
 | `/ucm test next` or `/ucm test prev` | Step through the current models or heads. |
 | `/ucm test live` | Replace the current model with an active version seven blocks ahead. Use an isolated test area. |
@@ -108,6 +108,6 @@ Operators with `mobs.command` and `mobs.command.test` can stand on flat ground a
 | `/ucm pirates sloop` or `/ucm pirates brig` | Call a pirate ship while you stand on or sit in a BlockShips vessel at sea. |
 | `/ucm pirates info` or `/ucm pirates clear` | List or remove pirate ships. Both work from console. |
 
-Single previews expire after two minutes. Leaving or changing worlds clears your test. Test mobs cannot drop loot or roll difficulty companions. Live mobs can damage players. The 89 player heads are preview-only, separate from the 311 models.
+Single previews expire after two minutes. Leaving or changing worlds clears your test. Test mobs cannot drop loot or roll difficulty companions. Live mobs can damage players. The 89 player heads are preview-only, separate from the 347 models.
 
 To send the BetterModel pack on join, publish the generated client ZIP and set `model-pack.url` and `model-pack.sha1` in UCUCraftMobs/config.yml. Run `/ucm reload` after updating them. Use a new URL and SHA-1 whenever the generated pack changes.

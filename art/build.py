@@ -70,8 +70,10 @@ def guide_entry(mob, data):
             tracks.append([index[uid], channels])
         clips[a['name']] = [a['length'], a['loop'] == 'loop', tracks]
     place = {'*': 'Event', '-': 'Pirate ship' if mob.pool == 'black_sails' else 'Encounter'}.get(mob.regions[0], {'~': 'Open water', '^': 'Underground', '+': 'Everyday'}.get(mob.regions[0][0], 'Region'))
+    if mob.role == 'fauna':
+        place = 'Animals'
     return dict(id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=mob.pool.replace('_', ' ').title(), place=place,
-                base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.pool in NEW_POOLS or mob.species == 'enderman' or mob.role in NEW_BODIES),
+                base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.pool in NEW_POOLS or mob.species == 'enderman' or mob.role in NEW_BODIES or mob.role == 'fauna'),
                 moves=[[x, build_pack.MOVES[x].label, build_pack.MOVES[x].text] for x in mob.moves],
                 size=data['resolution']['width'], png=data['textures'][0]['source'].split(',')[1],
                 bones=[[g['origin'], g['rotation'], parents[i]] for i, g in enumerate(data['groups'])], cubes=cubes, clips=clips)

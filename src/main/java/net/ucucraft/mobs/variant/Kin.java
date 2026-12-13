@@ -43,7 +43,7 @@ enum Kin {
 
     static Kin of(String role) {
         return switch (role) {
-            case "-", "plain", "sea" -> null;
+            case "-", "plain", "fauna", "sea" -> null;
             default -> valueOf(role.toUpperCase(Locale.ROOT));
         };
     }

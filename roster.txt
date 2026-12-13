@@ -394,3 +394,70 @@ skeleton stitch swift SkeletalMinion
 skeleton horns ember InfernalArcher | light=15 move=volley
 zombie hood hush VoidStalker | light=13
 zombie wings drain SwarmWraith
+
+# Keep the land's palette and habitat, with a separate roll for the animal itself.
+[fauna heartland]
+pig belt gentle Orchard Saddleback
+cow wreath gentle Buttercup Dairy
+
+[fauna westwood]
+pig tusks bristle Bristle Boar
+rabbit brush gentle Bramble Lop
+wolf ruff plain Oakmane Wolf
+
+[fauna silverbirch]
+sheep bark gentle Birch Fleece
+rabbit leaf gentle Catkin Hare
+
+[fauna stormcrown]
+cow fringe gentle Highland Cow
+sheep curl butt Crag Ram
+goat swept gentle Storm Ibex
+
+[fauna blackmere]
+pig reeds gentle Reedbed Mudhog
+chicken shield gentle Moorhen
+
+[fauna glacier]
+cow mantle gentle Glacier Musk Ox
+rabbit mittens gentle Snowshoe Hare
+goat frost gentle Rime Goat
+
+[fauna snowpine]
+pig curls gentle Woolly Hog
+chicken spats gentle Pine Ptarmigan
+
+[fauna shiverfjord]
+sheep kelp gentle Saltlock Sheep
+goat beard gentle Skerry Buck
+
+[fauna dunesea]
+pig warts gentle Dune Warthog
+cow hump gentle Sand Zebu
+sheep fat gentle Fat Tail Sheep
+rabbit sails gentle Fan Ear Jackrabbit
+
+[fauna aurum]
+cow paint gentle Painted Longhorn
+chicken crest dash Rust Roadrunner
+rabbit bands gentle Mesa Cottontail
+
+[fauna verdhollow]
+pig beard gentle Fig Beard Pig
+chicken train gentle Canopy Junglefowl
+
+[fauna wreckers]
+chicken comb gentle Tidepool Hen
+rabbit shell gentle Driftwood Lop
+
+[fauna palehollow]
+sheep veil gentle Lantern Veil Sheep
+chicken mantle gentle Raven Hen
+
+[fauna geodehaven]
+cow quartz gentle Amethyst Ox
+goat facets gentle Beryl Ibex
+
+[fauna mooshroom]
+chicken gills gentle Inkcap Hen
+rabbit cap gentle Puffball Bunny

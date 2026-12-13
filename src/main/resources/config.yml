@@ -7,6 +7,10 @@ enderman-variant-chance: 0.5
 everyday-variant-chance: 0.35
 # Clothed mobs allowed within 96 blocks of a new one.
 everyday-cap: 24
+# Local coats on new animals. Young inherit one parent's coat independently of this roll.
+fauna-variant-chance: 0.6
+# Maximum animal models within 96 blocks per player. The rest keep their coat for later.
+fauna-cap: 16
 # Lanterns, flames and crystals on mobs light up the blocks around them for players with the model pack.
 mob-light: true
 # Attacks beyond the vanilla bite and bow: charges, slams, spikes, banners. They never break blocks.

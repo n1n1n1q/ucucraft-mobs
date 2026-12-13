@@ -8,6 +8,7 @@ import numpy as np
 sys.path.append(__file__.replace('art/sheet.py', 'tools').replace('sheet.py', '../tools'))
 import build_pack
 import render
+import fauna_coats
 from kit import DESIGNS, Rig, finish
 
 ROSTER = {mob.slug: mob for mob in build_pack.roster()}
@@ -49,7 +50,7 @@ if __name__ == '__main__':
             cell = tuple(map(int, args.pop(0).split('x')))
         elif a == '--cols':
             columns = int(args.pop(0))
-        elif a.startswith('mobs_'):
+        elif a.startswith(('mobs_', 'fauna')):
             importlib.import_module(a); names += [d for d, v in DESIGNS.items() if v[0].__module__ == a]
         else:
             if a not in DESIGNS:
