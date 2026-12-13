@@ -11,16 +11,32 @@ import java.util.random.RandomGenerator;
 
 /** Index the generated content once. Event order is independent of Weather's iteration order. */
 final class Roster {
-    /** Role is "-" for mobs that keep their native AI, "elemental" for throwers and "sea" for open-water life. */
-    record Variant(String id, String pool, String species, String trait, String slug, String role, int weight) {
+    /** Role is "-" for mobs that keep their native AI, "elemental" for throwers, "sea" for open-water
+     * life, "plain" for ordinary mobs in other clothes and the name of a Kin for a body of its own. Light is the block light it gives off, and flare what a burning fuse
+     * raises it to, zero for no change. Small and large bound the share of its drawn size. */
+    record Variant(String id, String pool, String species, String trait, String slug, String role, int weight, int light, String spawn, List<Move> moves,
+                   double small, double large, int flare) {
+        /** How this one turned out. The same mob keeps its size after a reload, and most are close to the middle. */
+        double size(UUID id) {
+            var dice = new SplittableRandom(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
+            return small + (large - small) * (dice.nextDouble() + dice.nextDouble()) / 2;
+        }
+        /** Null for a body that follows a vanilla mob. */
+        Kin kin() { return Kin.of(role); }
         String model() { return "sea_" + slug; }
         boolean elemental() { return role.equals("elemental"); }
         boolean sea() { return role.equals("sea"); }
+        boolean salamander() { return role.equals("salamander"); }
+        boolean plain() { return role.equals("plain"); }
+        boolean voiced() { return kin() != null; }
     }
     private record Key(String pool, String species) {}
     private final Map<Key, List<Variant>> pools = new HashMap<>();
     private final Map<String, String> regions = new HashMap<>();
     private final Map<String, String> biomes = new HashMap<>();
+    /** Cave biome to its own pool. "any" applies everywhere underground and "deep" below Y 0. */
+    private final Map<String, String> caves = new HashMap<>();
+    private final Map<String, List<Variant>> everyday = new HashMap<>();
     private final Map<String, List<Variant>> waters = new HashMap<>();
     final Map<String, Variant> byId = new LinkedHashMap<>();
     private final Set<String> species = new HashSet<>();
@@ -30,11 +46,19 @@ final class Roster {
         try (var reader = new BufferedReader(new InputStreamReader(source, StandardCharsets.UTF_8))) {
             for (String line; (line = reader.readLine()) != null;) {
                 String[] row = line.split("\t");
-                Variant v = new Variant(row[0], row[1], row[3], row[4], row[5], row[6], Integer.parseInt(row[8]));
+                Variant v = new Variant(row[0], row[1], row[3], row[4], row[5], row[6], Integer.parseInt(row[8]),
+                        Integer.parseInt(row[9]), row[10], row[11].equals("-") ? List.of()
+                        : Arrays.stream(row[11].split(",")).map(m -> Move.valueOf(m.toUpperCase(Locale.ROOT))).toList(),
+                        Double.parseDouble(row[12].split(",")[0]), Double.parseDouble(row[12].split(",")[1]), Integer.parseInt(row[13]));
                 if (byId.put(v.id(), v) != null) throw new IllegalArgumentException(v.id());
                 if (row[2].equals("-")) continue;
                 if (row[2].startsWith("~")) {
                     waters.computeIfAbsent(row[2].substring(1), k -> new ArrayList<>()).add(v);
+                    continue;
+                }
+                if (v.plain()) {
+                    species.add(v.species());
+                    everyday.computeIfAbsent(v.species(), k -> new ArrayList<>()).add(v);
                     continue;
                 }
                 // An elemental has no native counterpart, so it takes the place of the listed spawns.
@@ -43,6 +67,7 @@ final class Roster {
                     pools.computeIfAbsent(new Key(v.pool(), replaced), k -> new ArrayList<>()).add(v);
                 }
                 if (row[2].equals("*")) events.add(v.pool());
+                else if (row[2].startsWith("^")) caves.put(row[2].substring(1), v.pool());
                 else for (String region : row[2].split(",")) regions.put(region, v.pool());
             }
         } catch (IOException e) {
@@ -61,6 +86,25 @@ final class Roster {
     List<Variant> regional(String region, String biome, String type) {
         var pool = options(regions.get(region), type);
         return pool.isEmpty() ? options(biomes.get(biome), type) : pool;
+    }
+
+    boolean cave(String biome) {
+        return caves.containsKey(biome.substring(biome.indexOf(':') + 1)) || biome.equals("minecraft:deep_dark");
+    }
+
+    /** General cave mobs, plus the kinds that belong to this cave biome, to the deep and to a region of geodes. */
+    List<Variant> underground(String region, String biome, int y, String type) {
+        var found = new ArrayList<>(options(caves.get("any"), type));
+        String own = caves.get(biome.substring(biome.indexOf(':') + 1));
+        if (own != null) found.addAll(options(own, type));
+        if (y < 0 || biome.equals("minecraft:deep_dark")) found.addAll(options(caves.get("deep"), type));
+        if ("geodehaven".equals(regions.get(region))) found.addAll(options("geodehaven", type));
+        return found;
+    }
+
+    /** Other clothes for an ordinary mob of this kind. */
+    List<Variant> everyday(String type) {
+        return everyday.getOrDefault(type, List.of());
     }
 
     List<Variant> options(String pool, String type) {

@@ -4,19 +4,81 @@
 
 ## Ordinary spawns
 
-The 91 regional variants share 15 habitats across 32 map regions. The default chance is 18% per eligible natural Overworld spawn. Natural Resources selects the habitat from the authored region. If the species has no match, the actual biome selects a fallback. Mushroom fields use the two peaceful grazers. Hostile variants use normal distance despawning.
+The 113 regional variants share 15 habitats across 32 map regions. The default chance is 18% per eligible natural Overworld spawn, and 50% for endermen because few of them spawn. Natural Resources selects the habitat from the authored region. If the species has no match, the actual biome selects a fallback. Mushroom fields use the two peaceful grazers. Hostile variants use normal distance despawning.
 
 A replacement runs one tick later and needs a matching BetterMob definition and loaded BetterModel asset. A failed lookup leaves the original alone. Replacements receive a new entity ID, carry over active effects and use the new definition's equipment. Named, hurt, mounted, leashed and baby mobs are skipped. Managed encounters, spawners and unrelated custom spawns never enter the natural roll.
 
+## Caves
+
+Underground means a cave biome, or a dark spot more than eight blocks below the surface. There, 30% of natural spawns become one of the 59 cave mobs. Surface regions and storms have no effect. Earthquakes and eruptions do.
+
+| Where | Kinds |
+|---|---|
+| Every cave | 29, such as the Lost Miner, the Blasting Creeper, three salamanders, the newt clan, the Cave Golem and the Hungry Chest |
+| Dripstone, lush, ice and sulfur caves | Four to six more in each |
+| Below Y 0 and in the deep dark | Nine more, among them the Sculk Strider and the Deep Borer |
+| Under the Geodehaven regions | The geode mobs of the surface as well |
+
+## Everyday mobs
+
+A natural mob that stays ordinary has a 35% chance to wear something else. There are 32 outfits for zombies, skeletons, creepers, spiders, endermen, drowned, husks, strays and bogged. Only the look changes. Health, damage, drops and the place in the mob cap stay vanilla. Mobs with armor, an unusual weapon or an offhand item are left alone, so that players can see the gear. Clothes survive chunk unloads and restarts.
+
 ## Event spawns
 
-Weather's location API gates the 75 event variants. The first active event with a matching species in roster order wins. Each eligible spawn rolls once at 65%. A failed event roll stays ordinary. Eclipse reinforcements tagged by Weather always use the eclipse pool for that roll, with Weather's buffs preserved. Both local and global eruptions use the volcanic set.
+Weather's location API gates the 90 event variants. The first active event with a matching species in roster order wins. Each eligible spawn rolls once at 65%. A failed event roll stays ordinary. Eclipse reinforcements tagged by Weather always use the eclipse pool for that roll, with Weather's buffs preserved. Both local and global eruptions use the volcanic set.
 
 Daylight sandstorms also roll once every 30 seconds per exposed survival or adventure player. A patrol is one husk or skeleton about 26 blocks away in the same storm. The destination must already be loaded, inside the world border and at least 16 blocks from players. Eight nearby monsters within 48 blocks suppress the attempt. Set `sandstorm-patrols` to false to remove these additional attempts.
 
 The blood moon is a spawn schedule. It leaves the sky unchanged. By default it runs from tick 13000 through 22999 on Overworld days 0, 24, 48 and so on. `blood-moon-every` counts eight-day lunar cycles. Zero turns off this fallback. An explicit `blood_moon` from Weather also activates the pool. Existing mobs keep their identity after an event ends.
 
-The 34 specialized creepers keep their normal blast damage. Their burst clears the block damage list and adds a short effect only to visible players within four blocks. Other attack traits trigger on damaging hits, including projectiles. The four remaining models serve difficulty extras and swarms. Swarm drops use their own reward table.
+The 43 themed creepers keep their normal blast damage. Their burst clears the block damage list and adds a short effect only to visible players within four blocks. Other attack traits trigger on damaging hits, including projectiles. The four remaining models serve difficulty extras and swarms. Swarm drops use their own reward table.
+
+## Creatures with a body of their own
+
+35 creatures are not a vanilla mob in other clothes. They replace a share of the natural spawns in their pool and have their own drops and sounds.
+
+| Creature | Where | How it fights |
+|---|---|---|
+| Newts (8) | Caves, Blackmere | Stalk unseen in the colour of the ground, throw spears, spit, pull with the tongue. The Mystic heals the others. |
+| Tortoises (4) | Glacier, Verdhollow, Geodehaven, caves | Pull into the shell, then roll and bounce |
+| Golems (4) | Stormcrown, Geodehaven, eruptions, caves | Throw blocks and shake the ground. Jump over the wave. |
+| Sporelings (3) | Westwood, caves | Breathe spores |
+| Mimics (4) | Caves, snow, coast, Palehollow | Look like a chest until you come close |
+| Snappers (3) | Verdhollow, lush caves, blood moon | Rooted. Snap at four blocks. |
+| Antlions (3), the Dune Borer | Dunesea, sandstorms, earthquakes | Dig in and come up under you |
+| Wasps (2), imps (2), the Cliff Harpy | Heartland and Verdhollow, events, Stormcrown | Fly. Wasps dive, imps throw fire, the harpy throws feathers. |
+
+## Size and build
+
+No two mobs of a kind are quite the same height. Each one gets a size from a range when it spawns and keeps it. Most are near the middle. The range comes from the land.
+
+| Land | Share of the drawn size | Why |
+|---|---|---|
+| Glacier, Snowpine, cold snaps, aurora | 100 to 110% | A large body keeps its heat |
+| Dunesea, sandstorms, heat waves | 100 to 110% | Tall and lean bodies shed heat |
+| Westwood, Silverbirch, Heartland, Aurum, Palehollow | 96 to 108% | Open ground and enough food |
+| Stormcrown | 92 to 100% | Thin air and steep ground favour a short, deep-chested body |
+| Shiverfjord | 93 to 102% | Cold water feeds larger divers than the warm coast |
+| Wreckers, Verdhollow, Blackmere | 86 to 99% | Islands, thick growth and poor soil keep people small |
+| Caves | 86 to 100% | Low tunnels |
+
+Spiders and crabs go the other way. Warm damp places grow them up to 118% and frost keeps them down to 82%. The numbers are in `PEOPLE`, `CRAWLERS` and `ONES` in `tools/build_pack.py`.
+
+Hitboxes follow the size. Zombies and skeletons stop at two blocks, so even tall ones fit through a door.
+
+Zombies also come stout, broad or gaunt, and skeletons with heavy or thin bones. Golems differ in stature: the Cave Golem is short and wide, the Crystal Golem tall and narrow, the Magma Golem sags under its own weight and the Boulder Golem stands between them.
+
+## Fuses
+
+Every regional creeper blows up in its own way. The keg of a Powder Monkey swells while the creeper inside does not, the cap of a Puffball balloons, a Leech Creeper runs dry while its leeches fill up, and an Hourglass Creeper turns its glass over. Many change colour in quickening flashes, and 24 of them throw more and more light on their surroundings. The fuse time and the blast are the same as vanilla.
+
+## Special moves
+
+157 mobs have one or two moves beyond the bite or the bow: miners swing the pick down, horned mobs charge, dripstone mobs raise a line of spikes, spiders leap or shoot webs, endermen appear behind you. Each has a sound and a wind-up of at least 0.4 seconds and then rests for several seconds. Two mobs do not start a move on the same player at the same moment. Damage follows the mob's attack strength, so country scaling applies. No move breaks blocks.
+
+Nine heralds carry a banner or a horn. Their call makes monsters within 12 blocks faster and 30% stronger for eight seconds. Affected mobs carry a spark in the herald's colour. Kill the herald first.
+
+Set `special-moves` to false in `config.yml` to turn all moves off.
 
 ## Elementals
 

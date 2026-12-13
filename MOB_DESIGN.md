@@ -18,7 +18,7 @@ A mob is finished when every line here is true.
 ### Silhouette
 
 - You can name it from its black outline at 20 blocks. Run the sheet tool small and squint.
-- It keeps the proportions of its vanilla body, because the hitbox and the movement stay vanilla.
+- It keeps the proportions of its vanilla body, because the hitbox and the movement stay vanilla. A creature with a body of its own (see below) sets both itself.
 - One large shape does the work: a hat, a barrel, antlers, a shell. Add two or three small details and stop.
 - It reads from the back and the side too. Players see more backs than fronts.
 
@@ -29,7 +29,7 @@ A mob is finished when every line here is true.
 - Three materials at most cover most of the body. One small accent colour sits near the face or the weapon.
 - The light comes from above. Undersides and the lower edge of cloth are darker.
 - The face is readable: eyes have the strongest contrast on the body.
-- Glow is for eyes, flames, lanterns and magic only.
+- Glow is for eyes, flames, lanterns and magic only. In the dark a glowing part also lights the blocks around the mob. `build.py` works out the level from the size and brightness of the glow and writes it to `roster.txt` as `light=`.
 - The body is fully opaque. Alpha is 0 or 255, never between. The vanilla mob underneath is hidden and nothing may rely on it.
 
 ### Originality
@@ -46,12 +46,14 @@ A mob is finished when every line here is true.
 
 ### Animation
 
-Every mob needs these four clips. `finish()` creates good defaults for the standard bodies.
+Every mob needs `idle`, `walk`, `spawn`, `hurt` and `death`. Hunters also need `chase`. `finish()` creates good defaults for the standard bodies.
 
 | Clip | Rule |
 |---|---|
 | `idle` | Loops. About 4 seconds of breathing, never a frozen pose. |
 | `walk` | Loops. Drawn for 0.1 blocks per tick. The plugin speeds it up or slows it down to match the ground. |
+| `chase` | Loops. The whole body, legs included, while it runs at a target. Peaceful and sea mobs do not need it. |
+| `spawn` | At most 1.7 seconds. How it enters the world. It ends in the pose that `idle` starts with. |
 | `hurt` | About 0.3 seconds. |
 | `death` | At most 1 second. The server removes a dead mob after 20 ticks. |
 
@@ -65,7 +67,8 @@ These depend on the body.
 | Bogged | `aggro`, `shoot` |
 | Stray and elementals | `shoot`, `attack` |
 | Creeper | `swell` |
-| Spider, silverfish | `attack` |
+| Spider, silverfish | `attack`. Crabs strike with their claws, not with a body lunge. |
+| Enderman | `aggro`, `attack`, `carry` |
 | Mooshroom | `graze` |
 | Pirate that boards | `leap`, looping. Gunners, boatswains and captains also use `shoot`. |
 
@@ -73,14 +76,76 @@ These depend on the body.
 - An attack has a wind-up the player can see, a fast hit and a slower return. The hit lands before the middle of the clip.
 - Weight moves first. Hips and body turn before the arm.
 - Loose parts such as cloth, chains and tails lag behind the body. Give their bone a `sway` and the idle and walk clips move it for you.
-- Clips layer by priority: aim 10, swim 15, hurt 20, strike 30, swell and leap 40. **BetterModel plays `death` itself at the lowest priority.** If you add a new clip that can still be running when the mob dies, add its name to the list in `Bodies.death`. Otherwise it hides the death and leaves a statue.
+- Arms and legs layer. `aggro`, `carry`, `attack`, `shoot` and `hurt` should move only the parts they need, so the legs keep running under them. All other clips move the whole body.
+- Every child of a moving bone needs a key in that clip, or it starts late and a head hangs in the air while the body falls. The exporter adds the missing keys. A test checks it.
+- Clips layer by priority: aim 10, chase 12, carry 13, swim 15, hurt 20, strike 30, special move 35, swell and leap 40, spawn 60. **BetterModel plays `death` itself at the lowest priority.** If you add a new clip that can still be running when the mob dies, add its name to the list in `Bodies.death`. Moves are cleared there by themselves. Otherwise it hides the death and leaves a statue.
+
+### Arrival
+
+The spawn style comes from the body and the pool. Choose another with `spawn=` in `roster.txt`. The clips are in `art/arrivals.py`, the dust and sounds in `Arrivals.java`. A mob cannot move, attack or be hurt until it has arrived.
+
+| Style | Used by |
+|---|---|
+| `dig`, `sprout`, `slither` | Zombies and husks, creepers, and salamanders, out of the ground |
+| `gather` | Skeletons, bone by bone with the skull last |
+| `thread`, `burst` | Spiders on a thread, crabs and trapdoor hunters from below |
+| `warp` | Endermen, also after each teleport |
+| `whirl`, `tide`, `swirl` | Desert mobs, drowned and elementals |
+| `shade`, `drift`, `crash` | Eclipse, aurora and meteor mobs |
+| `vault`, `surface`, `bloom`, `swoop` | Pirates and sea life |
+
+### Build and size
+
+`build=` in `roster.txt` picks `stout`, `broad` or `gaunt` for a zombie body and `heavy` or `thin` for a skeleton, and `plain` keeps the ordinary one. Without it `physique` in `tools/build_pack.py` chooses by trait and land. Draw the mob in ordinary proportions. `art/builds.py` reshapes torso and limbs afterwards and moves clothes and tools along.
+
+Size comes from the land as well. Use `size=0.9-1.05` to set a range yourself. Endermen must stay under 1.07, because the hidden body has to fit under three blocks.
+
+### Fuses
+
+A new creeper needs an entry in `art/fuses.py`, or it swells like the vanilla one, which only everyday creepers may do. Ask which part of it would burst and let only that part grow.
+
+- `grow` swells named cubes, `beat` pumps them, `split` gives them a bone of their own to turn or move.
+- `flash` blinks in another colour. It is a second skin hidden just inside the first, so use it on solid unrotated cubes.
+- `flare=15` in the roster is the light level at the end of the fuse.
+- The clip is 1.5 seconds, the same as the vanilla fuse.
 
 ### Behaviour
 
 - One trait, from the table below. One readable effect is better than three.
 - Stats stay near the vanilla body. Country and gear scaling come on top.
 - No block damage, ever. Creeper bursts clear their block list.
-- A mob that needs a special attack gets a warning first: a sound, a pose and at least half a second.
+- A special move is announced by a sound and a pose at least 8 ticks before it lands. A player who watches can step aside, jump or raise a shield.
+- Mobs with the same body should not all fight alike. The move follows from what the mob carries or is made of.
+
+### Special moves
+
+Add them with `move=slam,guard` in `roster.txt`. `Moves.java` runs them, `Move.java` holds range and timing, and `art/moves.py` draws a wind-up for every body. The moment of impact is `lands` in `MOVES` in `tools/build_pack.py`, and a test compares it with the Java table. Pirates, sea life and everyday mobs have none.
+
+| Move | For | What the player can do |
+|---|---|---|
+| `slam` | Picks, hammers and heavy tools | Step back or to the side |
+| `lunge`, `spikes` | Spears and fangs, dripstone, ice and cactus | Step to the side. The line is marked before it hits |
+| `charge`, `roll` | Horned mobs, shells | Step aside. A mob that charges into a wall is stunned |
+| `pounce`, `dive` | Spiders and chests, fliers | Keep moving |
+| `spin`, `breath` | Loose arms, kilns and spores | Back off |
+| `quake` | Golems | Jump over the wave |
+| `hurl`, `bomb` | Strong arms, blasting gear | Leave the red circle |
+| `spit`, `volley`, `web`, `hook` | Ranged mobs | Cover or a shield |
+| `guard` | Shells and claws | Hit from behind |
+| `burrow`, `blink` | Diggers, endermen | Leave the boiling ground, turn around |
+| `roar` | Beasts of the dark | Stay out of 7 blocks |
+| `rally`, `mend` | Banners, horns and mystics | Kill the herald first |
+| `hide` | Newts and mimics | Look twice at a lone chest |
+
+A new move needs an entry in `MOVES`, one in `Move`, a drawing in `art/moves.py` for each body that uses it and its effect in `Moves.java`. A move that lasts also has a looping clip with `_on` after its name.
+
+### Bodies of their own
+
+Newts, tortoises, golems, sporelings, mimics, snappers, antlions, borers, wasps, imps and harpies do not follow a vanilla mob. They are drawn in `art/beasts.py` and `art/beasts2.py`. A hidden zombie, husk or silverfish only lends targeting and a hitbox. `Kin.java` sets size, movement, sounds and drops, and `KIN` in `tools/build_pack.py` sets health, speed and damage.
+
+- Give it `role=newt from=zombie,drowned` in the roster. `from` lists the natural spawns it can replace.
+- A flier has gravity off and `Moves.fly` steers it. A snapper is rooted.
+- Take the idea of a creature from elsewhere if you like, never its drawing.
 
 ### Hidden vanilla bodies
 
@@ -88,7 +153,8 @@ The client still draws some parts of an invisible mob, so the choice of body mat
 
 | Body | Catch |
 |---|---|
-| Spider | Its eyes glow through. The head must be a solid box around them. A test checks this. |
+| Spider | Its eyes glow through. The head must be a solid box around them. A test checks this. While it arrives the hidden body is tiny. Never resize a hidden body at once, because the model rides on it and would sink for a moment. |
+| Enderman | Its eyes glow through too. The solid `maw` inside the head hides them, so the head bone stays still and only `skull` lifts in a scream. A test checks every clip. |
 | Silverfish | Has no glowing eyes. Use it for crabs, rats and other low creatures. Scaled to 2.4. |
 | Stray | Used for elementals. Its arrows become a thrown item, set in `Throws.java`. |
 | Dolphin, cod, turtle, parrot | For sea life. Their AI is off and `Voyages.java` steers them. |
@@ -107,7 +173,7 @@ zombie hood sturdy Peat Cutter
 
 The line is body, headdress, trait, name. Names use letters and spaces only. The slug is the name in lower case with underscores, and the in-game ID is `sea_` plus the slug. The headdress word is a note for the artist.
 
-The pool header holds three colours and the regions. `*` marks an event, `~` open water and `-` mobs that only an encounter spawns. Options go after a bar: `| role=elemental from=zombie,skeleton weight=1`. The default weight is 4.
+The pool header holds three colours and the regions. `*` marks an event, `~` open water, `^` a cave biome and `-` mobs that only an encounter spawns. `^any` is every cave, `^deep` is below Y 0 and `+any` holds ordinary mobs in other clothes. Options go after a bar: `| role=elemental from=zombie,skeleton weight=1`. The default weight is 4. An everyday mob uses the trait `plain` and keeps its vanilla strength and drops.
 
 | Trait | Effect |
 |---|---|
@@ -118,6 +184,7 @@ The pool header holds three colours and the regions. `*` marks an event, `~` ope
 | `frost`, `ember`, `spore`, `drain` | Chill, fire, poison, weakness |
 | `gust` | Pushes away |
 | `gentle`, `calm`, `fortune` | Harmless. Fortune also gives Luck to sailors |
+| `plain` | None. For everyday mobs |
 
 A sea creature also needs a health and damage pair in `SEA` in `tools/build_pack.py`, and a row in `SeaLife.java` for its mood, size, speed, depth and loot.
 
@@ -140,7 +207,7 @@ def _(m):
     block(m, 'arm_r', (6, 12, -3), (1, 1, 14), OAK, name='shaft', edge=0); block(m, 'arm_r', (6, 11.5, -11.5), (3, 1, 5), DARKIRON, name='blade', edge=0)
 ```
 
-`kit.py` has the shared materials and `paint.py` the textures they use, such as `cloth`, `bark` or `metal`. `rigs.py` and `creatures.py` have the bodies. `parts.py` has hats, hoods, tools, plants and growths. `block` adds a single cube to a bone. Keywords in `@mob(...)` change the animation. Here `arm_r=28` lowers the arm that carries the spade. Others are `lean`, `cycle`, `blade` and `leap`. They are read in `finish()`.
+`kit.py` has the shared materials and `paint.py` the textures they use, such as `cloth`, `bark` or `metal`. `rigs.py`, `creatures.py` and `bodies.py` have the bodies. `parts.py` has hats, hoods, tools, plants and growths. `block` adds a single cube to a bone. Keywords in `@mob(...)` change the animation. Here `arm_r=28` lowers the arm that carries the spade. Others are `lean`, `cycle`, `blade` and `leap`. They are read in `finish()`.
 
 ### 3. Look at it
 
@@ -163,7 +230,7 @@ cp build/sea/BESTIARY.md .
 sh gradlew build
 ```
 
-The tests check the required clips, loop ends, clip lengths, opaque textures, texture bounds, distinct textures and spider eyes. Run the strict parser from the README too. BetterModel accepts less than Blockbench does.
+The tests check the required clips, loop ends, clip lengths, opaque textures, texture bounds, distinct textures, legs that move in `walk` and `chase`, spawn clips that end at rest, and spider and enderman eyes. Run the strict parser from the README too. BetterModel accepts less than Blockbench does.
 
 ### 5. Play with it
 
@@ -172,6 +239,7 @@ Install it on a test server and use the real client. A render does not show timi
 - `/ucm test sea_peat_cutter` to walk around it. Then `/ucm test act attack` and each other clip.
 - `/ucm test live` to fight it. Watch the feet while it walks, the wind-up before it hits and the fall when it dies.
 - Look for parts of the vanilla mob, flickering surfaces and a head that turns the wrong way.
+- Watch it arrive and then chase something.
 - See it at dawn, at night and in rain, among the mobs it will spawn with.
 
 ### 6. Ship it
@@ -184,6 +252,7 @@ The plugin, `sea.yml`, the models and the client pack go out together. A model c
 |---|---|
 | Two bodies on one mob | `Model` is missing from the YAML. It must be present and empty: `Model: ''`. The generator does this. |
 | Statue left after a kill | A clip is missing from the list in `Bodies.death`. |
+| Legs freeze while it aims or attacks | The clip moves the legs, or a new partial clip is missing from `PARTIAL` in `Bodies.java`. |
 | Feet slide | The walk was drawn for another speed, or a mob on a ship is not reported through `carried`. |
 | Face is one flat colour | The eye and face letters in the face drawing use the same colour. |
 | Hook or chain sinks into the ground | The part is longer than the arm's height in the `attack` or `shoot` pose. Check poses, not only idle. |

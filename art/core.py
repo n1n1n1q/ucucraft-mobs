@@ -205,6 +205,16 @@ class Model:
                 entry['keyframes'].append(dict(
                     uuid=self.uid('key', name, bone, channel, n), channel=channel, time=round(time, 4),
                     interpolation='linear', data_points=[dict(zip('xyz', (str(round(float(v), 3)) for v in value)))]))
+        # BetterModel hands untracked children of a moving bone one shared empty frame. When that is also the frame they
+        # already show, it skips the switch, and a head hangs in the air while the body falls. A key with the pose that idle starts from prevents that.
+        def moved(bone):
+            while bone := self.bones[bone]['parent']:
+                if ids[bone] in animators: return True
+        for bone in [b for b in self.bones if ids[b] not in animators and moved(b)]:
+            idle = {c: t(0) if callable(t) else t[0][1] for (b, c), t in self.anims['idle']['tracks'].items() if b == bone}
+            animators[ids[bone]] = dict(name=bone, type='bone', keyframes=[dict(
+                uuid=self.uid('key', name, bone, channel, 'rest'), channel=channel, time=0, interpolation='linear',
+                data_points=[dict(zip('xyz', (str(round(float(v), 3)) for v in value)))]) for channel, value in (idle or {'rotation': (0, 0, 0)}).items()])
         return dict(name=name, uuid=self.uid('anim', name), loop='loop' if anim['loop'] else 'once', override=False,
                     length=length, snapping=20, animators=animators)
 

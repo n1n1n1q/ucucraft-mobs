@@ -3,6 +3,7 @@ import argparse
 import base64
 import importlib
 import json
+import math
 import re
 import sys
 import zlib
@@ -19,6 +20,25 @@ from sheet import build as draw
 
 for module in sorted(HERE.glob('mobs_*.py')):
     importlib.import_module(module.stem)
+
+
+# What the field guide marks as new. Clear it when players have had time to meet them.
+NEW_POOLS = {'black_sails', 'caves', 'dripstone_caves', 'lush_caves', 'ice_caves', 'sulfur_caves', 'the_deep', 'everyday'}
+NEW_BODIES = set(build_pack.KIN) - {'elemental', 'salamander'}
+# Glow that is meant to be seen, not to see by.
+DIM = {'eyes', 'eye', 'lens', 'slit', 'tendril', 'spot', 'rim'}
+
+
+def light(model):
+    """Block light a mob gives off, from the size and strength of its flames, lamps and crystals."""
+    parts = {}
+    for c in model.cubes:
+        if c.glow and c.name not in DIM and c.name != 'flash':
+            w = sorted(c.size)
+            level, area = parts.get(c.name, (0, 0))
+            parts[c.name] = max(level, c.glow), area + w[2] * max(w[1], .1)
+    best = max((min(level, 6 + 2.2 * math.log2(max(1, area))) for level, area in parts.values()), default=0)
+    return int(best) if best >= 5 else 0
 
 
 def guide_entry(mob, data):
@@ -48,23 +68,27 @@ def guide_entry(mob, data):
                 channels.setdefault(k['channel'][0], []).append([k['time'], float(p['x']), float(p['y']), float(p['z'])])
             tracks.append([index[uid], channels])
         clips[a['name']] = [a['length'], a['loop'] == 'loop', tracks]
-    place = {'*': 'Event', '-': 'Pirate ship' if mob.pool == 'black_sails' else 'Encounter'}.get(mob.regions[0], 'Open water' if mob.regions[0][0] == '~' else 'Region')
+    place = {'*': 'Event', '-': 'Pirate ship' if mob.pool == 'black_sails' else 'Encounter'}.get(mob.regions[0], {'~': 'Open water', '^': 'Underground', '+': 'Everyday'}.get(mob.regions[0][0], 'Region'))
     return dict(id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=mob.pool.replace('_', ' ').title(), place=place,
-                base={'elemental': 'elemental', 'sea': 'sea creature'}.get(mob.role, 'rat' if mob.slug == 'bilge_rat' else 'crab' if mob.species == 'silverfish' else mob.species), trait=build_pack.TRAITS[mob.trait],
+                base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.pool in NEW_POOLS or mob.species == 'enderman' or mob.role in NEW_BODIES),
+                moves=[[x, build_pack.MOVES[x].label, build_pack.MOVES[x].text] for x in mob.moves],
                 size=data['resolution']['width'], png=data['textures'][0]['source'].split(',')[1],
                 bones=[[g['origin'], g['rotation'], parents[i]] for i, g in enumerate(data['groups'])], cubes=cubes, clips=clips)
 
 
 def build(out):
     build_pack.build(out)
-    entries = []
+    entries, wrong = [], {}
     with ZipFile(out / 'sea-content.zip', 'w', ZIP_DEFLATED) as pack:
         def write(name, text):  # Fixed timestamps keep rebuilds byte-identical.
             info = ZipInfo(name, (2026, 1, 1, 0, 0, 0))
             info.compress_type = ZIP_DEFLATED
             pack.writestr(info, text)
         for mob in build_pack.roster():
-            text = dump(draw(mob.slug))
+            model = draw(mob.slug)
+            text = dump(model)
+            if light(model) != mob.light:
+                wrong[mob.name] = light(model)
             write(f'BetterModel/models/sea_{mob.slug}.bbmodel', text)
             entries.append(guide_entry(mob, json.loads(text)))
         write('BetterMob/mobs/sea.yml', (out / 'sea.yml').read_text())
@@ -72,9 +96,30 @@ def build(out):
     page = (HERE / 'guide.html').read_text()
     (out / 'field-guide.html').write_text(page.replace('__MODELS__', payload))
     print(f'{len(entries)} models drawn')
+    return wrong
+
+
+def declare_light(wrong):
+    """The index is built without numpy, so the roster carries the number."""
+    path = build_pack.ROOT / 'roster.txt'
+    out = []
+    for line in path.read_text().splitlines():
+        head, bar, extra = line.partition(' | ')
+        name = head.split(' ', 3)[-1]
+        if not line.startswith(('#', '[')) and name in wrong:
+            options = [o for o in extra.split() if not o.startswith('light=')] + ([f'light={wrong[name]}'] if wrong[name] else [])
+            line = head + (' | ' + ' '.join(options) if options else '')
+        out.append(line)
+    path.write_text('\n'.join(out) + '\n')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, default=build_pack.ROOT / 'build' / 'sea')
-    build(parser.parse_args().output)
+    folder = parser.parse_args().output
+    changed = build(folder)
+    if changed:
+        declare_light(changed)
+        build_pack.build(folder)
+        build(folder)
+        print(f'light= updated in roster.txt for {len(changed)} mobs')

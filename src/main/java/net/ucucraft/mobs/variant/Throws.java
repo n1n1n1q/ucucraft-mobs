@@ -3,17 +3,22 @@ package net.ucucraft.mobs.variant;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 /** Clumps of sand, ice or embers. A hit deals the thrower's attack damage, so difficulty scaling applies. */
 final class Throws implements Listener {
     private static final String TAG = "ucm_throw";
+    /** Extra tags: a web, and a hit that counts for a percentage of the thrower's damage. */
+    static final String WEB = "ucm_web", SHARE = "ucm_share_";
 
     static Snowball launch(LivingEntity shooter, Location from, Vector velocity, ItemStack look) {
         return from.getWorld().spawn(from, Snowball.class, ball -> {
@@ -46,7 +51,12 @@ final class Throws implements Listener {
         ball.getWorld().spawnParticle(Particle.ITEM, ball.getLocation(), 14, .15, .15, .15, .08, ball.getItem());
         if (event.getHitEntity() instanceof LivingEntity victim && ball.getShooter() instanceof LivingEntity shooter && victim != shooter) {
             var power = shooter.getAttribute(Attribute.ATTACK_DAMAGE);
-            victim.damage(power == null ? 3 : power.getValue(), shooter);
+            double share = ball.getScoreboardTags().stream().filter(t -> t.startsWith(SHARE)).findFirst().map(t -> Integer.parseInt(t.substring(SHARE.length())) / 100.0).orElse(1.0);
+            victim.damage((power == null ? 3 : power.getValue()) * share, shooter);
+            if (ball.getScoreboardTags().contains(WEB) && !(victim instanceof Player player && player.isBlocking())) {
+                victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 50, 4));
+                victim.getWorld().spawnParticle(Particle.ITEM_COBWEB, victim.getLocation().add(0, .8, 0), 40, .4, .6, .4, .02);
+            }
         }
     }
 }

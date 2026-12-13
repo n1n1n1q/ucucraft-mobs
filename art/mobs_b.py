@@ -1,5 +1,6 @@
 """Glacier, Snowpine, Shiverfjord, Dunesea, Aurum and Verdhollow."""
 from kit import *
+from bodies import crab
 from mobs_a import AMBER, drowned, lily, quiver, rose
 
 # ------------------------------------------------------------ Glacier
@@ -248,15 +249,15 @@ def _(m):
 @mob('Anchor Bearer', arm_r=20, arm_l=20, lean=0)
 def _(m):
     drowned(m, SEASKIN, M('#6d5a48', 'cloth'), KELP, eye='#8ff0e0', hem=9)
-    # An iron anchor lashed across the back.
-    block(m, 'body', (0, 8, 4), (2, 22, 2), RUSTIRON, name='shank'); block(m, 'body', (0, 27, 4), (10, 2, 2), RUSTIRON, name='stock'); block(m, 'body', (0, 30, 4), (4, 3, 1), RUSTIRON, name='ring')
+    # An iron anchor, carried by the shank and swung like a hammer.
+    block(m, 'arm_r', (6, 11, -5), (2, 2, 16), RUSTIRON, name='shank'); block(m, 'arm_r', (6, 11, 2.4), (2, 8, 2), RUSTIRON, name='stock'); block(m, 'arm_r', (6, 10.5, 4.4), (1, 3, 3), RUSTIRON, name='ring')
     for k in (1, -1):
-        block(m, 'body', (3.4 * k, 7.4, 4), (6, 2, 2), RUSTIRON, rot=(0, 0, 22.5 * k), name='arm'); block(m, 'body', (7 * k, 9.4, 4), (3, 4, 2), RUSTIRON, rot=(0, 0, -22.5 * k * 0), name='fluke')
+        block(m, 'arm_r', (6, 12 + 3 * k - 1.5, -12.4), (2, 5, 2), RUSTIRON, rot=(-22.5 * k, 0, 0), name='arm'); block(m, 'arm_r', (6, 12 + 6 * k - 1.5, -10.4), (3, 3, 4), RUSTIRON, name='fluke')
     chain = M('#7d838b', 'metal')
     for i, (x, y) in enumerate(((-4, 22), (-2, 20), (0, 18), (2, 16), (4, 14))):
         block(m, 'body', (x, y, -2.8), (2, 2, 1), chain, name='link', edge=0)
-    shell(m, 'hi_head', (-4, 24, -4), (8, 8, 8), RED, 2, .4, .5, 0, name='bandana'); barnacles(m, 'body', [(1.4, 20, 5.2), (-1, 13, 5.2), (4, 28.6, 4)])
-    vines(m, 'body', KELP, [(-4, 27, 4.6, 0), (4, 27, 5.2, 0)], 8, 3)
+    shell(m, 'hi_head', (-4, 24, -4), (8, 8, 8), RED, 2, .4, .5, 0, name='bandana'); barnacles(m, 'body', [(1.4, 20, 2.4), (-1, 15, 2.4)])
+    vines(m, 'body', KELP, [(-3, 23, 2.6, 0), (3, 23, 2.8, 0)], 8, 3)
 
 
 @mob('Deepwater Flare', arm_l=74)
@@ -357,12 +358,12 @@ def _(m):
 TERRA = M(gradient('#6b2f22', '#8f4529', '#b3623a', '#cf8a55', '#e6b98a'), 'strata', 1.3); OCHRE = M('#d09436', 'strata', 1.1); COPPERY = M(COPPER.ramp, 'metal', accent=PATINA, density=.3)
 
 
-@mob('Ochre Prospector', arm_l=34)
+@mob('Ochre Prospector', arm_l=34, arm_r=36)
 def _(m):
     zombie(m, RUST, M('#c48a3f', 'cloth'), M('#3f5570', 'cloth'), shoe=LEATHER, sleeve=8, glow='#ffe07a')
     brim(m, M('#7a5232', 'cloth'), M('#c9a04a', 'cloth'), 12, (8, 3, 8), 6.2); block(m, 'hi_head', (0, 33, -5), (2, 2, 1), M(['#fff0a0', '#ffffff'], 'smooth'), glow=14, name='headlamp', edge=0)
     straps(m, LEATHER, cross=False); belt(m, DARKLEATHER, pouch=LEATHER); pack(m, M('#8a6a3c', 'cloth'), DARKLEATHER, (7, 8, 4), 14)
-    block(m, 'body', (0, 11, 7.2), (1, 16, 1), OAK, rot=(0, 0, 22.5), name='pick', edge=0); block(m, 'body', (-3.6, 25.4, 7.2), (10, 2, 1), IRON, rot=(0, 0, 22.5), name='pick')
+    pickaxe(m)
     lantern(m, 'arm_l', (-6, 12, 0), BRASS, '#ffd24a', 1)
 
 
@@ -404,24 +405,6 @@ def _(m):
     for at, s in (((0, 12.5, 2), (9, 2, 8)), ((.6, 14.5, 2.4), (6, 2, 6)), ((0, 16.5, 2), (4, 1, 4))):
         block(m, 'rear', at, s, TERRA, name='mesa')
     tuft(m, 'rear', (2.8, 14.4, 0), M('#a3803f', 'fur'), 4, 3)
-
-
-def crab(m, shellm, legm, eye, claws=None, size=(16, 6, 12)):
-    """Wide carapace, stalked eyes, two pincers. Uses the spider's eight legs for gait."""
-    rng = m.rng
-    spider(m, legm, back=legm, leg=legm, eye=eye, rear=False, knee=shellm)
-    m.cubes = [c for c in m.cubes if c.bone not in ('hi_head', 'body')]
-    m.face = None
-    w, h, d = size
-    m.cube('rear', (-w / 2, 6.5, -4), size, box(rng, shellm, *size), name='carapace'); block(m, 'rear', (0, 5, 2), (w - 4, 2, d - 3), legm, name='belly')
-    m.bones['rear']['pivot'] = (0, 8, 0)
-    for k in (1, -1):
-        block(m, 'hi_head', (2.6 * k, 12, -4.2), (1, 3, 1), legm, name='stalk', edge=0); block(m, 'hi_head', (2.6 * k, 15, -4.2), (2, 2, 2), M([shift(eye, -.15), eye], 'smooth'), glow=12, name='eye', edge=0); block(m, 'hi_head', (2.6 * k, 15.4, -5.1), (.8, 1, .4), flat_mat('#14121a'), name='pupil', edge=0)
-        n = 'claw_' + ('r' if k > 0 else 'l'); m.bone(n, (6 * k, 8, -3), 'body', (0, -18 * k, 0)); m.sway(n, (5, 4 * k, 0), beats=1, phase=.25 * k)
-        c = claws or shellm; s = 1.25 if k > 0 else 1
-        block(m, n, (7 * k, 7, -5), (3, 3, 5), legm, name='arm'); bw = 6 if k > 0 else 5; block(m, n, (7.5 * k, 6, -10), (bw, 5, 6), c, name='claw')
-        block(m, n, (7.5 * k + 1.4, 6.4, -14.4), (2, 4, 4), c, name='pincer', edge=0); block(m, n, (7.5 * k - 1.6, 6.8, -14), (1, 3, 3), c, name='pincer', edge=0)
-    block(m, 'hi_head', (0, 7, -4.8), (5, 2, 1), legm.but(colors=[shift(c, -.08) for c in legm.ramp]), name='mouth', edge=0)
 
 
 def flat_mat(color):

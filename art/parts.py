@@ -10,7 +10,7 @@ from rigs import flat
 
 def head_at(m):
     """Centre of the underside of the head."""
-    return {'creeper': (0, 18, 0), 'spider': (0, 5, -7), 'cow': (0, 16, -11)}.get(m.kind, (0, 24, 0))
+    return {'creeper': (0, 18, 0), 'spider': (0, 5, -7), 'cow': (0, 16, -11), 'crab': (0, 5, -7), 'enderman': (0, 38, 0), 'salamander': (0, 3, -10)}.get(m.kind, (0, 24, 0))
 
 
 def block(m, bone, center, size, mat, **kw):
@@ -653,3 +653,11 @@ def moth_wings(m, lift=26, beat=20, beats=4, sweep=12):
         m.bones['wing_' + s]['rot'] = (-78, -sweep * k, lift * k)
         m.sways = [w for w in m.sways if w[0] != 'wing_' + s]
         m.sway('wing_' + s, (0, 0, beat * k), beats=beats, walk=1.3)
+
+
+def pickaxe(m, bone='arm_r', x=6, head=None, at=(11.4, -4)):
+    from kit import IRON, OAK
+    head = head or IRON
+    y, z = at
+    block(m, bone, (x, y, z), (1, 1, 15), OAK, name='haft', edge=0); block(m, bone, (x, y - 4, z - 6.6), (1, 9, 2), head, name='pick', edge=0)
+    for s in (1, -1): block(m, bone, (x, y + (4.6 if s > 0 else -5.4), z - 5.8), (1, 2, 2), head, name='pick', edge=0)

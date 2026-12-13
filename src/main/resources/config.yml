@@ -1,5 +1,16 @@
 regional-variant-chance: 0.18
 event-variant-chance: 0.65
+# Underground the cave mobs take over from the region above.
+cave-variant-chance: 0.3
+enderman-variant-chance: 0.5
+# Ordinary mobs in different clothes. They keep vanilla strength and drops and count toward the natural mob cap.
+everyday-variant-chance: 0.35
+# Clothed mobs allowed within 96 blocks of a new one.
+everyday-cap: 24
+# Lanterns, flames and crystals on mobs light up the blocks around them for players with the model pack.
+mob-light: true
+# Attacks beyond the vanilla bite and bow: charges, slams, spikes, banners. They never break blocks.
+special-moves: true
 # Themed mobs allowed within 128 blocks of a new one. Vanilla mobs spawn instead once this is reached.
 variant-cap: 35
 # Every third full moon, from dusk to dawn. Zero disables the calendar fallback.

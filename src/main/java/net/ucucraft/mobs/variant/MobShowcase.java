@@ -302,7 +302,9 @@ public final class MobShowcase implements Listener {
     @EventHandler public void change(PlayerChangedWorldEvent event) { clear(event.getPlayer()); }
     @EventHandler public void join(PlayerJoinEvent event) { pack(event.getPlayer()); }
 
-    private static final List<String> CLIPS = List.of("walk", "aggro", "attack", "shoot", "swell", "swim", "graze", "hurt", "death");
+    private static final List<String> CLIPS = List.of("spawn", "walk", "chase", "aggro", "carry", "attack", "shoot", "swell", "swim", "graze", "hurt", "death",
+            "slam", "lunge", "charge", "roll", "pounce", "dive", "spin", "spikes", "quake", "hurl", "bomb", "spit", "web", "volley",
+            "breath", "hook", "roar", "guard", "burrow", "blink", "rally", "mend");
 
     /** Play the named clip on the current exhibit, or the next one this model has. */
     private void act(Player player, Session session, String wanted) {

@@ -35,7 +35,7 @@ class Scene:
         self.sheet = np.array(Image.open(io.BytesIO(base64.b64decode(data['textures'][0]['source'].split(',')[1]))).convert('RGBA'))
         self.groups = {g['uuid']: g for g in data['groups']}
         self.elements = {e['uuid']: e for e in data['elements']}
-        self.anims = {}
+        self.anims, self.frames = {}, {}
         for a in data['animations']:
             tracks = {}
             for uid, animator in a['animators'].items():
@@ -73,6 +73,7 @@ class Scene:
                 P = pivot + a.get('position', np.zeros(3))
                 M2 = M @ R @ S
                 T2 = T + M @ P - M2 @ pivot
+                self.frames[g['name']] = M2, T2
                 walk(node['children'], M2, T2, g, own and g['name'].startswith('hi_'))
 
         walk(self.data['outliner'], np.eye(3), np.zeros(3), None, False)

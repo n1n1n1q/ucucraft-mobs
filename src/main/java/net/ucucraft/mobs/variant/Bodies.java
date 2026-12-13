@@ -9,30 +9,42 @@ import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.tracker.*;
 import net.ucucraft.mobs.variant.Roster.Variant;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Sound;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
 import org.bukkit.SoundCategory;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.*;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
 
 /**
  * Puts a full animated body over a hidden vanilla mob and drives its clips.
  * BetterModel starts idle and walk by itself. Everything else depends on what the mob is doing.
  */
 final class Bodies implements Runnable {
-    private static final int AIM = 10, SWIM = 15, HURT = 20, STRIKE = 30, SWELL = 40, DEATH = 100;
+    private static final int AIM = 10, CHASE = 12, CARRY = 13, SWIM = 15, HURT = 20, STRIKE = 30, ACT = 35, SWELL = 40, ARRIVE = 60, DEATH = 100;
     /** Hide the vanilla body, held items and outline. Flames stay visible so players can see a mob burning. */
     private static final EntityHideOption HIDDEN = new EntityHideOption(true, false, true, true);
+    /** Clips that leave some bones to whatever plays below, such as legs that keep running during a swing. */
+    private static final Set<String> PARTIAL = Set.of("attack", "shoot", "hurt");
     private static final ModelRotator PITCHED = pitched();
     private final Map<UUID, Body> bodies = new HashMap<>();
     /** Players whose client reported the model pack. Everyone else keeps seeing the vanilla mob. */
     private final Set<UUID> equipped = ConcurrentHashMap.newKeySet();
     private volatile boolean packRequired;
+    private final JavaPlugin plugin;
+    /** Share of its size that a hidden spider keeps until its model has landed. */
+    private static final double SPECK = .07;
+    private final NamespacedKey rooted;
+    private final Lights lights = new Lights();
+    private boolean glowing = true;
+    private int tick;
 
     private static final class Body {
         final LivingEntity entity;
@@ -40,12 +52,16 @@ final class Bodies implements Runnable {
         final EntityTracker tracker;
         Location last;
         boolean swelling;
+        /** Share of the fuse that has burned. */
+        float fuse;
         int dead;
+        /** Server tick when the spawn clip ends. */
+        int arrived;
         /** Ground covered by a ship underneath since the last look. */
         double rideX, rideZ;
         // Written on the server thread and read by BetterModel's animation thread.
-        volatile float pace;
-        volatile boolean moving, hostile, swimming;
+        volatile float pace, rush;
+        volatile boolean moving, hostile, swimming, carrying;
 
         Body(LivingEntity entity, Variant variant, EntityTracker tracker) {
             this.entity = entity;
@@ -56,6 +72,8 @@ final class Bodies implements Runnable {
     }
 
     Bodies(JavaPlugin plugin) {
+        this.plugin = plugin;
+        rooted = new NamespacedKey(plugin, "arriving");
         Bukkit.getScheduler().runTaskTimer(plugin, this, 2, 2);
     }
 
@@ -67,9 +85,15 @@ final class Bodies implements Runnable {
 
     /** Living land mobs wearing a body within the given distance. */
     long near(Location at, double range) {
-        return bodies.values().stream().filter(b -> !b.variant.sea() && !b.entity.isDead()
+        return bodies.values().stream().filter(b -> !b.variant.sea() && !b.variant.plain() && !b.entity.isDead()
                 && b.entity.getWorld() == at.getWorld() && b.entity.getLocation().distanceSquared(at) < range * range).count();
     }
+    /** Ordinary mobs in other clothes near a place. They keep their spot in the mob cap, so only drawing costs count. */
+    long clothed(Location at, double range) {
+        return bodies.values().stream().filter(b -> b.variant.plain() && b.entity.getWorld() == at.getWorld()
+                && b.entity.getLocation().distanceSquared(at) < range * range).count();
+    }
+    void glowing(boolean value) { glowing = value; }
     void packRequired(boolean value) { packRequired = value; }
     void equipped(UUID player, boolean loaded) {
         if (loaded) equipped.add(player); else equipped.remove(player);
@@ -85,36 +109,49 @@ final class Bodies implements Runnable {
         }
     }
 
-    boolean dress(LivingEntity entity, Variant v) {
+    boolean dress(LivingEntity entity, Variant v) { return dress(entity, v, false); }
+
+    /** Set fresh for a mob that arrives right after. */
+    boolean dress(LivingEntity entity, Variant v, boolean fresh) {
         var renderer = BetterModel.modelOrNull(v.model());
         if (renderer == null || !entity.getType().name().equals(v.species())) return false;
+        if (fresh && entity instanceof Spider) share(entity, Attribute.SCALE, SPECK);
         var tracker = renderer.getOrCreate(BukkitAdapter.adapt(entity), TrackerModifier.DEFAULT, created -> {
             created.hideOption(HIDDEN);
             created.spawnCondition(p -> !packRequired || equipped.contains(p.uuid()));
         });
         tracker.hideOption(HIDDEN);
         SeaLife life = v.sea() ? SeaLife.of(v.slug()) : null;
+        double size = v.size(entity.getUniqueId());
+        tracker.scaler(ModelScaler.value((float) ((life == null ? 1 : life.size) * size)));
+        double hidden = size;
         if (life != null) {
             // The vanilla animal only supplies a hitbox. The model keeps its own size.
-            attribute(entity, Attribute.SCALE, life.hitbox);
-            tracker.scaler(ModelScaler.value(life.size));
+            hidden *= life.hitbox;
             tracker.rotator(PITCHED);
         } else if (entity instanceof Spider) {
             // Clients draw spider eyes even on a hidden spider. Shrink it so they stay inside the new head.
-            attribute(entity, Attribute.SCALE, .86);
-            tracker.scaler(ModelScaler.value(1));
-        } else if (entity instanceof Silverfish crab) {
-            // Crabs are too flat to cover a spider's eyes. A large silverfish has none, but must not burrow into stone.
-            attribute(entity, Attribute.SCALE, 2.4);
-            tracker.scaler(ModelScaler.value(1));
+            hidden *= .86;
+        } else if (entity instanceof Enderman) {
+            // The same goes for enderman eyes. At this size they sit inside the solid maw, screaming or not.
+            hidden *= .96;
+        } else if (v.kin() != null || entity instanceof Silverfish) {
+            // Crabs are too flat to cover a spider's eyes. A large silverfish has none.
+            hidden *= v.kin() == null ? 2.4 : v.kin().hitbox;
+        } else if (!v.slug().equals("captain_blacktide")) {
+            // Tall ones stoop. A hitbox over two blocks would no longer fit through a door or a mine.
+            hidden = Math.min(size, entity instanceof Zombie ? 1.025 : entity instanceof AbstractSkeleton ? 1.005 : size);
+        }
+        attribute(entity, Attribute.SCALE, hidden);
+        if (entity instanceof Silverfish crab) { // It must not burrow into stone.
             Bukkit.getMobGoals().removeGoal(crab, VanillaGoal.SILVERFISH_MERGE_WITH_STONE);
             Bukkit.getMobGoals().removeGoal(crab, VanillaGoal.SILVERFISH_WAKE_UP_FRIENDS);
             entity.setSilent(true);
         }
-        if (v.slug().equals("captain_blacktide")) attribute(entity, Attribute.SCALE, 1.16);
-        if (v.elemental()) {
-            attribute(entity, Attribute.STEP_HEIGHT, 1.1);
-            attribute(entity, Attribute.SAFE_FALL_DISTANCE, 64);
+        if (v.elemental()) attribute(entity, Attribute.SAFE_FALL_DISTANCE, 64);
+        if (v.kin() != null) {
+            if (!v.salamander()) attribute(entity, Attribute.STEP_HEIGHT, 1.1);
+            if (entity instanceof Zombie) attribute(entity, Attribute.SPAWN_REINFORCEMENTS, 0);
             entity.setSilent(true);
         }
         var body = new Body(entity, v, tracker);
@@ -122,12 +159,74 @@ final class Bodies implements Runnable {
         // Match the stride to real ground speed. Sea life has no navigator for the built-in check to read.
         tracker.replace("walk", "walk", AnimationModifier.builder().start(4).end(4).type(AnimationIterator.Type.LOOP)
                 .predicate(() -> body.moving).speed(() -> body.pace).build());
-        tracker.animate("aggro", AnimationModifier.builder().start(5).end(5).priority(AIM)
+        // A clip that moves only the arms must let the legs keep walking, hence the override.
+        tracker.animate("aggro", AnimationModifier.builder().start(5).end(5).priority(AIM).override(true)
                 .type(AnimationIterator.Type.LOOP).predicate(() -> body.hostile).build());
+        tracker.animate("chase", AnimationModifier.builder().start(4).end(4).priority(CHASE)
+                .type(AnimationIterator.Type.LOOP).predicate(() -> body.hostile && body.moving).speed(() -> body.rush).build());
+        tracker.animate("carry", AnimationModifier.builder().start(5).end(5).priority(CARRY).override(true)
+                .type(AnimationIterator.Type.LOOP).predicate(() -> body.carrying).build());
         tracker.animate("swim", AnimationModifier.builder().start(6).end(6).priority(SWIM)
                 .type(AnimationIterator.Type.LOOP).predicate(() -> body.swimming).build());
         return true;
     }
+
+    /** Play the spawn clip with its dust and sound, and keep the mob on the spot until it has arrived. */
+    void arrive(LivingEntity entity) {
+        var body = bodies.get(entity.getUniqueId());
+        if (body == null || body.dead > 0) return;
+        int ticks = (int) Math.ceil(20 * BetterModel.modelOrNull(body.variant.model()).animation("spawn").map(a -> a.length()).orElse(0f));
+        if (ticks == 0) return;
+        body.tracker.stopAnimation("spawn");
+        body.tracker.animate("spawn", AnimationModifier.builder().start(0).end(3).priority(ARRIVE)
+                .type(AnimationIterator.Type.PLAY_ONCE).build());
+        body.arrived = Bukkit.getCurrentTick() + ticks;
+        Arrivals.play(plugin, entity, body.variant.spawn(), body.variant.trait(), ticks);
+        if (body.variant.sea()) return;
+        share(entity, Attribute.MOVEMENT_SPEED, 0);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> share(entity, Attribute.MOVEMENT_SPEED, 1), ticks);
+        if (entity instanceof Spider) grow(entity, ticks);
+    }
+
+    /**
+     * A spider drops in or digs out while its hidden body stands still, and the eyes of that body would give the
+     * place away. So it starts as a speck and grows under the crouching model. The model rides on the hidden body
+     * and lags a tick behind its height, so the growth must be gradual.
+     */
+    private void grow(LivingEntity entity, int ticks) {
+        int from = (int) (ticks * .72), to = (int) (ticks * .96);
+        share(entity, Attribute.SCALE, SPECK);
+        new BukkitRunnable() {
+            private int age;
+            @Override public void run() {
+                if (++age < from) return;
+                double done = Math.min(1, (age - from) / (double) (to - from));
+                share(entity, Attribute.SCALE, SPECK + (1 - SPECK) * done);
+                if (done == 1 || !entity.isValid()) cancel();
+            }
+        }.runTaskTimer(plugin, 1, 1);
+    }
+
+    /** Hold an attribute at a share of its value. The modifier is never saved with the mob. */
+    private void share(LivingEntity entity, Attribute key, double share) {
+        var found = entity.getAttribute(key);
+        if (found == null) return;
+        found.removeModifier(rooted);
+        if (share < 1) found.addTransientModifier(new AttributeModifier(rooted, share - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+    }
+
+    /** An enderman folds out of nowhere again after each jump. */
+    void blink(LivingEntity entity) {
+        var body = bodies.get(entity.getUniqueId());
+        if (body != null && body.arrived <= Bukkit.getCurrentTick()) play(body, "spawn", 0, ARRIVE, 1.4f, false);
+    }
+
+    boolean arriving(Entity entity) {
+        var body = bodies.get(entity.getUniqueId());
+        return body != null && body.arrived > Bukkit.getCurrentTick();
+    }
+
+    void stop() { lights.stop(); }
 
     private static void attribute(LivingEntity entity, Attribute key, double value) {
         var found = entity.getAttribute(key);
@@ -140,6 +239,7 @@ final class Bodies implements Runnable {
 
     @Override
     public void run() {
+        if (++tick % 2 == 0) shine();
         for (var all = bodies.values().iterator(); all.hasNext();) {
             Body body = all.next();
             LivingEntity entity = body.entity;
@@ -159,18 +259,52 @@ final class Bodies implements Runnable {
             boolean sea = body.variant.sea();
             // The clips were drawn for a zombie's 0.1 blocks per tick. Large swimmers stroke more slowly.
             body.pace = (float) Math.clamp(step / (sea ? .22 : .1), .45, 1.9);
+            // Chase clips are drawn for a longer stride.
+            body.rush = (float) Math.clamp(step / (sea ? .26 : .12), .6, 2);
             body.moving = step > (sea ? .06 : .012);
-            if (entity instanceof Mob mob) body.hostile = mob.isAggressive() || (sea && mob.getTarget() != null);
+            if (entity instanceof Mob mob) body.hostile = mob.isAggressive() || mob.getTarget() != null;
+            if (entity instanceof Enderman tall) {
+                body.hostile |= tall.isScreaming();
+                body.carrying = tall.getCarriedBlock() != null;
+            }
             body.swimming = entity instanceof Drowned && entity.isInWater() && !entity.isOnGround();
             if (entity instanceof Creeper creeper) {
                 boolean lit = creeper.getFuseTicks() > 0 || creeper.isIgnited();
                 if (lit && !body.swelling) play(body, "swell", 2, SWELL, 1, true);
                 if (!lit && body.swelling) body.tracker.stopAnimation("swell");
                 body.swelling = lit;
+                body.fuse = lit ? Math.clamp(creeper.getFuseTicks() / (float) Math.max(1, creeper.getMaxFuseTicks()), 0, 1) : 0;
+                if (lit && !body.variant.plain()) smoulder(entity, body.variant.trait());
             }
-            if (body.variant.elemental() && Math.random() < .012) voice(entity, body.variant, "idle");
+            if (body.variant.voiced() && Math.random() < (body.variant.elemental() ? .012 : .006)) voice(entity, body.variant, "idle");
             if (entity instanceof Cow && !body.moving && Math.random() < .006) play(body, "graze", 6, AIM, 1, false);
         }
+    }
+
+    /** A burning fuse lights the cave more and more. */
+    private static int lamp(Body body) {
+        int calm = body.variant.light(), flare = body.variant.flare();
+        return body.swelling && flare > 0 ? Math.round(calm + (flare - calm) * body.fuse) : calm;
+    }
+
+    private static void smoulder(LivingEntity entity, String trait) {
+        Particle kind = switch (trait) {
+            case "ember" -> Particle.FLAME;
+            case "frost", "slow" -> Particle.SNOWFLAKE;
+            case "spore", "root" -> Particle.SPORE_BLOSSOM_AIR;
+            case "mark" -> Particle.END_ROD;
+            case "hush" -> Particle.SCULK_SOUL;
+            default -> Particle.SMOKE;
+        };
+        double wide = entity.getWidth() * .5;
+        entity.getWorld().spawnParticle(kind, entity.getLocation().add(0, entity.getHeight() * .6, 0), 1, wide, entity.getHeight() * .25, wide, .02);
+    }
+
+    private void shine() {
+        var lamps = glowing ? bodies.values().stream().filter(b -> lamp(b) > 0 && b.dead == 0 && b.entity.isValid()
+                && !b.entity.isInvisible()).map(b -> new Lights.Lamp(b.entity, lamp(b))).toList() : List.<Lights.Lamp>of();
+        lights.update(lamps, Bukkit.getOnlinePlayers().stream()
+                .filter(p -> !packRequired || equipped.contains(p.getUniqueId())).toList());
     }
 
     void play(Entity entity, String clip) { play(entity, clip, 1, STRIKE, 1); }
@@ -191,12 +325,42 @@ final class Bodies implements Runnable {
         body.rideZ += dz;
     }
 
+    /** The wind-up and blow of a special move. It carries the whole body. */
+    void act(LivingEntity entity, String clip) { play(entity, clip, 2, ACT, 1); }
+
+    /** Out of sight under the ground. A hidden spider shrinks with it, because its eyes would stay behind. */
+    void sink(LivingEntity entity) {
+        hold(entity, "burrow_on", true);
+        if (entity instanceof Spider) share(entity, Attribute.SCALE, SPECK);
+    }
+
+    /** Come up, or unfold, with the spawn clip played faster. */
+    void surface(LivingEntity entity, float speed) {
+        var body = bodies.get(entity.getUniqueId());
+        if (body == null || body.dead > 0) return;
+        body.tracker.stopAnimation("burrow");
+        body.tracker.stopAnimation("burrow_on");
+        body.tracker.stopAnimation("blink");
+        play(body, "spawn", 0, ARRIVE, speed, false);
+        if (entity instanceof Spider) grow(entity, (int) (20 / speed * BetterModel.modelOrNull(body.variant.model()).animation("spawn").map(a -> a.length()).orElse(1f)));
+    }
+
+    /** Take on the colour of the ground, or shed it again. */
+    void blend(LivingEntity entity, Color ground) {
+        var body = bodies.get(entity.getUniqueId());
+        if (body == null) return;
+        int rgb = 0xffffff;
+        // Map colours are darker than the blocks, and a tint can only darken.
+        if (ground != null) rgb = Color.fromRGB(Math.min(255, ground.getRed() * 3 / 2 + 20), Math.min(255, ground.getGreen() * 3 / 2 + 20), Math.min(255, ground.getBlue() * 3 / 2 + 20)).asRGB();
+        body.tracker.update(TrackerUpdateAction.tint(rgb));
+    }
+
     void strike(Entity entity) { play(entity, "attack", 1, STRIKE, 1); }
     void shoot(Entity entity) { play(entity, "shoot", 1, STRIKE, 1); }
     void hurt(LivingEntity entity) {
         play(entity, "hurt", 1, HURT, 1);
         var body = bodies.get(entity.getUniqueId());
-        if (body != null && body.variant.elemental()) voice(entity, body.variant, "hurt");
+        if (body != null && body.variant.voiced()) voice(entity, body.variant, "hurt");
     }
     /**
      * BetterModel plays the death clip itself at the lowest priority and removes the model when it ends.
@@ -206,9 +370,13 @@ final class Bodies implements Runnable {
         var body = bodies.get(entity.getUniqueId());
         if (body == null) return;
         body.dead = 1;
-        body.hostile = body.moving = body.swimming = false;
-        for (String clip : List.of("aggro", "swim", "attack", "shoot", "hurt", "swell", "graze", "leap")) body.tracker.stopAnimation(clip);
-        if (body.variant.elemental()) voice(entity, body.variant, "death");
+        body.hostile = body.moving = body.swimming = body.carrying = false;
+        for (String clip : List.of("aggro", "chase", "carry", "swim", "attack", "shoot", "hurt", "swell", "graze", "leap", "spawn")) body.tracker.stopAnimation(clip);
+        for (Move move : body.variant.moves()) {
+            body.tracker.stopAnimation(move.clip());
+            body.tracker.stopAnimation(move.clip() + "_on");
+        }
+        if (body.variant.voiced()) voice(entity, body.variant, "death");
     }
 
     /** Operator preview of one clip, or null when the model has no such clip. */
@@ -227,15 +395,16 @@ final class Bodies implements Runnable {
         if (body.dead > 0) return;
         // A repeated hit restarts the clip.
         body.tracker.stopAnimation(clip);
-        body.tracker.animate(clip, AnimationModifier.builder().start(start).end(hold ? 0 : 4).priority(priority).speed(speed)
+        body.tracker.animate(clip, AnimationModifier.builder().start(start).end(hold ? 0 : 4).priority(priority).speed(speed).override(PARTIAL.contains(clip))
                 .type(hold ? AnimationIterator.Type.HOLD_ON_LAST : AnimationIterator.Type.PLAY_ONCE).build());
     }
 
     private static void voice(LivingEntity entity, Variant v, String kind) {
-        Function<Sound[], Sound> choose = all -> kind.equals("hurt") ? all[1] : kind.equals("death") ? all[2] : all[0];
-        Sound sound = choose.apply(v.trait().equals("ember")
-                ? new Sound[]{Sound.ENTITY_BLAZE_AMBIENT, Sound.ENTITY_BLAZE_HURT, Sound.ENTITY_BLAZE_DEATH}
-                : new Sound[]{Sound.ENTITY_BREEZE_IDLE_GROUND, Sound.ENTITY_BREEZE_HURT, Sound.ENTITY_BREEZE_DEATH});
-        entity.getWorld().playSound(entity.getLocation(), sound, SoundCategory.HOSTILE, .8f, .85f + (float) Math.random() * .3f);
+        Kin kin = v.kin();
+        // A chest that breathes fools nobody.
+        if (kin == Kin.MIMIC && kind.equals("idle")) return;
+        String part = kind.equals("hurt") ? kin.hurt : kind.equals("death") ? kin.death : kin.idle;
+        if (kin == Kin.ELEMENTAL && v.trait().equals("ember")) part = "entity.blaze." + (kind.equals("idle") ? "ambient" : kind);
+        entity.getWorld().playSound(entity.getLocation(), part, SoundCategory.HOSTILE, .8f, kin.pitch * (.85f + (float) Math.random() * .3f));
     }
 }

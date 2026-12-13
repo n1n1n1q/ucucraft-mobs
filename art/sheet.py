@@ -5,15 +5,19 @@ import zlib
 
 import numpy as np
 
+sys.path.append(__file__.replace('art/sheet.py', 'tools').replace('sheet.py', '../tools'))
+import build_pack
 import render
 from kit import DESIGNS, Rig, finish
+
+ROSTER = {mob.slug: mob for mob in build_pack.roster()}
 
 
 def build(slug):
     fn, motion = DESIGNS[slug]
     m = Rig('sea_' + slug, np.random.default_rng(zlib.crc32(slug.encode())))
     fn(m)
-    finish(m, **motion)
+    finish(m, **{'spawn': ROSTER[slug].spawn, 'moves': ROSTER[slug].moves, 'build': ROSTER[slug].build, **motion})
     return m
 
 

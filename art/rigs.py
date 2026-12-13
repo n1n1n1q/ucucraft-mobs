@@ -379,7 +379,15 @@ def finish(m, **opt):
     """Attach idle, walk, attack, aim, hurt and death clips for the rig's species."""
     if m.face:
         clear_face(m)
+    import builds
+    builds.apply(m, opt.get('build'))
     {'zombie': _zombie, 'skeleton': _skeleton, 'creeper': _creeper, 'spider': _spider, 'cow': _cow, **EXTRA}[m.kind](m, opt)
+    import arrivals
+    if opt.get('spawn'):
+        arrivals.run(m, opt)
+        arrivals.arrive(m, opt['spawn'])
+        import moves
+        moves.draw(m, opt.get('moves', ()))
     if 'hurt' not in m.anims:
         m.anim('hurt', .3, {('root', 'rotation'): ease([(0, (0, 0, 0)), (.35, (0, 0, 12)), (1, (0, 0, 0))])}, False)
     if 'death' not in m.anims:
@@ -468,6 +476,8 @@ def _skeleton(m, opt):
 
 
 def _creeper(m, opt):
+    import fuses
+    fuse = fuses.prepare(m)
     waddle = opt.get('waddle', 3.5)
     legs = {('leg_' + n, 'rotation'): [(0, (0, 0, 0)), (4, (0, 0, 0))] for n in ('rf', 'lf', 'rb', 'lb')}
     _loop(m, 'idle', 4, {**legs, ('body', 'scale'): lambda t: (1 + .012 * sin(t), 1 + .008 * cos(t), 1 + .012 * sin(t)),
@@ -477,13 +487,7 @@ def _creeper(m, opt):
                           ('body', 'rotation'): lambda t: (2.5 * cos(2 * t), 0, waddle * sin(t)),
                           ('body', 'scale'): [(0, (1, 1, 1)), (.9, (1, 1, 1))],
                           ('root', 'position'): lambda t: (0, .7 * abs(sin(t)), 0)}, True)
-    def puff(t):
-        # Shiver faster as the fuse runs down.
-        s = 1 + .17 * t ** 1.8 + .025 * t * math.sin(t * 60)
-        return s, 1 + .09 * t ** 2 - .02 * t * math.sin(t * 60), s
-    m.anim('swell', 1.5, {('body', 'scale'): puff, ('body', 'rotation'): lambda t: (0, 0, 3 * t * math.sin(t * 75)),
-                          **{('leg_' + n, 'rotation'): (lambda t, k=k: (0, 0, 7 * t * k)) for n, k in (('rf', 1), ('rb', 1), ('lf', -1), ('lb', -1))}})
-    m.anims['swell'].update(step=.05, loop=False)
+    fuse.draw()
     m.anim('hurt', .3, {('body', 'rotation'): ease([(0, (0, 0, 0)), (.35, (9, 0, 5)), (1, (0, 0, 0))])}, False)
 
 

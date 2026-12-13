@@ -63,12 +63,6 @@ def _(m):
     skeleton(m, DUSKBONE, glow='#ffd98a', bowmat=DARKIRON); stray_rags(m, UMBRA); hood(m, UMBRA, 8, peak=True); cape(m, UMBRA, 17, jag=3, trim='#efac46'); block(m, 'body', (-7.4, 10, 2.4), (1, 28, 1), DARKIRON, name='pole', edge=0); block(m, 'body', (-7.4, 37, -1.6), (1, 1, 8), DARKIRON, name='pole', edge=0); lantern(m, 'body', (-7.4, 37, -5), SUNGOLD, '#ffe08a', 2, (5, 6, 5), 15); mantle(m, UMBRA, 5, 2); starry(m)
 
 
-@mob('Horizon Ox', reach=72)
-def _(m):
-    hide = M(gradient('#1b1a30', '#2a2848', '#3d3a63', '#57537f'), 'fur'); zombie(m, NIGHTSKIN, hide, UMBRA, shoe=SUNGOLD, glow='#efac46', sleeve=8); shell(m, 'hi_head', (-4, 24, -4), (8, 8, 8), hide, 4, 1, .6, .3, name='pelt'); block(m, 'hi_head', (0, 24, -5.6), (6, 3, 4), M('#57537f', 'fur'), name='muzzle'); horns(m, SUNGOLD, CORONA, 'ox', y=5.6, spread=4.2); m.plane('hi_head', (-2, 24.2, -7.75), (4, 3), sprite("....\ng..g\n.gg.", dict(g=GOLD_HEX)), name='ring')
-    arc = halo(m, CORONA, (0, 33, 0), 6, 1, True, 14, 8, gap=3, spin=0, name='sunrise'); m.bones['sunrise']['rot'] = (0, 0, 22.5); mantle(m, hide, 6, 2); chestplate(m, SUNGOLD, 4); cape(m, UMBRA, 14, trim='#efac46')
-
-
 @mob('Shadow Sundial')
 def _(m):
     stone = M(gradient('#2f2d44', '#45425f', '#615d7e', '#837f9c'), 'stone'); zombie(m, M('#5a5672'), UMBRA, UMBRA, face=GOLEM_FACE, glow='#efac46', sleeve=8); d = box(m.rng, stone, 16, 2, 16); c = 7.5; jj, ii = np.mgrid[0:16, 0:16]; r = np.hypot(jj - c, ii - c); cut = r > 8.3
@@ -277,11 +271,6 @@ def _(m):
     for k, s in ((1, 'r'), (-1, 'l')):
         fin(m, 'arm_' + s, (8 * k, 13, -2), finm, 6, 9, sweep=.8, axis='x', ray='#f7ffd6'); fin(m, 'hi_head', (4 * k, 25, 1), finm, 7, 7, sweep=.9, axis='x', rot=(0, 35 * k, 0), ray='#f7ffd6')
     cape(m, WAVE, 16, jag=3.5); c = [c for c in m.cubes if c.name == 'cape'][0].box; c.back[:2] = FOAM.paint(m.rng, 2, 8)
-
-
-@mob('Breakwater Ox', reach=74)
-def _(m):
-    drowned(m, M('#5c8a90'), M('#4a5a66', 'cloth'), KELP, eye='#f7ffd6', hem=10); stone = M('#7d8a8c', 'brick', 1.1, accent=M('#5f8a5a', 'moss'), density=.14); block(m, 'body', (0, 14, 0), (12, 10, 7), stone, name='breakwater'); pauldrons(m, stone, (6, 5, 6), 20.4); horns(m, HORN, BONE, 'ox', y=5.4, spread=4); block(m, 'hi_head', (0, 24, -5.4), (6, 3, 3), M('#8fb0b0', 'smooth'), name='muzzle'); barnacles(m, 'body', [(3, 16, -3.8), (-4, 20, -3.8), (0, 24, 2), (-3, 15, 3.8), (4, 21, 3.8)]); vines(m, 'body', KELP, [(5, 18, -3.8, 0), (-5, 16, -3.8, 0), (3, 18, 3.8, 0)], 7, 3)
 
 
 @mob('Foam Crab')

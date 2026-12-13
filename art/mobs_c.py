@@ -165,10 +165,10 @@ def _(m):
     mantle(m, M('#4d3f66', 'cloth'), 6, 2); tail(m, M('#4d3f66', 'cloth'), 9); pauldrons(m, SMOOTHB, (4, 3, 5))
 
 
-@mob('Calcite Delver')
+@mob('Calcite Delver', arm_r=36)
 def _(m):
     zombie(m, M('#b3aeb4'), M('#8d86a0', 'cloth'), M('#524b5f', 'cloth'), shoe=SMOOTHB, sleeve=8, glow='#e3b8ff'); b = block(m, 'hi_head', (0, 30, 0), (9, 3, 9), CALCITE, name='helmet'); block(m, 'hi_head', (0, 33, 0), (6, 1, 6), CALCITE, name='helmet'); block(m, 'hi_head', (0, 30.4, -5), (2, 2, 1), AMETHYST, glow=14, name='lamp', edge=0)
-    pack(m, SMOOTHB, LEATHER, (9, 9, 5), 13); crystals(m, 'body', (0, 21.6, 5), AMETHYST, 6, 6, 3, glow=6); pauldrons(m, CALCITE, (5, 3, 5)); gloves(m, DARKLEATHER)
+    pack(m, SMOOTHB, LEATHER, (9, 9, 5), 13); crystals(m, 'body', (0, 21.6, 5), AMETHYST, 6, 6, 3, glow=6); pauldrons(m, CALCITE, (5, 3, 5)); gloves(m, DARKLEATHER); pickaxe(m, head=AMETHYST)
 
 
 @mob('Glowmite')

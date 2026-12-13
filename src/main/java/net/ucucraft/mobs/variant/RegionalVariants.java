@@ -16,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.*;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.player.PlayerBucketEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.ItemStack;
@@ -39,6 +40,7 @@ public final class RegionalVariants implements Listener, Stage {
     private final SpawnGuard guard;
     private final Bodies bodies;
     private final Voyages voyages;
+    private final Moves moves;
     private Roster roster;
 
     public RegionalVariants(JavaPlugin plugin, RandomGenerator random, MobTags tags, BetterMobAPI engine, SpawnGuard guard) {
@@ -50,6 +52,7 @@ public final class RegionalVariants implements Listener, Stage {
         identity = new NamespacedKey(plugin, "regional_variant");
         bodies = new Bodies(plugin);
         voyages = new Voyages(plugin, random, engine, guard, bodies);
+        moves = new Moves(plugin, random, bodies);
         Bukkit.getPluginManager().registerEvents(new Throws(), plugin);
     }
 
@@ -62,6 +65,8 @@ public final class RegionalVariants implements Listener, Stage {
         // Without a configured pack the server must supply the models some other way, so show them to everyone.
         bodies.packRequired(packConfigured(plugin.getConfig().getString("model-pack.url", ""),
                 plugin.getConfig().getString("model-pack.sha1", "")));
+        bodies.glowing(plugin.getConfig().getBoolean("mob-light", true));
+        moves.enabled(plugin.getConfig().getBoolean("special-moves", true));
         finds.clear();
         for (String region : yaml.getKeys(false)) {
             try {
@@ -106,23 +111,77 @@ public final class RegionalVariants implements Listener, Stage {
         if (!roster.eligible(type) || mob.getWorld().getEnvironment() != World.Environment.NORMAL) return;
         Location at = mob.getLocation();
         var config = plugin.getConfig();
+        var block = at.getBlock();
+        String biome = block.getBiome().getKey().toString();
+        boolean below = !eclipse && underground(at, biome);
         var options = eclipse ? roster.options("solar_eclipse", type)
+                // Storms and eclipses stay above ground.
+                : below ? roster.event(WorldHooks.events(at).stream().filter(BURIED::contains).toList(), false, type)
                 : roster.event(WorldHooks.events(at), Roster.bloodMoon(mob.getWorld().getFullTime(),
                         config.getInt("blood-moon-every", 3)), type);
-        if (options.isEmpty()) {
-            if (eclipse || random.nextDouble() >= config.getDouble("regional-variant-chance", 0.18)) return;
-            options = roster.regional(WorldHooks.region(at), at.getBlock().getBiome().getKey().toString(), type);
-        } else if (random.nextDouble() >= config.getDouble("event-variant-chance", 0.65)) return;
-        if (options.isEmpty()) return;
+        double chance = config.getDouble("event-variant-chance", 0.65);
+        if (options.isEmpty() && !eclipse) {
+            String region = WorldHooks.region(at);
+            options = below ? roster.underground(region, biome, at.getBlockY(), type) : roster.regional(region, biome, type);
+            chance = type.equals("ENDERMAN") ? config.getDouble("enderman-variant-chance", 0.5)
+                    : below ? config.getDouble("cave-variant-chance", 0.3) : config.getDouble("regional-variant-chance", 0.18);
+        }
+        boolean themed = !options.isEmpty() && random.nextDouble() < chance;
+        if (!themed) {
+            options = eclipse || random.nextDouble() >= config.getDouble("everyday-variant-chance", 0.35) ? List.of() : roster.everyday(type);
+            if (options.isEmpty()) return;
+        }
         Variant selected = Roster.pick(options, random);
         // Wait until the original spawn is accepted. Do not cancel natural spawn attempts or retry failed ones.
-        Bukkit.getScheduler().runTask(plugin, () -> replace(mob, selected, eclipse));
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (themed) replace(mob, selected, eclipse);
+            else clothe(mob, selected);
+        });
+    }
+
+    private static final Set<String> BURIED = Set.of("earthquake", "volcanic_eruption", "global_volcanic_eruption");
+
+    /** Inside a cave biome, or in the dark well under the surface. A roof or a cellar is not a cave. */
+    private boolean underground(Location at, String biome) {
+        if (roster.cave(biome)) return true;
+        return at.getBlock().getLightFromSky() == 0
+                && at.getBlockY() < at.getWorld().getHighestBlockYAt(at, HeightMap.OCEAN_FLOOR) - 8;
+    }
+
+    /** Dress the natural mob itself. It keeps its strength, its drops and its place in the mob cap. */
+    private void clothe(Mob mob, Variant v) {
+        if (!untouched(mob) || BetterModel.modelOrNull(v.model()) == null
+                || bodies.clothed(mob.getLocation(), 96) >= plugin.getConfig().getInt("everyday-cap", 24)) return;
+        // Clothes would hide real armour and weapons, which players need to see.
+        var gear = mob.getEquipment();
+        for (var piece : gear.getArmorContents()) if (piece != null && !piece.isEmpty()) return;
+        if (!gear.getItemInOffHand().isEmpty()) return;
+        boolean archer = mob instanceof AbstractSkeleton;
+        if (archer ? gear.getItemInMainHand().getType() != Material.BOW : !gear.getItemInMainHand().isEmpty()) return;
+        if (!bodies.dress(mob, v, true)) return;
+        mob.setCanPickupItems(false);
+        mob.getPersistentDataContainer().set(identity, PersistentDataType.STRING, v.slug());
+        bodies.arrive(mob);
+    }
+
+    /** BetterMob reloads its own mobs. Clothed natural ones are ours to dress again. */
+    @EventHandler
+    public void onReturn(EntitiesLoadEvent event) {
+        for (Entity entity : event.getEntities()) {
+            if (!(entity instanceof Mob mob) || !mob.getPersistentDataContainer().has(identity, PersistentDataType.STRING)) continue;
+            var v = variant(mob);
+            if (v != null && v.plain() && !engine.isBetterMob(mob)) bodies.dress(mob, v);
+        }
+    }
+
+    private boolean untouched(Mob mob) {
+        return mob.isValid() && !mob.isDead() && mob.customName() == null && mob.getVehicle() == null
+                && mob.getPassengers().isEmpty() && !mob.isLeashed() && mob.getLastDamageCause() == null
+                && !(mob instanceof Ageable age && !age.isAdult()) && !engine.isBetterMob(mob);
     }
 
     private void replace(Mob original, Variant v, boolean eclipse) {
-        if (!original.isValid() || original.isDead() || original.customName() != null || original.getVehicle() != null
-                || !original.getPassengers().isEmpty() || original.isLeashed() || original.getLastDamageCause() != null
-                || original instanceof Ageable age && !age.isAdult() || engine.isBetterMob(original) || !installed(v)) return;
+        if (!untouched(original) || !installed(v)) return;
         // Plugin spawns do not count toward the natural mob cap, so without this each swap would free a slot.
         if (bodies.near(original.getLocation(), 128) >= plugin.getConfig().getInt("variant-cap", 35)) return;
         LivingEntity next = guard.spawn(engine, v.id(), original.getLocation(), MobTags.Origin.VARIANT);
@@ -142,7 +201,8 @@ public final class RegionalVariants implements Listener, Stage {
             entity.setRemoveWhenFarAway(true);
         }
         if (entity instanceof Ageable age) age.setAdult();
-        bodies.dress(entity, v);
+        if (bodies.dress(entity, v, true)) bodies.arrive(entity);
+        moves.enlist(entity, v);
         if (v.sea()) voyages.adopt(entity, v);
     }
 
@@ -157,9 +217,11 @@ public final class RegionalVariants implements Listener, Stage {
             entity.setInvisible(false);
         }
         bodies.dress(entity, v);
+        moves.enlist(entity, v);
         if (v.sea()) voyages.adopt(entity, v);
     }
 
+    Moves moves() { return moves; }
     Bodies bodies() { return bodies; }
 
     @Override public LivingEntity enlist(String slug, Location at) {
@@ -173,7 +235,11 @@ public final class RegionalVariants implements Listener, Stage {
     /** Every 20 seconds. Wildlife and raiders that meet players on the open sea. */
     public void voyages() { voyages.encounters(roster, this::installed); }
 
-    public void stop() { voyages.stop(); }
+    public void stop() {
+        voyages.stop();
+        moves.stop();
+        bodies.stop();
+    }
 
     private Variant variant(Entity mob) {
         String slug = mob.getPersistentDataContainer().get(identity, PersistentDataType.STRING);
@@ -182,17 +248,37 @@ public final class RegionalVariants implements Listener, Stage {
         return v != null ? v : engine.getMobInfo(mob).map(info -> roster.byId.get(info.id())).orElse(null);
     }
 
+    /** Half out of the ground is no time to bite or draw a bow. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void early(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Mob mob && bodies.arriving(mob)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void early(ExplosionPrimeEvent event) {
+        if (event.getEntity() instanceof Creeper creeper && bodies.arriving(creeper)) {
+            creeper.setIgnited(false);
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlink(EntityTeleportEvent event) {
+        if (event.getEntity() instanceof Enderman tall && variant(tall) != null)
+            Bukkit.getScheduler().runTask(plugin, () -> bodies.blink(tall));
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void hit(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof Player player) || event.getFinalDamage() <= 0) return;
         Entity source = event.getDamager();
         if (source instanceof Projectile shot && shot.getShooter() instanceof Entity shooter) source = shooter;
         if (source instanceof Creeper || !(source instanceof Mob)) return;
         var v = variant(source);
         if (v == null) return;
-        Traits.apply(v.trait(), source.getLocation(), player);
-        // Sea life and throwers animate when they strike, not when the hit lands.
-        if (event.getDamager() == source && !v.sea() && !v.elemental()) bodies.strike(source);
+        // Sea life and throwers animate when they strike, not when the hit lands. A shield still sees the swing.
+        if (event.getDamager() == source && !v.sea() && !v.elemental() && !moves.busy(source)) bodies.strike(source);
+        if (event.getEntity() instanceof Player player && event.getFinalDamage() > 0)
+            Traits.apply(v.trait(), source.getLocation(), player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -205,6 +291,10 @@ public final class RegionalVariants implements Listener, Stage {
     public void onShoot(EntityShootBowEvent event) {
         var v = variant(event.getEntity());
         if (v == null) return;
+        if (bodies.arriving(event.getEntity())) {
+            event.setCancelled(true);
+            return;
+        }
         bodies.shoot(event.getEntity());
         if (!v.elemental()) return;
         var arrow = event.getProjectile();
@@ -234,7 +324,8 @@ public final class RegionalVariants implements Listener, Stage {
     public void burst(EntityExplodeEvent event) {
         if (!(event.getEntity() instanceof Creeper creeper)) return;
         var v = variant(creeper);
-        if (v == null) return;
+        // Ordinary creepers in a scarf are still ordinary creepers.
+        if (v == null || v.plain()) return;
         event.blockList().clear();
         Location at = event.getLocation();
         for (Player player : at.getNearbyPlayers(4)) {
@@ -278,9 +369,12 @@ public final class RegionalVariants implements Listener, Stage {
         var origin = tags.origin(entity);
         bodies.death(entity);
         var v = variant(entity);
-        if (v != null && (v.sea() || v.elemental())) {
-            // Bones, arrows and raw cod belong to the hidden animal.
+        if (v != null && (v.sea() || v.kin() != null)) {
+            // Bones, rotten flesh and raw cod belong to the hidden animal.
             event.getDrops().clear();
+            Kin kin = v.kin();
+            if (kin != null && kin.loot != null && origin != MobTags.Origin.TEST && random.nextDouble() < .6)
+                event.getDrops().add(new ItemStack(Material.valueOf(kin.loot), random.nextInt(1, kin == Kin.MIMIC || kin == Kin.GOLEM ? 5 : 3)));
             if (v.sea() && origin != MobTags.Origin.TEST) {
                 var life = SeaLife.of(v.slug());
                 if (life.loot != null && random.nextDouble() < life.lootChance)
