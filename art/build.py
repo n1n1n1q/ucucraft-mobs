@@ -18,14 +18,14 @@ from core import dump
 from morphs import recolour
 from kit import DESIGNS
 from sheet import build as draw
+import ships
 
 for module in sorted(HERE.glob('mobs_*.py')):
     importlib.import_module(module.stem)
 
 
-# What the field guide marks as new. Clear it when players have had time to meet them.
-NEW_POOLS = {'black_sails', 'caves', 'dripstone_caves', 'lush_caves', 'ice_caves', 'sulfur_caves', 'the_deep', 'everyday'}
-NEW_BODIES = set(build_pack.KIN) - {'elemental', 'salamander'}
+# What the field guide marks as new: drawn, but not on the server yet. Clear it after a deployment.
+NEW_ROLES = {'fauna', 'golem'}
 # Glow that is meant to be seen, not to see by.
 DIM = {'eyes', 'eye', 'lens', 'slit', 'tendril', 'spot', 'rim'}
 
@@ -73,7 +73,7 @@ def guide_entry(mob, data):
     if mob.role == 'fauna':
         place = 'Animals'
     return dict(id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=mob.pool.replace('_', ' ').title(), place=place,
-                base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.pool in NEW_POOLS or mob.species == 'enderman' or mob.role in NEW_BODIES or mob.role == 'fauna'),
+                base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.role in NEW_ROLES),
                 moves=[[x, build_pack.MOVES[x].label, build_pack.MOVES[x].text] for x in mob.moves],
                 size=data['resolution']['width'], png=data['textures'][0]['source'].split(',')[1],
                 bones=[[g['origin'], g['rotation'], parents[i]] for i, g in enumerate(data['groups'])], cubes=cubes, clips=clips)
@@ -103,6 +103,7 @@ def build(out):
                 entry.setdefault('morphs', {})[colour] = skin['textures'][0]['source'].split(',')[1]
                 count += 1
         write('BetterMob/mobs/sea.yml', (out / 'sea.yml').read_text())
+    entries[:0] = ships.entries()
     payload = base64.b64encode(zlib.compress(json.dumps(entries, separators=(',', ':')).encode(), 9)).decode()
     page = (HERE / 'guide.html').read_text()
     (out / 'field-guide.html').write_text(page.replace('__MODELS__', payload))
