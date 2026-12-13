@@ -12,7 +12,7 @@ import java.util.random.RandomGenerator;
 /** Index the generated content once. Event order is independent of Weather's iteration order. */
 final class Roster {
     /** Role is "-" for mobs that keep their native AI, "elemental" for throwers, "sea" for open-water
-     * life, "plain" for ordinary mobs in other clothes and the name of a Kin for a body of its own. Light is the block light it gives off, and flare what a burning fuse
+     * life, "plain" for everyday clothes, "fauna" for animals and the name of a Kin for a body of its own. Light is the block light it gives off, and flare what a burning fuse
      * raises it to, zero for no change. Small and large bound the share of its drawn size. */
     record Variant(String id, String pool, String species, String trait, String slug, String role, int weight, int light, String spawn, List<Move> moves,
                    double small, double large, int flare) {
@@ -27,6 +27,7 @@ final class Roster {
         boolean elemental() { return role.equals("elemental"); }
         boolean sea() { return role.equals("sea"); }
         boolean salamander() { return role.equals("salamander"); }
+        boolean fauna() { return role.equals("fauna"); }
         boolean plain() { return role.equals("plain"); }
         boolean voiced() { return kin() != null; }
     }
@@ -36,6 +37,8 @@ final class Roster {
     private final Map<String, String> biomes = new HashMap<>();
     /** Cave biome to its own pool. "any" applies everywhere underground and "deep" below Y 0. */
     private final Map<String, String> caves = new HashMap<>();
+    private final Map<Key, List<Variant>> animals = new HashMap<>();
+    private final Set<String> fauna = new HashSet<>();
     private final Map<String, List<Variant>> everyday = new HashMap<>();
     private final Map<String, List<Variant>> waters = new HashMap<>();
     final Map<String, Variant> byId = new LinkedHashMap<>();
@@ -54,6 +57,11 @@ final class Roster {
                 if (row[2].equals("-")) continue;
                 if (row[2].startsWith("~")) {
                     waters.computeIfAbsent(row[2].substring(1), k -> new ArrayList<>()).add(v);
+                    continue;
+                }
+                if (v.fauna()) {
+                    fauna.add(v.species());
+                    animals.computeIfAbsent(new Key(row[2].substring(1), v.species()), k -> new ArrayList<>()).add(v);
                     continue;
                 }
                 if (v.plain()) {
@@ -86,6 +94,13 @@ final class Roster {
     List<Variant> regional(String region, String biome, String type) {
         var pool = options(regions.get(region), type);
         return pool.isEmpty() ? options(biomes.get(biome), type) : pool;
+    }
+
+    boolean animal(String type) { return fauna.contains(type); }
+
+    List<Variant> fauna(String region, String biome, String type) {
+        var pool = animals.get(new Key(regions.get(region), type));
+        return pool != null ? pool : animals.getOrDefault(new Key(biomes.get(biome), type), List.of());
     }
 
     boolean cave(String biome) {

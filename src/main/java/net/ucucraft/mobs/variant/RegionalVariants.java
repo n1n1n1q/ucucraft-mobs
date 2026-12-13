@@ -41,6 +41,7 @@ public final class RegionalVariants implements Listener, Stage {
     private final Bodies bodies;
     private final Voyages voyages;
     private final Moves moves;
+    private final Fauna fauna;
     private Roster roster;
 
     public RegionalVariants(JavaPlugin plugin, RandomGenerator random, MobTags tags, BetterMobAPI engine, SpawnGuard guard) {
@@ -52,6 +53,7 @@ public final class RegionalVariants implements Listener, Stage {
         identity = new NamespacedKey(plugin, "regional_variant");
         bodies = new Bodies(plugin);
         voyages = new Voyages(plugin, random, engine, guard, bodies);
+        fauna = new Fauna(plugin, bodies, engine, random, identity);
         moves = new Moves(plugin, random, bodies);
         Bukkit.getPluginManager().registerEvents(new Throws(), plugin);
     }
@@ -61,6 +63,7 @@ public final class RegionalVariants implements Listener, Stage {
         if (!file.exists()) plugin.saveResource("variants.yml", false);
         var yaml = YamlConfiguration.loadConfiguration(file);
         roster = new Roster(Objects.requireNonNull(plugin.getResource("roster.tsv")));
+        fauna.reload(roster);
         roster.biome("mushroom_fields", "mooshroom");
         // Without a configured pack the server must supply the models some other way, so show them to everyone.
         bodies.packRequired(packConfigured(plugin.getConfig().getString("model-pack.url", ""),
@@ -104,6 +107,10 @@ public final class RegionalVariants implements Listener, Stage {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSpawn(CreatureSpawnEvent event) {
         if (!(event.getEntity() instanceof Mob mob)) return;
+        if (mob instanceof Animals animal && roster.animal(mob.getType().name())) {
+            fauna.spawn(animal, event.getSpawnReason());
+            return;
+        }
         boolean eclipse = event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM
                 && mob.getPersistentDataContainer().has(ECLIPSE, PersistentDataType.BYTE);
         if (!eclipse && event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL) return;
@@ -167,9 +174,14 @@ public final class RegionalVariants implements Listener, Stage {
     /** BetterMob reloads its own mobs. Clothed natural ones are ours to dress again. */
     @EventHandler
     public void onReturn(EntitiesLoadEvent event) {
+        boolean fresh = fauna.generated(event.getChunk());
         for (Entity entity : event.getEntities()) {
+            if (fresh && entity instanceof Animals animal && roster.animal(animal.getType().name())
+                    && !animal.getPersistentDataContainer().has(identity)) fauna.generated(animal);
             if (!(entity instanceof Mob mob) || !mob.getPersistentDataContainer().has(identity, PersistentDataType.STRING)) continue;
             var v = variant(mob);
+            if (v != null && v.fauna() && mob instanceof Animals animal && !engine.isBetterMob(mob))
+                fauna.restore(animal, v);
             if (v != null && v.plain() && !engine.isBetterMob(mob)) bodies.dress(mob, v);
         }
     }
@@ -202,6 +214,7 @@ public final class RegionalVariants implements Listener, Stage {
         }
         if (entity instanceof Ageable age) age.setAdult();
         if (bodies.dress(entity, v, true)) bodies.arrive(entity);
+        if (v.fauna() && entity instanceof Animals animal) fauna.show(animal, v);
         moves.enlist(entity, v);
         if (v.sea()) voyages.adopt(entity, v);
     }
@@ -217,6 +230,7 @@ public final class RegionalVariants implements Listener, Stage {
             entity.setInvisible(false);
         }
         bodies.dress(entity, v);
+        if (v.fauna() && entity instanceof Animals animal) fauna.show(animal, v);
         moves.enlist(entity, v);
         if (v.sea()) voyages.adopt(entity, v);
     }
@@ -236,6 +250,7 @@ public final class RegionalVariants implements Listener, Stage {
     public void voyages() { voyages.encounters(roster, this::installed); }
 
     public void stop() {
+        fauna.stop();
         voyages.stop();
         moves.stop();
         bodies.stop();

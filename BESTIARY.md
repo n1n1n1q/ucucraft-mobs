@@ -1,6 +1,6 @@
 # Sundered Sea bestiary
 
-311 mobs. Each one is a full animated model over a hidden vanilla mob that keeps its usual AI and hitbox. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
+347 mobs. Each one is a full animated model over a hidden vanilla mob that keeps its usual AI and hitbox. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
 
 Land pools use map regions and fall back to local biomes. Event pools take priority. Effects trigger on a successful hit against a player, including arrows. Creepers affect players within four blocks when they burst. Their bursts leave terrain intact.
 
@@ -590,3 +590,144 @@ Swarm and difficulty extras
 | InfernalArcher | Skeleton | Burns for 2s | Looses a fan of shots | 15 | `InfernalArcher` |
 | VoidStalker | Zombie | Darkness for 3s |  | 13 | `VoidStalker` |
 | SwarmWraith | Zombie | Weakness for 4s |  |  | `SwarmWraith` |
+
+## Heartland Fauna
+
+Natural animals and their young in Heartland
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Orchard Saddleback | Pig | Grazes peacefully |  |  | `sea_orchard_saddleback` |
+| Buttercup Dairy | Cow | Grazes peacefully |  |  | `sea_buttercup_dairy` |
+
+## Westwood Fauna
+
+Natural animals and their young in Westwood
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Bristle Boar | Pig | Paws and charges if crowded or if you hit it or a piglet |  |  | `sea_bristle_boar` |
+| Bramble Lop | Rabbit | Grazes peacefully |  |  | `sea_bramble_lop` |
+| Oakmane Wolf | Wolf | Same as the ordinary mob |  |  | `sea_oakmane_wolf` |
+
+## Silverbirch Fauna
+
+Natural animals and their young in Silverbirch
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Birch Fleece | Sheep | Grazes peacefully |  |  | `sea_birch_fleece` |
+| Catkin Hare | Rabbit | Grazes peacefully |  |  | `sea_catkin_hare` |
+
+## Stormcrown Fauna
+
+Natural animals and their young in Stormcrown
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Highland Cow | Cow | Grazes peacefully |  |  | `sea_highland_cow` |
+| Crag Ram | Sheep | Butts once if you hit it |  |  | `sea_crag_ram` |
+| Storm Ibex | Goat | Grazes peacefully |  |  | `sea_storm_ibex` |
+
+## Blackmere Fauna
+
+Natural animals and their young in Blackmere
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Reedbed Mudhog | Pig | Grazes peacefully |  |  | `sea_reedbed_mudhog` |
+| Moorhen | Chicken | Grazes peacefully |  |  | `sea_moorhen` |
+
+## Glacier Fauna
+
+Natural animals and their young in Glacier
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Glacier Musk Ox | Cow | Grazes peacefully |  |  | `sea_glacier_musk_ox` |
+| Snowshoe Hare | Rabbit | Grazes peacefully |  |  | `sea_snowshoe_hare` |
+| Rime Goat | Goat | Grazes peacefully |  |  | `sea_rime_goat` |
+
+## Snowpine Fauna
+
+Natural animals and their young in Snowpine
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Woolly Hog | Pig | Grazes peacefully |  |  | `sea_woolly_hog` |
+| Pine Ptarmigan | Chicken | Grazes peacefully |  |  | `sea_pine_ptarmigan` |
+
+## Shiverfjord Fauna
+
+Natural animals and their young in Shiverfjord
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Saltlock Sheep | Sheep | Grazes peacefully |  |  | `sea_saltlock_sheep` |
+| Skerry Buck | Goat | Grazes peacefully |  |  | `sea_skerry_buck` |
+
+## Dunesea Fauna
+
+Natural animals and their young in Dunesea
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Dune Warthog | Pig | Grazes peacefully |  |  | `sea_dune_warthog` |
+| Sand Zebu | Cow | Grazes peacefully |  |  | `sea_sand_zebu` |
+| Fat Tail Sheep | Sheep | Grazes peacefully |  |  | `sea_fat_tail_sheep` |
+| Fan Ear Jackrabbit | Rabbit | Grazes peacefully |  |  | `sea_fan_ear_jackrabbit` |
+
+## Aurum Fauna
+
+Natural animals and their young in Aurum
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Painted Longhorn | Cow | Grazes peacefully |  |  | `sea_painted_longhorn` |
+| Rust Roadrunner | Chicken | Sprints away from approaching players |  |  | `sea_rust_roadrunner` |
+| Mesa Cottontail | Rabbit | Grazes peacefully |  |  | `sea_mesa_cottontail` |
+
+## Verdhollow Fauna
+
+Natural animals and their young in Verdhollow
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Fig Beard Pig | Pig | Grazes peacefully |  |  | `sea_fig_beard_pig` |
+| Canopy Junglefowl | Chicken | Grazes peacefully |  |  | `sea_canopy_junglefowl` |
+
+## Wreckers Fauna
+
+Natural animals and their young in Wreckers
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Tidepool Hen | Chicken | Grazes peacefully |  |  | `sea_tidepool_hen` |
+| Driftwood Lop | Rabbit | Grazes peacefully |  |  | `sea_driftwood_lop` |
+
+## Palehollow Fauna
+
+Natural animals and their young in Palehollow
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Lantern Veil Sheep | Sheep | Grazes peacefully |  |  | `sea_lantern_veil_sheep` |
+| Raven Hen | Chicken | Grazes peacefully |  |  | `sea_raven_hen` |
+
+## Geodehaven Fauna
+
+Natural animals and their young in Geodehaven
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Amethyst Ox | Cow | Grazes peacefully |  |  | `sea_amethyst_ox` |
+| Beryl Ibex | Goat | Grazes peacefully |  |  | `sea_beryl_ibex` |
+
+## Mooshroom Fauna
+
+Natural animals and their young in Mooshroom
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Inkcap Hen | Chicken | Grazes peacefully |  |  | `sea_inkcap_hen` |
+| Puffball Bunny | Rabbit | Grazes peacefully |  |  | `sea_puffball_bunny` |

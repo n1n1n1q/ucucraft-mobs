@@ -304,7 +304,8 @@ public final class MobShowcase implements Listener {
 
     private static final List<String> CLIPS = List.of("spawn", "walk", "chase", "aggro", "carry", "attack", "shoot", "swell", "swim", "graze", "hurt", "death",
             "slam", "lunge", "charge", "roll", "pounce", "dive", "spin", "spikes", "quake", "hurl", "bomb", "spit", "web", "volley",
-            "breath", "hook", "roar", "guard", "burrow", "blink", "rally", "mend");
+            "breath", "hook", "roar", "guard", "burrow", "blink", "rally", "mend",
+            "look", "root", "peck", "run", "sleep", "paw", "sit", "baby", "saddle");
 
     /** Play the named clip on the current exhibit, or the next one this model has. */
     private void act(Player player, Session session, String wanted) {

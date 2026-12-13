@@ -50,6 +50,7 @@ final class Bodies implements Runnable {
         final LivingEntity entity;
         final Variant variant;
         final EntityTracker tracker;
+        final Coat coat;
         Location last;
         boolean swelling;
         /** Share of the fuse that has burned. */
@@ -67,6 +68,7 @@ final class Bodies implements Runnable {
             this.entity = entity;
             this.variant = variant;
             this.tracker = tracker;
+            coat = variant.fauna() && entity instanceof Animals animal ? new Coat(tracker, animal) : null;
             last = entity.getLocation();
         }
     }
@@ -85,7 +87,7 @@ final class Bodies implements Runnable {
 
     /** Living land mobs wearing a body within the given distance. */
     long near(Location at, double range) {
-        return bodies.values().stream().filter(b -> !b.variant.sea() && !b.variant.plain() && !b.entity.isDead()
+        return bodies.values().stream().filter(b -> !b.variant.sea() && !b.variant.plain() && !b.variant.fauna() && !b.entity.isDead()
                 && b.entity.getWorld() == at.getWorld() && b.entity.getLocation().distanceSquared(at) < range * range).count();
     }
     /** Ordinary mobs in other clothes near a place. They keep their spot in the mob cap, so only drawing costs count. */
@@ -121,6 +123,8 @@ final class Bodies implements Runnable {
             created.spawnCondition(p -> !packRequired || equipped.contains(p.uuid()));
         });
         tracker.hideOption(HIDDEN);
+        // BetterModel may have restored this tracker before we saw the chunk.
+        if (v.fauna()) tracker.spawnCondition(p -> !packRequired || equipped.contains(p.uuid()));
         SeaLife life = v.sea() ? SeaLife.of(v.slug()) : null;
         double size = v.size(entity.getUniqueId());
         tracker.scaler(ModelScaler.value((float) ((life == null ? 1 : life.size) * size)));
@@ -142,7 +146,7 @@ final class Bodies implements Runnable {
             // Tall ones stoop. A hitbox over two blocks would no longer fit through a door or a mine.
             hidden = Math.min(size, entity instanceof Zombie ? 1.025 : entity instanceof AbstractSkeleton ? 1.005 : size);
         }
-        attribute(entity, Attribute.SCALE, hidden);
+        if (!v.fauna()) attribute(entity, Attribute.SCALE, hidden);
         if (entity instanceof Silverfish crab) { // It must not burrow into stone.
             Bukkit.getMobGoals().removeGoal(crab, VanillaGoal.SILVERFISH_MERGE_WITH_STONE);
             Bukkit.getMobGoals().removeGoal(crab, VanillaGoal.SILVERFISH_WAKE_UP_FRIENDS);
@@ -159,6 +163,11 @@ final class Bodies implements Runnable {
         // Match the stride to real ground speed. Sea life has no navigator for the built-in check to read.
         tracker.replace("walk", "walk", AnimationModifier.builder().start(4).end(4).type(AnimationIterator.Type.LOOP)
                 .predicate(() -> body.moving).speed(() -> body.pace).build());
+        if (body.coat != null) {
+            tracker.animate("run", AnimationModifier.builder().start(2).end(3).priority(CHASE)
+                    .type(AnimationIterator.Type.LOOP).predicate(() -> body.hostile && body.moving).speed(() -> body.rush).build());
+            return true;
+        }
         // A clip that moves only the arms must let the legs keep walking, hence the override.
         tracker.animate("aggro", AnimationModifier.builder().start(5).end(5).priority(AIM).override(true)
                 .type(AnimationIterator.Type.LOOP).predicate(() -> body.hostile).build());
@@ -171,6 +180,18 @@ final class Bodies implements Runnable {
         return true;
     }
 
+    boolean wearing(Animals animal) {
+        var body = bodies.get(animal.getUniqueId());
+        return body != null && body.entity == animal && !body.tracker.isClosed();
+    }
+
+    void shed(Animals animal, Variant v) {
+        var registry = EntityTrackerRegistry.registry(animal.getUniqueId());
+        var tracker = registry == null ? null : registry.tracker(v.model());
+        if (tracker != null) tracker.close();
+        bodies.remove(animal.getUniqueId());
+    }
+
     /** Play the spawn clip with its dust and sound, and keep the mob on the spot until it has arrived. */
     void arrive(LivingEntity entity) {
         var body = bodies.get(entity.getUniqueId());
@@ -180,6 +201,7 @@ final class Bodies implements Runnable {
         body.tracker.stopAnimation("spawn");
         body.tracker.animate("spawn", AnimationModifier.builder().start(0).end(3).priority(ARRIVE)
                 .type(AnimationIterator.Type.PLAY_ONCE).build());
+        if (body.variant.fauna()) return;
         body.arrived = Bukkit.getCurrentTick() + ticks;
         Arrivals.play(plugin, entity, body.variant.spawn(), body.variant.trait(), ticks);
         if (body.variant.sea()) return;
@@ -262,6 +284,17 @@ final class Bodies implements Runnable {
             // Chase clips are drawn for a longer stride.
             body.rush = (float) Math.clamp(step / (sea ? .26 : .12), .6, 2);
             body.moving = step > (sea ? .06 : .012);
+            if (body.coat != null && entity instanceof Animals animal) {
+                if (tick % 2 == 0) body.coat.update(animal);
+                body.hostile = step > .135;
+                if (!body.moving && animal.hasAI() && !animal.isInWater() && !animal.isInsideVehicle()
+                        && !(animal instanceof Wolf wolf && wolf.isSitting()) && Math.random() < .009) {
+                    String feed = animal instanceof Pig ? "root" : animal instanceof Chicken ? "peck" : "graze";
+                    boolean nap = (animal instanceof Rabbit || animal instanceof Chicken) && !animal.getWorld().isDayTime();
+                    play(body, Math.random() < .4 ? "look" : nap ? "sleep" : feed, 4, AIM, 1, false);
+                }
+                continue;
+            }
             if (entity instanceof Mob mob) body.hostile = mob.isAggressive() || mob.getTarget() != null;
             if (entity instanceof Enderman tall) {
                 body.hostile |= tall.isScreaming();
@@ -372,6 +405,8 @@ final class Bodies implements Runnable {
         body.dead = 1;
         body.hostile = body.moving = body.swimming = body.carrying = false;
         for (String clip : List.of("aggro", "chase", "carry", "swim", "attack", "shoot", "hurt", "swell", "graze", "leap", "spawn")) body.tracker.stopAnimation(clip);
+        if (body.coat != null) for (String clip : List.of("look", "root", "peck", "run", "sleep", "paw", "sit",
+                "saddle", "baby", "collar", "armour")) body.tracker.stopAnimation(clip);
         for (Move move : body.variant.moves()) {
             body.tracker.stopAnimation(move.clip());
             body.tracker.stopAnimation(move.clip() + "_on");

@@ -25,6 +25,9 @@ TRAITS = {
     'dust': 'Blindness for 2s',
     'ember': 'Burns for 2s',
     'calm': 'Harmless',
+    'bristle': 'Paws and charges if crowded or if you hit it or a piglet',
+    'butt': 'Butts once if you hit it',
+    'dash': 'Sprints away from approaching players',
     'plain': 'Same as the ordinary mob',
     'fortune': 'Harmless. Luck for sailors within 24 blocks',
 }
@@ -32,6 +35,8 @@ TRAITS = {
 STATS = dict(zombie=(20, .23, 3), husk=(20, .23, 3), drowned=(20, .23, 3),
              skeleton=(20, .25, 2), bogged=(16, .25, 2), stray=(20, .25, 2),
              enderman=(40, .30, 7), spider=(16, .30, 2), silverfish=(16, .30, 2), creeper=(20, .25, 2), mooshroom=(10, .20, 0))
+STATS.update(pig=(10, .25, 0), cow=(10, .2, 0), sheep=(8, .23, 0), goat=(10, .2, 2),
+             chicken=(4, .25, 0), rabbit=(3, .3, 0), wolf=(8, .3, 4))
 SEA = dict(harbor_gull=(6, 0), squall_petrel=(14, 3), moon_jelly=(8, 2), stormcap_jelly=(14, 3),
            sunscale_flyingfish=(4, 0), sailwing_manta=(30, 0), isleback_turtle=(80, 0),
            wreckmaw_shark=(34, 6), frostfin_shark=(38, 6), gulper_angler=(44, 8),
@@ -134,6 +139,8 @@ ONES = dict(captain_blacktide=(1.16, 1.16), broadside_hermit=(1., 1.), boulder_g
 
 
 def stature(pool, species, role, slug):
+    if role == 'fauna':
+        return 1., 1.
     if slug in ONES:
         return ONES[slug]
     if role == 'sea':
@@ -191,6 +198,8 @@ class Mob(NamedTuple):
 
 def arrival(pool, species, role, slug):
     """How a mob appears unless its line says otherwise. art/arrivals.py draws it and Arrivals.java adds dust and sound."""
+    if role == 'fauna':
+        return 'notice'
     if role == 'sea':
         return 'swoop' if species == 'parrot' else 'bloom' if slug.endswith('jelly') else 'surface'
     if role in KIN:
@@ -210,18 +219,26 @@ def arrival(pool, species, role, slug):
 
 
 def roster():
+    palettes = {}
     for line in (ROOT / 'roster.txt').read_text().splitlines():
         if not line or line.startswith('#'):
             continue
         if line.startswith('['):
-            pool, main, trim, light, *regions = line[1:-1].split()
+            fauna = line.startswith('[fauna ')
+            if fauna:
+                land = line[7:-1]
+                pool, regions = land + '_fauna', ['@' + land]
+                main, trim, light = palettes[land]
+            else:
+                pool, main, trim, light, *regions = line[1:-1].split()
+                palettes[pool] = main, trim, light
             continue
         line, _, extra = line.partition(' | ')
         species, style, trait, name = line.split(' ', 3)
         extra = dict(pair.split('=') for pair in extra.split())
         slug = name.lower().replace(' ', '_')
         assert re.fullmatch('[a-z_]+', slug) and trait in TRAITS, line
-        role = extra.get('role', '-')
+        role = 'fauna' if fauna else extra.get('role', '-')
         low, high = map(float, extra['size'].split('-')) if 'size' in extra else stature(pool, species, role, slug)
         build = extra.get('build') or physique(pool, species, role, trait)
         yield Mob(pool, regions, (main, trim, light), species, style, trait, name, slug, role,
@@ -275,6 +292,8 @@ def build(out):
             first = m.regions[0]
             place = {'*': 'Event', '-': 'Pirate ships' if m.pool == 'black_sails' else 'Swarm and difficulty extras', '+any': 'In place of ordinary mobs anywhere',
                      '^any': 'Any cave', '^deep': 'Below Y 0'}.get(first)
+            if m.role == 'fauna':
+                place = 'Natural animals and their young in ' + first[1:].title()
             if first[0] == '^' and not place:
                 place = first[1:].replace('_', ' ').capitalize()
             if first.startswith('~'):

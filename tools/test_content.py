@@ -36,10 +36,10 @@ class IndexTest(unittest.TestCase):
 
     def test_coverage(self):
         mobs = list(roster())
-        self.assertEqual(311, len(mobs))
-        self.assertEqual({'elemental': 9, 'sea': 14, 'salamander': 7, 'plain': 32, 'newt': 8, 'tortoise': 4, 'golem': 4, 'sporeling': 3, 'mimic': 4, 'snapper': 3, 'antlion': 3, 'borer': 1, 'wasp': 2, 'imp': 2, 'harpy': 1}, {r: sum(m.role == r for m in mobs) for r in {m.role for m in mobs} - {'-'}})
+        self.assertEqual(347, len(mobs))
+        self.assertEqual({'fauna': 36, 'elemental': 9, 'sea': 14, 'salamander': 7, 'plain': 32, 'newt': 8, 'tortoise': 4, 'golem': 4, 'sporeling': 3, 'mimic': 4, 'snapper': 3, 'antlion': 3, 'borer': 1, 'wasp': 2, 'imp': 2, 'harpy': 1}, {r: sum(m.role == r for m in mobs) for r in {m.role for m in mobs} - {'-'}})
         self.assertEqual(set(SEA), {m.slug for m in mobs if m.role == 'sea'})
-        self.assertEqual(32, len({r for m in mobs for r in m.regions if r[0] not in '-*~^+'}))
+        self.assertEqual(32, len({r for m in mobs for r in m.regions if r[0] not in '-*~^+@'}))
 
 
 class ImporterTest(unittest.TestCase):
@@ -80,7 +80,34 @@ class ModelTest(unittest.TestCase):
 
     def test_every_mob_has_a_distinct_model(self):
         self.assertEqual({m.slug for m in roster()}, set(self.models))
-        self.assertEqual(311, len({d['textures'][0]['source'] for d in self.models.values()}))
+        self.assertEqual(347, len({d['textures'][0]['source'] for d in self.models.values()}))
+
+    def test_animals(self):
+        habitats = {m.pool: m.palette for m in roster() if m.regions[0][0] not in '-*~^+@'}
+        self.assertEqual(15, len(habitats))
+        for land, palette in habitats.items():
+            local = [m for m in roster() if m.role == 'fauna' and m.regions == ['@' + land]]
+            self.assertGreaterEqual(len({m.species for m in local}), 2, land)
+            for m in local:
+                self.assertEqual(palette, m.palette)
+                data = self.models[m.slug]
+                self.assertLess(len(data['elements']), 60)
+                bones = {b['name'] for b in data['groups']}
+                clips = {a['name']: a for a in data['animations']}
+                feed = {'pig': 'root', 'chicken': 'peck'}.get(m.species, 'graze')
+                self.assertLessEqual({feed, 'look', 'run', 'baby'}, set(clips), m.slug)
+                self.assertLessEqual({'skull', 'hi_head'}, bones)
+                if m.species == 'sheep':
+                    self.assertLessEqual({'wool', 'wool_cap', 'wool_rf', 'wool_lf', 'wool_rb', 'wool_lb'}, bones)
+                if m.species == 'goat':
+                    self.assertLessEqual({'horn_left', 'horn_right'}, bones)
+                if m.species in ('pig', 'wolf'):
+                    for layer in ['saddle'] if m.species == 'pig' else ['collar', 'armour']:
+                        self.assertIn(layer, bones)
+                        self.assertIn(layer, clips)
+                if m.trait in ('bristle', 'butt'):
+                    self.assertEqual(.8, clips['paw']['length'])
+                    self.assertIn('attack', clips)
 
     def test_clips(self):
         need = {'zombie': {'aggro', 'attack', 'swim'}, 'husk': {'aggro', 'attack'}, 'drowned': {'aggro', 'attack', 'swim'},
@@ -89,11 +116,11 @@ class ModelTest(unittest.TestCase):
                 'enderman': {'aggro', 'attack', 'carry'}}
         for m in roster():
             clips = {a['name']: a for a in self.models[m.slug]['animations']}
-            self.assertLessEqual({'idle', 'walk', 'hurt', 'death', 'spawn'} | (set() if m.trait in ('gentle', 'calm', 'fortune') or m.role == 'sea' else {'chase'}) | ({'attack'} if m.role in build_pack.KIN else need.get(m.species, set())), set(clips), m.slug)
+            self.assertLessEqual({'idle', 'walk', 'hurt', 'death', 'spawn'} | (set() if m.trait in ('gentle', 'calm', 'fortune') or m.role in ('sea', 'fauna') else {'chase'}) | ({'attack'} if m.role in build_pack.KIN else need.get(m.species, set())), set(clips), m.slug)
             # A dead mob disappears after 20 ticks.
             self.assertLessEqual(clips['death']['length'], 1, m.slug)
             self.assertLessEqual(clips['spawn']['length'], 1.7, m.slug)
-            for name in {'idle', 'walk', 'chase'} & set(clips):
+            for name in {'idle', 'walk', 'chase', 'run', 'sleep', 'sit'} & set(clips):
                 self.assertEqual('loop', clips[name]['loop'])
                 for part in clips[name]['animators'].values():
                     for channel in ('rotation', 'position', 'scale'):
@@ -107,7 +134,7 @@ class ModelTest(unittest.TestCase):
 
     def test_legs_move_when_a_mob_moves(self):
         for m in roster():
-            for clip in ('walk', 'chase'):
+            for clip in ('walk', 'chase', 'run'):
                 data = self.models[m.slug]
                 found = [a for a in data['animations'] if a['name'] == clip]
                 legs = {b['name'] for b in data['groups'] if b['name'].startswith('leg_')}
