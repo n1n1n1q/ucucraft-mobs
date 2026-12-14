@@ -1,6 +1,6 @@
 # UCUCraft Mobs
 
-[Browse the 347 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
+[Browse the 353 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
 
 Targets Paper 26.4 build 61 and Java 25. BetterMob manages the native Minecraft mobs. UCUCraft puts a full animated BetterModel body over each one, hides the vanilla body, selects pools, applies combat traits, steers sea creatures, sends pirate ships, scales difficulty and runs swarms.
 
@@ -105,7 +105,8 @@ Operators with `mobs.command` and `mobs.command.test` can stand on flat ground a
 | `/ucm test check` | Count loaded definitions with available models. Works from console. |
 | `ucm test verify` | Empty server console only. Briefly spawn and remove one test mob per tick above world spawn. Check the server log for the visibility result. |
 | `/ucm test pack` | Request the configured client pack again. |
-| `/ucm pirates sloop` or `/ucm pirates brig` | Call a pirate ship while you stand on or sit in a BlockShips vessel at sea. |
+| `/ucm pirates <ship or fleet>` | Call pirates while you stand on or sit in a BlockShips vessel at sea. Tab lists the names. |
+| `/ucm mounts <animal>` | Spawn a wild animal to ride. `tame`, `saddle` and `chest` act on the nearest one, `clear` removes wild ones. |
 | `/ucm pirates info` or `/ucm pirates clear` | List or remove pirate ships. Both work from console. |
 
 Single previews expire after two minutes. Leaving or changing worlds clears your test. Test mobs cannot drop loot or roll difficulty companions. Live mobs can damage players. The 89 player heads are preview-only, separate from the 347 models.

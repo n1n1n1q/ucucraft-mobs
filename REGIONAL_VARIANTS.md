@@ -105,22 +105,62 @@ Creatures attack players and never damage blocks or ships. Around a BlockShips v
 
 With BlockShips and DefCoreLib installed, the Black Sails hunt crewed ships in ocean biomes. Each ship with a survival or adventure player aboard has a 4% chance every 20 seconds. Everyone aboard then has 30 quiet minutes. At most two pirate ships are out at once. They need open water between both ships, and never come on peaceful difficulty or with natural mob spawning off.
 
-| Ship | Hull | Leader | Crew |
-|---|---|---|---|
-| Sloop | 90 | Chainhook Boatswain | Two gunners, a marksman in the nest and five boarders |
-| Brig | 170 | Captain Blacktide | Three gunners, a marksman, a Broadside Hermit and eight boarders |
+| Ship | Hull | What she does |
+|---|---|---|
+| Cutter | 55 | Fast and eager to board. Often hunts in threes |
+| Sloop | 90 | Broadsides first, then over the rail |
+| Smuggler's lugger | 80 | Stays out of reach and drops fire. The first to leave when hurt |
+| Bomb ketch | 110 | Mortar fire from far away |
+| Drowned ship | 125 | Rises at night or in fog, boards early and never leaves |
+| Hunter xebec | 140 | Rams after a horn call |
+| Brig of Captain Blacktide | 170 | Broadsides, then eight boarders |
+| Blacktide's galleon | 260 | Two decks of guns and the largest crew |
 
-Each extra sailor aboard makes a brig more likely. Hulls are up to 50% stronger where the local difficulty is high.
+A fleet has one to three ships. Its strength follows the number of people aboard, the size and health of your ship and the local difficulty. Only one ship boards at a time.
 
-1. **Chase.** The ship appears 56 to 74 blocks away. Outrun it by 130 blocks and it gives up.
-2. **Broadsides.** It circles at 24 blocks. A gunner holds a match to the gun for a second, then fires. A hit takes 8% of your ship's health. Below 35% they aim wide, because they want the cargo. Killing every gunner silences the guns.
-3. **Boarding.** After three volleys, or sooner if your ship stops or is badly hurt, they come alongside and throw grapples. The lines slow your ship. They snap if you still get 10 blocks clear. Boarders leap across one at a time.
-4. **The leader.** The leader stays on the quarterdeck. Cross over and fight, or hold your deck for about half a minute and the leader comes to you. The captain also raises the Keelhauled from the water.
-5. **The coffer.** When the leader falls the crew goes overboard and the coffer unlocks. The ship sinks two minutes later.
+### What a captain decides
+
+Once a second every captain compares both hulls, both crews and the speed of both ships (`Tactics.java`).
+
+- **Board** when your ship is damaged, you stand still, the boarders outnumber you or the duel drags on. Crews with few hands left stay at the guns.
+- **Fall back** once, at about half a hull, to patch up to 15% of it for 15 seconds out of range. Stay close and they cannot.
+- **Leave** only with a low hull: from about 45% for a lugger to 14% for a galleon. A badly damaged target keeps them in the fight longer, and a lost flagship or many dead make them go sooner. About one crew in five never leaves.
+- **Make a last stand** when you are faster than they are. They board, because running leads nowhere. A ship that flees and cannot shake you off turns around too.
+
+An escort that is still sound fights on after its flagship falls.
+
+### The fight
+
+1. **Chase.** Ships appear 56 to 74 blocks away. Outrun them by 130 blocks and they give up.
+2. **Guns.** A gunner holds a match to the gun for a second, then fires. A hit takes 8% of your ship's health, and a whole fleet can take at most a quarter of it in ten seconds. Below 35% they aim wide, because they want the cargo.
+3. **Boarding.** Grapples slow your ship. They snap if you still get 10 blocks clear.
+4. **The leader** stays on the quarterdeck. Cross over and fight, or hold your deck for about half a minute and the leader comes to you.
+5. **The prize.** When the leader falls the crew goes overboard and the coffer unlocks. Take the loot, or sneak and click the wheel twice to claim the ship with what is left in it. A claimed ship is an ordinary BlockShips vessel: dock it to rebuild it. With Countries installed your country must have unlocked ship wheels. An unclaimed ship sinks after two minutes.
 
 You can also sink them. A dispensed arrow takes 6 from the hull, a fire charge 10, a trident 8, an arrow from a hand bow 2.5 and a melee hit up to 3. Half of the hoard floats free and the rest is lost.
 
-Pirate ships never damage blocks. They cannot be piloted, packed up or claimed, and are not saved with the world. Change `pirates` in `config.yml` for the odds and damage, and `pirate-sloop` and `pirate-brig` under `rewards` for the loot.
+Pirates never damage blocks and are not saved with the world. Change `pirates` in `config.yml` for the odds, damage and how long they shoot before boarding.
+
+## Animals to ride
+
+They are ordinary Minecraft animals in another body, so everything works as you know it.
+
+| Animal | Works like | Home | Hearts | Good at |
+|---|---|---|---|---|
+| Verdant Elephant | Donkey | Verdhollow | 30 | Carries a chest, steps over 1.5 blocks |
+| Woolly Mammoth | Donkey | Glacier | 35 | Carries a chest, steps over 1.5 blocks |
+| Bristleback Warboar | Horse | Westwood | 18 | Tough |
+| Sandrunner | Horse | Dunesea | 11 | The fastest |
+| Cragleap Ram | Horse | Stormcrown | 14 | Jumps 3.5 blocks, no harm from falls up to 24 |
+| Great Salamander | Horse | Caves | 15 | Wide, low and calm underground |
+| Isleback Turtle | Nautilus | Sea | 25 | Rides at the surface |
+| Sailwing Manta | Nautilus | Sea | 15 | Fast, with a long dash |
+
+- **Tame** a land animal by climbing on until it stops throwing you off. Horse food helps. Feed pufferfish to a turtle or manta.
+- **Saddle, chest, armour, lead, name tag, healing and breeding** are the same as for a horse, donkey or nautilus. Two different kinds do not breed.
+- Families appear by day in their home land. Salamanders live in caves. An untamed animal leaves when nobody is near.
+
+Change `mounts` in `config.yml` for the odds.
 
 ## Regional finds
 

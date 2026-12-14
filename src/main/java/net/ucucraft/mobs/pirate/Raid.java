@@ -17,7 +17,7 @@ import java.util.random.RandomGenerator;
 
 /** Each hull in a fleet can be beaten, plundered or claimed independently. */
 final class Raid {
-    enum Phase { CHASE, BROADSIDE, CLOSE, BOARD, DEFEND, PLUNDER, SINK, AWAY, OVER }
+    enum Phase { CHASE, BROADSIDE, CLOSE, BOARD, MEND, DEFEND, PLUNDER, SINK, AWAY, OVER }
 
     /** Numbers from config.yml, read once when the raid starts. */
     record Rules(double shipShare, double shipLeast, double spare, double bodyDamage, int boardAfter) {}
@@ -51,6 +51,14 @@ final class Raid {
     int age, idle;
     private int since, lonely, abandoned, volleys, calm, ram, reload = 60;
     private int side = 1, abeam;
+    /** This crew's own character, how many they were, and ticks until they try the rail again. */
+    private final double spirit;
+    private int strong, rest;
+    /** The best speed the other ship has shown lately. */
+    private double fastest;
+    private boolean mended, cornered;
+    /** The captain wants to leave and calls the boarders back first. */
+    boolean recall;
     private final List<Runnable> queue = new ArrayList<>();
     private final List<Integer> due = new ArrayList<>();
 
@@ -66,6 +74,7 @@ final class Raid {
         gunnery = new Gunnery(ship, fleet, random);
         this.fleet = fleet;
         station = fleet.ships.size();
+        spirit = random.nextDouble(-1, 1);
         side = station % 2 == 0 ? 1 : -1;
         sailing = new Sailing(this);
         crew = new Crew(this, stage, random);
@@ -184,18 +193,19 @@ final class Raid {
             return;
         }
         if (quarry != null && fighting() && phase != Phase.AWAY && phase != Phase.DEFEND) {
-            if (guests.isEmpty() && (ship.health < ship.maxHealth * kind.fear || station > 0 && fleet.broken())) {
-                unlash();
-                enter(Phase.AWAY);
-                tell(Msg.PIRATES_GONE);
-            } else if (kind == Kind.LUGGER && guests.isEmpty()) {
+            fastest = Math.max(fastest * .998, quarry.velocity().length());
+            if (rest > 0) rest--;
+            if (guests.isEmpty() && age % 20 == station) think();
+            if (kind == Kind.LUGGER && (phase == Phase.CHASE || phase == Phase.BROADSIDE) && guests.isEmpty()) {
                 double far = flat(quarry.middle()).length();
-                sailing.steer(toward(quarry.middle()) + 180 + side * 22, far < 65 ? kind.speed : kind.speed * .55);
+                // She has no broadside, so she keeps just out of reach and drops fire from there.
+                double off = far < kind.range ? 180 + side * 22 : far > kind.range + 14 ? 0 : side * 100;
+                sailing.steer(toward(quarry.middle()) + off, off == 0 || far < kind.range ? kind.speed : kind.speed * .55);
                 if (far < 55 && --reload <= 0 && fleet.clearShot(this, at().toVector(), quarry.middle())) {
                     reload = kind.reload;
                     gunnery.mark(quarry, leader.mob, false, rules);
                 }
-                if (far > 130 || age > 1800) escaped();
+                if (far > 130 && since > 100) escaped();
                 deserted();
                 return;
             }
@@ -208,8 +218,7 @@ final class Raid {
                 if (kind == Kind.CUTTER) ahead.add(quarry.bow().multiply(quarry.length + 5));
                 sailing.steer(toward(ahead), guests.isEmpty() ? kind.speed : 0);
                 if (far < kind.range + 10) {
-                    enter(kind.boarding == 0 && fleet.mayBoard(this) ? Phase.CLOSE : Phase.BROADSIDE);
-                    abeam = 0;
+                    enter(Phase.BROADSIDE);
                     ship.world.playSound(at(), Sound.ITEM_GOAT_HORN_SOUND_2, SoundCategory.HOSTILE, 8, .7f);
                 }
                 if (far > 130 && since > 100 && guests.isEmpty()) escaped();
@@ -226,16 +235,11 @@ final class Raid {
                 sailing.steer(toward(center) + side * (90 - inward), guests.isEmpty() ? pace : 0);
                 calm = quarry.velocity().lengthSquared() < .004 ? calm + 1 : 0;
                 if (--reload <= 0 && far < kind.range + 20) broadside();
-                boolean battered = quarry.health() < quarry.maxHealth() * rules.spare;
-                int wait = kind == Kind.BRIG || kind == Kind.SLOOP ? rules.boardAfter : kind.boarding;
-                if (wait >= 0 && fleet.mayBoard(this) && (volleys >= wait || battered || calm > 160 && volleys > 0 || since > 600)) {
-                    enter(Phase.CLOSE);
-                    abeam = 0;
-                }
                 if (far > 90) enter(Phase.CHASE);
                 deserted();
             }
             case CLOSE, BOARD -> alongside(guests);
+            case MEND -> mend(guests);
             case DEFEND -> {
                 ship.still();
                 abandoned = guests.isEmpty() ? abandoned + 1 : 0;
@@ -250,6 +254,13 @@ final class Raid {
             case SINK -> sink();
             case AWAY -> {
                 if (!guests.isEmpty()) { enter(Phase.DEFEND); return; }
+                if (quarry != null && !cornered && since > 300 && flat(quarry.middle()).length() < 45 && quarry.crew().stream().anyMatch(Raid::mortal)) {
+                    // She cannot shake them off, so she turns and makes an end of it.
+                    cornered = true;
+                    enter(Phase.CHASE);
+                    tell(Msg.PIRATES_CORNERED, Placeholder.component("ship", name()));
+                    return;
+                }
                 Player last = nearest(at().toVector(), 200);
                 double course = last == null ? ship.yaw : toward(last.getLocation().toVector()) + 180;
                 sailing.steer(course, kind.speed);
@@ -257,6 +268,63 @@ final class Raid {
             }
             default -> { }
         }
+    }
+
+    private Tactics.Sight sight() {
+        long left = hands.stream().filter(h -> h.alive() && h.role != Role.MACAW).count();
+        strong = (int) Math.max(strong, left);
+        int boarders = (int) hands.stream().filter(h -> h.alive() && h.role.boards && !h.leader).count();
+        boolean waiting = phase == Phase.BROADSIDE || kind == Kind.LUGGER;
+        return new Tactics.Sight(ship.health / ship.maxHealth, left / (double) Math.max(1, strong), boarders,
+                quarry.health() / Math.max(1, quarry.maxHealth()), (int) quarry.crew().stream().filter(Raid::mortal).count(),
+                cornered || fastest > kind.speed * 1.02, volleys * 3. / Math.max(1, rules.boardAfter), waiting ? Math.min(1, since / 1200.) : 0,
+                calm > 160, (int) fleet.ships.stream().filter(r -> r != this && r.fighting() && r.phase != Phase.AWAY).count(),
+                station > 0 && fleet.broken(), mended || cornered, spirit);
+    }
+
+    /** Once a second the captain looks at both ships and both crews. */
+    private void think() {
+        var plan = Tactics.decide(kind, sight());
+        recall = plan == Tactics.Plan.RUN;
+        switch (plan) {
+            case RUN -> {
+                // Nobody is left behind on the other deck.
+                if (hands.stream().anyMatch(h -> h.state == State.LEAP || h.state == State.FIGHT)) return;
+                unlash();
+                enter(Phase.AWAY);
+                tell(Msg.PIRATES_FLEES, Placeholder.component("ship", name()));
+            }
+            case BOARD -> {
+                if (phase != Phase.CHASE && phase != Phase.BROADSIDE || rest > 0 || !fleet.mayBoard(this)
+                        || flat(quarry.middle()).length() > kind.range + 20) return;
+                enter(Phase.CLOSE);
+                abeam = 0;
+            }
+            case MEND -> {
+                if (phase != Phase.BROADSIDE) return;
+                mended = true;
+                enter(Phase.MEND);
+                tell(Msg.PIRATES_MENDS, Placeholder.component("ship", name()));
+            }
+            case DUEL -> { }
+        }
+    }
+
+    /** Fifteen seconds out of range to nail planks over the holes. Whoever stays close spoils it. */
+    private void mend(List<Player> guests) {
+        if (quarry == null) { enter(Phase.AWAY); return; }
+        double far = flat(quarry.middle()).length();
+        sailing.steer(toward(quarry.middle()) + 180 + side * 25, guests.isEmpty() ? far < kind.range + 40 ? kind.speed : .1 : 0);
+        if (far > kind.range + 8 && guests.isEmpty()) {
+            ship.health = Math.min(ship.maxHealth, ship.health + ship.maxHealth * .15 / 300);
+            if (since % 14 == 0) {
+                Vector plank = ship.toWorld(random.nextDouble(-1, 1) * ship.plan.beam, ship.plan.deck + .4, random.nextDouble(-.8, .8) * ship.plan.length);
+                ship.world.playSound(plank.toLocation(ship.world), Sound.BLOCK_WOOD_PLACE, SoundCategory.HOSTILE, 3, .8f);
+                ship.world.spawnParticle(Particle.BLOCK, plank.toLocation(ship.world), 10, .3, .3, .3, .05, Material.SPRUCE_PLANKS.createBlockData(), true);
+            }
+        }
+        if (since > 300 || since > 140 && far < kind.range) enter(Phase.CHASE);
+        deserted();
     }
 
     /** The hunter commits to the last bearing after the horn. A miss costs a whole pass. */
@@ -314,6 +382,7 @@ final class Raid {
             if (far < 4.5 && Math.abs(Platform.wrap(heading - ship.yaw)) < 25) grapple();
             else if (since > 700) {
                 volleys = 0;
+                rest = 200;
                 enter(Phase.BROADSIDE);
             }
             return;
@@ -324,6 +393,7 @@ final class Raid {
             tell(Msg.PIRATES_SNAPPED);
             ship.world.playSound(at(), Sound.ITEM_LEAD_BREAK, SoundCategory.HOSTILE, 3, .6f);
             volleys = 0;
+            rest = 200;
             enter(Phase.CHASE);
             return;
         }
@@ -480,8 +550,8 @@ final class Raid {
         loot.roll(ship, kind.id(), lang, true);
         if (over()) return;
         ship.unlock();
-        tell(Msg.PIRATES_CLAIM);
         tell(Msg.PIRATES_BEATEN, Placeholder.component("ship", name()));
+        tell(Msg.PIRATES_CLAIM);
         ship.world.playSound(ship.at(ship.plan.coffer), Sound.BLOCK_CHEST_OPEN, SoundCategory.BLOCKS, 3, .8f);
         ship.world.playSound(at(), Sound.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.HOSTILE, 4, 1);
     }

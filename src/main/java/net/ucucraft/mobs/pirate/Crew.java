@@ -195,7 +195,7 @@ final class Crew {
             stage.carried(h.mob, moved.getX() - feet.getX(), moved.getZ() - feet.getZ());
             feet = moved;
         }
-        if (h.post != null && (h.stuck > 52 || h.ground instanceof Quarry && (ship.health < ship.maxHealth * .35 || raid.phase() == Phase.AWAY))) {
+        if (h.post != null && (h.stuck > 52 || h.ground instanceof Quarry && (raid.recall || raid.phase() == Phase.AWAY))) {
             home(h);
             return;
         }
@@ -352,7 +352,7 @@ final class Crew {
         if (h.wet < 34) return;
         Player prey = prey(h);
         Vector there = prey == null ? null : prey.getLocation().toVector();
-        if (there != null && raid.quarry != null && raid.quarry.holds(there) && !h.leader) leap(h, raid.quarry, there);
+        if (there != null && raid.quarry != null && !raid.recall && raid.quarry.holds(there) && !h.leader) leap(h, raid.quarry, there);
         else if (there != null && ship.holds(there)) leap(h, ship, there);
         else if (h.post != null && raid.phase() != Phase.SINK) home(h);
         else if (h.wet > 500) {

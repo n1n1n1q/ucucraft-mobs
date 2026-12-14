@@ -261,6 +261,7 @@ pirates:
   spare-below: 0.35
   # Direct hit on a player. A near miss deals 40 percent.
   cannonball-damage: 5
+  # Crews also weigh both hulls, both crews and their speed. A higher number makes them shoot longer before they board.
   volleys-before-boarding: 3
 
 # Elephants, rams and the like. They are tamed, saddled, bred and ridden exactly like horses, donkeys and nautiluses.
