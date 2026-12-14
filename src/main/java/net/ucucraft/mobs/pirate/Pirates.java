@@ -428,6 +428,13 @@ public final class Pirates implements Listener {
         }
     }
 
+    /** The sun never clears a deck, since a night raid may last past dawn. Fire and burning arrows still do. */
+    @EventHandler(ignoreCancelled = true)
+    public void onSunburn(EntityCombustEvent event) {
+        if (event.getClass() == EntityCombustEvent.class && event.getEntity() instanceof Mob mob && raids.stream().anyMatch(r -> r.holds(mob)))
+            event.setCancelled(true);
+    }
+
     /** Planks, waves and each other's shots do not hurt a crew. */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onHurt(EntityDamageEvent event) {
