@@ -57,11 +57,53 @@ index ea990de..e0a9e19 100644
              registerBrigadier()
              brigadierManager().setNativeNumberSuggestions(true)
          } else if (hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) registerAsynchronousCompletions()
+diff --git a/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/Functions.kt b/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/Functions.kt
+index 3096fda..bd500f0 100644
+--- a/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/Functions.kt
++++ b/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/Functions.kt
+@@ -191,6 +191,20 @@ internal inline fun LivingEntity.toEquipmentPacket(mapper: (EquipmentSlot) -> It
+ }
+ internal fun LivingEntity.toEmptyEquipmentPacket() = toEquipmentPacket { ItemStack.EMPTY }
+ 
++/**
++ * A client steers only what it sees saddled, but it would draw that saddle on the hidden animal as well.
++ * It gets the same items without a picture. The real ones are not touched.
++ */
++internal fun ClientboundSetEquipmentPacket.plain(entity: Entity?): ClientboundSetEquipmentPacket {
++    if (entity !is net.minecraft.world.entity.animal.equine.AbstractHorse && entity !is net.minecraft.world.entity.animal.nautilus.AbstractNautilus) return this
++    return ClientboundSetEquipmentPacket(this.entity, slots.map { worn ->
++        val look = worn.second.get(net.minecraft.core.component.DataComponents.EQUIPPABLE) ?: return@map worn
++        com.mojang.datafixers.util.Pair.of(worn.first, worn.second.copy().apply {
++            set(net.minecraft.core.component.DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(look.slot()).build())
++        })
++    })
++}
++
+ internal val Player.hotbarSlot get() = inventory.selectedSlot + 36
+ internal val PLAYER_EQUIPMENT_SLOT = IntSet.of(45, 5, 6, 7, 8)
+ internal fun ClientboundContainerSetSlotPacket.isEquipment(player: Player) = containerId == 0 && (PLAYER_EQUIPMENT_SLOT.contains(slot) || slot == player.hotbarSlot)
 diff --git a/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/NMSImpl.kt b/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/NMSImpl.kt
-index f3c8870..52d68e5 100644
+index f3c8870..888f4c9 100644
 --- a/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/NMSImpl.kt
 +++ b/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/NMSImpl.kt
-@@ -307,12 +307,14 @@ class NMSImpl : NMS {
+@@ -115,7 +115,7 @@ class NMSImpl : NMS {
+             list += ClientboundSetEntityDataPacket(target.id, it).toRegistryDataPacket(channel.uuid(), registry)
+         }
+         if (target is LivingEntity) {
+-            val packet = if (registry.hideOption(channel.uuid()).equipment) target.toEmptyEquipmentPacket() else target.toEquipmentPacket()
++            val packet = if (registry.hideOption(channel.uuid()).equipment) target.toEmptyEquipmentPacket() else target.toEquipmentPacket()?.plain(target)
+             packet?.let { list += it }
+         }
+         list.send(channel)
+@@ -226,6 +226,7 @@ class NMSImpl : NMS {
+                         if (it.hideOption(uuid).equipment()) (it.entity().handle() as? LivingEntity)?.toEmptyEquipmentPacket()?.let { packet ->
+                             return packet
+                         }
++                        return plain(it.entity().handle() as? Entity)
+                     }
+                 }
+                 is ClientboundRespawnPacket -> {
+@@ -307,12 +308,14 @@ class NMSImpl : NMS {
      }.map {
          it.id
      }.toIntArray()): ClientboundSetPassengersPacket {

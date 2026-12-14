@@ -65,7 +65,6 @@ public final class MobsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(showcase, this);
         reloadAll();
         stables = new Stables(this, variants.wardrobe(), lang, random);
-        stables.reload();
         variants.stables(stables);
         if (Pirates.possible()) pirates = new Pirates(this, variants, lang, rewards, difficulty, random);
         else getLogger().info("BlockShips is not installed, so no pirate ships will sail.");
@@ -102,7 +101,6 @@ public final class MobsPlugin extends JavaPlugin {
         difficulty.reload(config.section("difficulty"));
         spawnScaling.reload(config.section("scaling"));
         variants.reload();
-        if (stables != null) stables.reload();
         rewards.reload(config.section("rewards"));
         swarm.reload(config.section("events.swarm"));
     }

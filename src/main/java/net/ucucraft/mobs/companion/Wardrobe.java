@@ -11,11 +11,10 @@ public interface Wardrobe {
     boolean harness(LivingEntity animal, Steed steed, String model, double size);
     /** Model names of every coat, the ordinary one first. */
     List<String> coats(Steed steed);
-    /** Hold a layer such as tack, or let it go. */
+    /** Show tack, or take it off. */
     void layer(LivingEntity animal, String clip, boolean on);
     /** Play a clip that moves the whole body. */
     void act(LivingEntity animal, String clip);
-    void pose(LivingEntity animal, boolean swimming, boolean climbing);
     /** Stop everything but the death clip. */
     void fall(LivingEntity animal);
     /** The land whose mobs live here, or null. */

@@ -45,9 +45,3 @@ permissions:
     default: op
   mobs.command.swarm:
     default: op
-  mobs.mount.tame:
-    description: Feed and tame wild mounts.
-    default: true
-  mobs.mount.ride:
-    description: Ride tame mounts.
-    default: true

@@ -1,12 +1,6 @@
 package net.ucucraft.mobs.companion;
 
-import com.destroystokyo.paper.entity.ai.VanillaGoal;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.ucucraft.mobs.companion.Mount.Mode;
+import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import net.ucucraft.mobs.lang.LangManager;
 import net.ucucraft.mobs.lang.Msg;
 import org.bukkit.*;
@@ -15,82 +9,95 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.*;
-import org.bukkit.event.inventory.*;
-import org.bukkit.event.player.*;
-import org.bukkit.event.world.EntitiesLoadEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.*;
 import java.util.random.RandomGenerator;
 
-/** Wild herds, taming, tack, cargo and everything else about mounts that is not the ride itself. */
+/**
+ * Horses, donkeys and nautiluses in bodies of ours. Everything a player does with them is the game's own: this class
+ * only gives them their looks, voices and numbers, keeps breeds apart and lets wild families appear in their home land.
+ */
 public final class Stables implements Listener {
-    public static final List<String> ORDERS = List.of("tame", "feed", "saddle", "chest", "info", "clear");
-    private static final int TACK = 0, CHEST = 1, MODE = 3, FACTS = 4, FREE = 8;
+    public static final List<String> ORDERS = List.of("tame", "saddle", "chest", "clear");
+
+    private static final class Mount {
+        final Animals animal;
+        final Steed steed;
+        final String coat;
+        final double size;
+        boolean adult, eating, rearing, saddled, packed;
+
+        Mount(Animals animal, Steed steed, String coat, double size) {
+            this.animal = animal;
+            this.steed = steed;
+            this.coat = coat;
+            this.size = size;
+            adult = animal.isAdult();
+            saddled = saddled(animal);
+            packed = animal instanceof ChestedHorse pack && pack.isCarryingChest();
+        }
+
+        boolean tame() { return animal instanceof Tameable pet && pet.isTamed(); }
+    }
 
     private final JavaPlugin plugin;
     private final Wardrobe wardrobe;
     private final LangManager lang;
     private final RandomGenerator random;
-    private final Mount.Keys keys;
-    private final Riding riding;
-    private final Ledger ledger;
+    private final NamespacedKey breed, coat, size;
     private final Map<UUID, Mount> mounts = new HashMap<>();
-    /** Owners whose animal is on its way out of a sleeping chunk. */
-    private final Set<UUID> calling = new HashSet<>();
-    private int tick;
 
     public Stables(JavaPlugin plugin, Wardrobe wardrobe, LangManager lang, RandomGenerator random) {
         this.plugin = plugin;
         this.wardrobe = wardrobe;
         this.lang = lang;
         this.random = random;
-        keys = Mount.Keys.of(plugin);
-        riding = new Riding(plugin, wardrobe);
-        ledger = new Ledger(plugin);
+        breed = new NamespacedKey(plugin, "steed");
+        coat = new NamespacedKey(plugin, "steed_coat");
+        size = new NamespacedKey(plugin, "steed_size");
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::look, 4, 4);
         Bukkit.getScheduler().runTaskTimer(plugin, this::lookout, 300, 400);
         // Chunks that were already loaded, for example the spawn area.
         Bukkit.getScheduler().runTask(plugin, () -> {
-            for (World world : Bukkit.getWorlds()) for (var animal : world.getLivingEntities()) adopt(animal);
+            for (World world : Bukkit.getWorlds()) for (var animal : world.getEntitiesByClass(Animals.class)) adopt(animal);
         });
     }
 
     private boolean enabled() { return plugin.getConfig().getBoolean("mounts.enabled", true); }
 
     /** Whether a player rides something that swims. */
-    public static boolean afloat(Player player) {
-        return player.getVehicle() != null && player.getVehicle().getScoreboardTags().contains(Riding.RAFT);
-    }
+    public static boolean afloat(Player player) { return player.getVehicle() instanceof AbstractNautilus; }
 
     // ---------------------------------------------------------------- birth and return
 
-    /** A wild one. Mounts are plain animals of ours, so nothing else manages or restores them. */
+    /** A wild one. */
     public LivingEntity hatch(Steed steed, Location at, boolean adult) {
-        return hatch(steed, at, adult, steed == null ? null : coat(steed, at), 1);
+        return steed == null ? null : hatch(steed, at, adult, coat(steed, at), 1);
     }
 
-    private LivingEntity hatch(Steed steed, Location at, boolean adult, String coat, double size) {
-        if (steed == null) return null;
-        Class<? extends Animals> body = steed.swims() ? Turtle.class : Horse.class;
-        var animal = at.getWorld().spawn(at, body, CreatureSpawnEvent.SpawnReason.CUSTOM, a -> {
-            var data = a.getPersistentDataContainer();
-            data.set(keys.steed(), PersistentDataType.STRING, steed.slug());
-            data.set(keys.coat(), PersistentDataType.STRING, coat);
-            data.set(keys.size(), PersistentDataType.DOUBLE, size);
+    private Animals hatch(Steed steed, Location at, boolean adult, String looks, double large) {
+        var animal = at.getWorld().spawn(at, steed.body, CreatureSpawnEvent.SpawnReason.CUSTOM, a -> {
+            mark(a, steed, looks, large);
             // An untamed one leaves with its chunk, so herds never pile up in the save.
             a.setPersistent(false);
             if (adult) a.setAdult(); else a.setBaby();
         });
         adopt(animal);
-        animal.setHealth(Objects.requireNonNull(animal.getAttribute(Attribute.MAX_HEALTH)).getValue());
-        var m = mounts.get(animal.getUniqueId());
-        if (m != null) wardrobe.act(animal, "spawn");
+        animal.setHealth(max(animal));
+        wardrobe.act(animal, "spawn");
         return animal;
+    }
+
+    private void mark(Animals animal, Steed steed, String looks, double large) {
+        var data = animal.getPersistentDataContainer();
+        data.set(breed, PersistentDataType.STRING, steed.slug());
+        data.set(coat, PersistentDataType.STRING, looks);
+        data.set(size, PersistentDataType.DOUBLE, large);
     }
 
     private String coat(Steed steed, Location at) {
@@ -104,47 +111,26 @@ public final class Stables implements Listener {
     }
 
     /** Take charge of an animal that carries our mark, fresh or from a saved chunk. */
-    private void adopt(LivingEntity animal) {
-        var steed = Steed.of(animal.getPersistentDataContainer().getOrDefault(keys.steed(), PersistentDataType.STRING, ""));
+    private void adopt(Animals animal) {
+        var data = animal.getPersistentDataContainer();
+        var steed = Steed.of(data.getOrDefault(breed, PersistentDataType.STRING, ""));
         if (steed == null || mounts.containsKey(animal.getUniqueId())) return;
-        var m = new Mount(animal, steed, keys);
-        mounts.put(animal.getUniqueId(), m);
-        set(animal, Attribute.MAX_HEALTH, steed.health * (m.steed.swims() ? Math.sqrt(m.size) : 1));
-        set(animal, Attribute.SCALE, steed.hidden * m.size);
-        set(animal, Attribute.MOVEMENT_SPEED, steed.wild);
-        set(animal, Attribute.STEP_HEIGHT, steed.step);
-        set(animal, Attribute.JUMP_STRENGTH, steed.jump);
-        set(animal, Attribute.KNOCKBACK_RESISTANCE, steed.giant() || steed.swims() ? 1 : .4);
-        if (steed == Steed.CRAGLEAP_RAM) set(animal, Attribute.FALL_DAMAGE_MULTIPLIER, 0);
-        else set(animal, Attribute.SAFE_FALL_DISTANCE, steed == Steed.GREAT_SALAMANDER ? 12 : 8);
-        animal.setSilent(true);
-        animal.setCanPickupItems(false);
-        animal.setRemoveWhenFarAway(false);
-        if (animal instanceof Horse horse) {
-            goals(horse, m.tame());
-            horse.setTamed(m.tame());
-            if (m.tame()) horse.setOwner(Bukkit.getOfflinePlayer(m.owner));
-        } else if (animal instanceof Mob mob) {
-            mob.setAware(false);
-            mob.setGravity(false);
+        if (!steed.body.isInstance(animal) || data.has(old("owner"))) {
+            renew(animal, steed);
+            return;
         }
+        var m = new Mount(animal, steed, data.getOrDefault(coat, PersistentDataType.STRING, "sea_" + steed.slug()), data.getOrDefault(size, PersistentDataType.DOUBLE, 1.));
+        mounts.put(animal.getUniqueId(), m);
+        set(animal, Attribute.MAX_HEALTH, steed.health);
+        set(animal, Attribute.SCALE, steed.hidden * m.size);
+        set(animal, Attribute.MOVEMENT_SPEED, steed.speed);
+        set(animal, Attribute.STEP_HEIGHT, steed.step);
+        if (steed.jump > 0) set(animal, Attribute.JUMP_STRENGTH, steed.jump);
+        // The ram lives on cliffs and lands on its feet.
+        if (steed == Steed.CRAGLEAP_RAM) set(animal, Attribute.SAFE_FALL_DISTANCE, 24);
+        // It speaks with a voice of its own.
+        animal.setSilent(true);
         dress(m);
-        if (m.tame()) ledger.note(m, false);
-    }
-
-    private static void goals(Horse horse, boolean tame) {
-        var goals = Bukkit.getMobGoals();
-        goals.removeGoal(horse, VanillaGoal.HORSE_RUN_AROUND_LIKE_CRAZY);
-        goals.removeGoal(horse, VanillaGoal.HORSE_RANDOM_STAND);
-        goals.removeGoal(horse, VanillaGoal.BREED);
-        goals.removeGoal(horse, VanillaGoal.TEMPT);
-        if (!tame) return;
-        // A tame one waits or follows. It never wanders off.
-        goals.removeGoal(horse, VanillaGoal.WATER_AVOIDING_RANDOM_STROLL);
-        goals.removeGoal(horse, VanillaGoal.RANDOM_STROLL);
-        goals.removeGoal(horse, VanillaGoal.HORSE_MOUNT_PANIC);
-        goals.removeGoal(horse, VanillaGoal.PANIC);
-        goals.removeGoal(horse, VanillaGoal.FOLLOW_PARENT);
     }
 
     private static void set(LivingEntity animal, Attribute key, double value) {
@@ -156,641 +142,207 @@ public final class Stables implements Listener {
         if (found != null) found.setBaseValue(value);
     }
 
-    /** Model, tack and the hidden saddle that lets a client steer. */
+    private static double max(LivingEntity animal) { return Objects.requireNonNull(animal.getAttribute(Attribute.MAX_HEALTH)).getValue(); }
+
     private void dress(Mount m) {
         if (!wardrobe.harness(m.animal, m.steed, m.coat, m.size * (m.adult ? 1 : .5)))
             plugin.getLogger().warning("No model for mount " + m.coat);
-        wardrobe.layer(m.animal, "saddle", m.saddle != null);
-        if (m.steed.chests > 0) wardrobe.layer(m.animal, "chest", m.chests > 0);
-        if (!(m.animal instanceof Horse horse)) return;
-        ItemStack worn = null;
-        if (m.saddle != null) {
-            worn = new ItemStack(Material.SADDLE);
-            worn.editMeta(meta -> {
-                // The same saddle, but without a picture of its own: the model draws the tack.
-                var slot = meta.getEquippable();
-                slot.setSlot(EquipmentSlot.SADDLE);
-                slot.setModel(null);
-                slot.setCanBeSheared(false);
-                meta.setEquippable(slot);
-            });
-        }
-        horse.getInventory().setSaddle(worn);
-        // Feet in leather do not sink into powder snow. Nothing is drawn for it.
-        if (m.steed == Steed.WOOLLY_MAMMOTH) horse.getEquipment().setBoots(new ItemStack(Material.LEATHER_BOOTS));
+        tack(m);
     }
 
-    @EventHandler public void load(EntitiesLoadEvent event) {
-        for (Entity entity : event.getEntities()) if (entity instanceof LivingEntity animal) adopt(animal);
+    private void tack(Mount m) {
+        boolean saddled = saddled(m.animal), packed = m.animal instanceof ChestedHorse pack && pack.isCarryingChest();
+        if (saddled && !m.saddled) sound(m, Sound.ENTITY_HORSE_SADDLE);
+        if (packed && !m.packed) sound(m, Sound.ENTITY_DONKEY_CHEST);
+        wardrobe.layer(m.animal, "saddle", m.saddled = saddled);
+        if (m.animal instanceof ChestedHorse) wardrobe.layer(m.animal, "chest", m.packed = packed);
     }
 
-    @EventHandler public void leave(EntityRemoveEvent event) {
-        var m = mounts.remove(event.getEntity().getUniqueId());
-        if (m == null) return;
-        for (var seat : m.seats) if (seat != null) seat.remove();
-        if (m.menu != null) for (var viewer : List.copyOf(m.menu.getViewers())) viewer.closeInventory();
-        if (!m.tame()) return;
-        if (event.getCause() == EntityRemoveEvent.Cause.UNLOAD || event.getCause() == EntityRemoveEvent.Cause.PLAYER_QUIT) ledger.note(m, false);
-        else if (event.getCause() != EntityRemoveEvent.Cause.TRANSFORMATION) ledger.strike(m.animal.getUniqueId());
+    /** The hidden animal is mute, so the sounds of its tack are made here. */
+    private static void sound(Mount m, Sound sound) { m.animal.getWorld().playSound(m.animal.getLocation(), sound, SoundCategory.NEUTRAL, .7f, 1); }
+
+    private static boolean saddled(Animals animal) {
+        var worn = switch (animal) {
+            case AbstractHorse horse -> horse.getInventory().getSaddle();
+            case AbstractNautilus nautilus -> nautilus.getInventory().getSaddle();
+            default -> null;
+        };
+        return worn != null && !worn.isEmpty();
+    }
+
+    /** From a chunk, or from the file of a player who left in the saddle. */
+    @EventHandler public void load(EntityAddToWorldEvent event) {
+        if (!(event.getEntity() instanceof Animals animal) || !animal.getPersistentDataContainer().has(breed)) return;
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (animal.isValid()) adopt(animal);
+        });
+    }
+
+    @EventHandler public void leave(EntityRemoveEvent event) { mounts.remove(event.getEntity().getUniqueId()); }
+
+    // ---------------------------------------------------------------- animals of the first version
+
+    private NamespacedKey old(String name) { return new NamespacedKey(plugin, "steed_" + name); }
+
+    /** The first version kept owner, saddle and cargo in fields of its own. Hand them to a vanilla animal, once. */
+    private void renew(Animals before, Steed steed) {
+        if (!before.isValid()) return;
+        PersistentDataContainer data = before.getPersistentDataContainer();
+        String owner = data.get(old("owner"), PersistentDataType.STRING);
+        byte[] saddle = data.get(old("saddle"), PersistentDataType.BYTE_ARRAY), cargo = data.get(old("cargo"), PersistentDataType.BYTE_ARRAY);
+        int chests = data.getOrDefault(old("chests"), PersistentDataType.INTEGER, 0);
+        Location at = before.getLocation();
+        var now = hatch(steed, at, before.isAdult(), data.getOrDefault(coat, PersistentDataType.STRING, "sea_" + steed.slug()), data.getOrDefault(size, PersistentDataType.DOUBLE, 1.));
+        before.remove();
+        if (owner == null) return;
+        now.customName(before.customName());
+        own(now, Bukkit.getOfflinePlayer(UUID.fromString(owner)));
+        if (saddle != null) saddle(now, ItemStack.deserializeBytes(saddle));
+        var loose = new ArrayList<ItemStack>();
+        if (cargo != null) for (var item : ItemStack.deserializeItemsFromBytes(cargo)) if (item != null && !item.isEmpty()) loose.add(item);
+        if (now instanceof Donkey donkey && chests > 0) {
+            donkey.setCarryingChest(true);
+            if (--chests > 0) loose.add(new ItemStack(Material.CHEST, chests));
+            // The first two slots hold the saddle and armour.
+            var bags = donkey.getInventory();
+            for (int slot = 2; slot < bags.getSize() && !loose.isEmpty(); slot++) bags.setItem(slot, loose.removeFirst());
+        } else if (chests > 0) loose.add(new ItemStack(Material.CHEST, chests));
+        for (var item : loose) at.getWorld().dropItem(at, item, i -> i.setUnlimitedLifetime(true));
+        tack(Objects.requireNonNull(mounts.get(now.getUniqueId())));
+    }
+
+    private static void own(Animals animal, AnimalTamer owner) {
+        animal.setPersistent(true);
+        if (!(animal instanceof Tameable pet)) return;
+        pet.setTamed(true);
+        pet.setOwner(owner);
+    }
+
+    private static void saddle(Animals animal, ItemStack saddle) {
+        if (animal instanceof AbstractHorse horse) horse.getInventory().setSaddle(saddle);
+        else if (animal instanceof AbstractNautilus nautilus) nautilus.getInventory().setSaddle(saddle);
     }
 
     // ---------------------------------------------------------------- daily life
 
-    private void tick() {
-        tick++;
+    /** Five times a second: show what the hidden animal is doing. */
+    private void look() {
         for (Mount m : List.copyOf(mounts.values())) {
-            if (!m.valid()) continue;
-            try {
-                riding.tick(m, tick);
-                wardrobe.pose(m.animal, !m.steed.swims() && m.animal.isInWater() && !m.animal.isOnGround(), m.climbing);
-                if ((tick + m.animal.getEntityId()) % 10 == 0) look(m);
-            } catch (RuntimeException broken) {
-                plugin.getLogger().log(java.util.logging.Level.WARNING, "A mount failed: " + m.steed.slug(), broken);
-                riding.release(m);
+            if (!m.animal.isValid() || m.animal.isDead()) continue;
+            if (m.adult != m.animal.isAdult()) {
+                m.adult = !m.adult;
+                dress(m);
+            } else tack(m);
+            if (m.steed.giant()) pair(m);
+            if (m.animal instanceof AbstractHorse horse) {
+                if (horse.isEatingGrass() && !m.eating) wardrobe.act(horse, "eat");
+                if (horse.isRearing() && !m.rearing) wardrobe.act(horse, "jump");
+                m.eating = horse.isEatingGrass();
+                m.rearing = horse.isRearing();
             }
+            if (random.nextInt(150) == 0) voice(m, m.steed.voice);
         }
-        if (tick % 600 == 0) ledger.save();
     }
 
-    /** Twice a second. */
-    private void look(Mount m) {
-        var animal = m.animal;
-        if (!m.adult && animal instanceof Ageable age && age.isAdult()) {
-            m.adult = true;
-            dress(m);
+    /** Parents must come within three blocks of each other. The two giants are wider than that, so help them over the last step. */
+    private void pair(Mount m) {
+        boolean love = m.animal.isLoveMode();
+        m.animal.setCollidable(!love);
+        if (!love) return;
+        for (Mount other : mounts.values()) {
+            if (other == m || other.steed != m.steed || !other.animal.isLoveMode() || other.animal.getWorld() != m.animal.getWorld()) continue;
+            var way = other.animal.getLocation().subtract(m.animal.getLocation()).toVector().setY(0);
+            double far = way.length();
+            if (far > 2.5 && far < 7) m.animal.setVelocity(m.animal.getVelocity().add(way.multiply(.14 / far)));
         }
-        if (random.nextInt(60) == 0) voice(m, m.steed.voice);
-        if (m.menu != null) for (var viewer : List.copyOf(m.menu.getViewers()))
-            if (viewer.getWorld() != animal.getWorld() || viewer.getLocation().distanceSquared(animal.getLocation()) > 144) viewer.closeInventory();
-        var driver = m.driver();
-        if (!m.tame()) {
-            if (driver != null && tick % 30 < 10) buck(m, driver);
-            return;
-        }
-        if (tick % 200 < 10) ledger.note(m, driver != null);
-        boolean waits = driver == null && m.mode == Mode.STAY && !m.steed.swims() && !animal.isInWater();
-        if (waits && m.speed < .01) wardrobe.layer(animal, "sit", true);
-        else if (!waits) wardrobe.layer(animal, "sit", false);
-        if (driver != null || m.mode == Mode.STAY || !(animal instanceof Horse horse) || horse.isLeashed()) return;
-        var owner = Bukkit.getPlayer(m.owner);
-        if (owner == null || owner.isDead() || owner.getGameMode() == GameMode.SPECTATOR || owner.getWorld() != animal.getWorld()) return;
-        double far = owner.getLocation().distanceSquared(animal.getLocation()), near = 5 + animal.getWidth();
-        if (far > 32 * 32) {
-            if (owner.isOnGround() && !owner.isFlying()) bring(m, owner);
-        } else if (far > near * near) horse.getPathfinder().moveTo(owner, far > 144 ? 1.5 : 1.1);
-        else horse.getPathfinder().stopPathfinding();
     }
 
     private void voice(Mount m, String sound) {
-        m.animal.getWorld().playSound(m.animal.getLocation(), sound, SoundCategory.NEUTRAL, m.steed.giant() ? 1.2f : .8f, m.steed.pitch * (m.adult ? 1 : 1.5f) * random.nextFloat(.92f, 1.08f));
-    }
-
-    // ---------------------------------------------------------------- trust
-
-    private double trust(LivingEntity animal) { return animal.getPersistentDataContainer().getOrDefault(keys.trust(), PersistentDataType.DOUBLE, 0.); }
-
-    private static boolean hungry(ItemStack item, Steed steed) { return steed.food.contains(item.getType().name()); }
-
-    /** A player offers something to a wild animal. Sea creatures arrive here before they are ours. */
-    public void court(Player player, LivingEntity animal) {
-        var steed = Steed.of(Objects.requireNonNullElse(wardrobe.slug(animal), ""));
-        if (steed != null && steed.swims() && enabled()) court(player, animal, steed, player.getInventory().getItemInMainHand());
-    }
-
-    private void court(Player player, LivingEntity animal, Steed steed, ItemStack held) {
-        if (!player.hasPermission("mobs.mount.tame")) {
-            lang.send(player, Msg.NO_PERMISSION);
-            return;
-        }
-        if (!hungry(held, steed)) {
-            say(player, Msg.MOUNT_WARY, Placeholder.component("food", favourites(steed)));
-            return;
-        }
-        if (animal instanceof Ageable age && !age.isAdult()) {
-            say(player, Msg.MOUNT_YOUNG);
-            return;
-        }
-        var ours = mounts.get(animal.getUniqueId());
-        if (steed.swims() && ours == null && wardrobe.size(animal) < .8) {
-            say(player, Msg.MOUNT_SMALL);
-            return;
-        }
-        if (full(player)) return;
-        eat(player, animal, held);
-        double trust = Math.min(1, trust(animal) + random.nextDouble(.13, .22));
-        animal.getPersistentDataContainer().set(keys.trust(), PersistentDataType.DOUBLE, trust);
-        if (steed.swims() && trust >= 1) {
-            if (ours != null) tame(ours, player); else befriend(player, animal, steed);
-            return;
-        }
-        say(player, !steed.swims() && trust >= .5 ? Msg.MOUNT_READY : Msg.MOUNT_TRUST, Placeholder.unparsed("trust", String.valueOf(Math.round(trust * 100))));
-    }
-
-    private void eat(Player player, LivingEntity animal, ItemStack held) {
-        if (player.getGameMode() != GameMode.CREATIVE) held.subtract();
-        player.swingMainHand();
-        var mouth = animal.getLocation().add(Riding.ahead(animal.getBodyYaw()).multiply(animal.getWidth() * .6)).add(0, animal.getHeight() * .7, 0);
-        animal.getWorld().spawnParticle(Particle.HEART, mouth, 2, .4, .3, .4, 0);
-        animal.getWorld().playSound(mouth, Sound.ENTITY_GENERIC_EAT, SoundCategory.NEUTRAL, 1, .8f);
-        wardrobe.act(animal, "eat");
-    }
-
-    /** The wild one under a rider decides every second and a half. */
-    private void buck(Mount m, Player driver) {
-        double trust = trust(m.animal);
-        if (random.nextDouble() < trust * .6) {
-            tame(m, driver);
-            return;
-        }
-        if (random.nextInt(3) == 0) return;
-        m.data().set(keys.trust(), PersistentDataType.DOUBLE, Math.min(1, trust + .08));
-        wardrobe.act(m.animal, "jump");
-        voice(m, m.steed.pain);
-        m.animal.removePassenger(driver);
-        var away = Riding.ahead(m.animal.getYaw() + (random.nextBoolean() ? 90 : -90)).multiply(.45).setY(.35);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> driver.setVelocity(away), 2);
-        say(driver, Msg.MOUNT_THROWN);
-    }
-
-    private boolean full(Player player) {
-        int cap = plugin.getConfig().getInt("mounts.per-player", 5);
-        if (ledger.of(player.getUniqueId()).size() < cap) return false;
-        say(player, Msg.MOUNT_FULL, Placeholder.unparsed("count", String.valueOf(cap)));
-        return true;
-    }
-
-    private void tame(Mount m, Player player) {
-        m.owner = player.getUniqueId();
-        m.mode = Mode.STAY;
-        m.data().remove(keys.trust());
-        m.animal.setPersistent(true);
-        m.write();
-        if (m.animal instanceof Horse horse) {
-            horse.setTamed(true);
-            horse.setOwner(player);
-            goals(horse, true);
-        }
-        ledger.note(m, true);
-        ledger.save();
-        var at = m.animal.getLocation().add(0, m.animal.getHeight(), 0);
-        at.getWorld().spawnParticle(Particle.HEART, at, 12, m.animal.getWidth() * .5, .5, m.animal.getWidth() * .5, 0);
-        at.getWorld().playSound(at, Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.NEUTRAL, .7f, 1.3f);
-        say(player, m.steed.swims() ? Msg.MOUNT_TAMED_SEA : Msg.MOUNT_TAMED);
-        lang.send(player, Msg.MOUNT_HELP, Placeholder.component("name", name(m)));
-    }
-
-    /** A sea creature leaves the wild shoal and becomes an animal that is saved with the world. */
-    private void befriend(Player player, LivingEntity wild, Steed steed) {
-        var at = wild.getLocation();
-        var own = hatch(steed, at, true, wardrobe.coat(wild), wardrobe.size(wild));
-        wild.remove();
-        var m = mounts.get(own.getUniqueId());
-        if (m != null) tame(m, player);
-    }
-
-    // ---------------------------------------------------------------- hands on
-
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void touch(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof LivingEntity animal)) return;
-        var m = mounts.get(animal.getUniqueId());
-        if (m == null) return;
-        var player = event.getPlayer();
-        var held = player.getInventory().getItemInMainHand();
-        boolean owner = m.owns(player);
-        // Names and leads work as on any animal, but only for the owner.
-        if (owner && (held.getType() == Material.NAME_TAG || held.getType() == Material.LEAD || m.animal instanceof Mob mob && mob.isLeashed() && held.isEmpty() && player.isSneaking())) return;
-        event.setCancelled(true);
-        if (event.getHand() != EquipmentSlot.HAND || player.getGameMode() == GameMode.SPECTATOR) return;
-        if (!m.tame()) {
-            if (!enabled()) return;
-            if (held.isEmpty() && m.adult && trust(animal) >= .5 && m.driver() == null && !full(player) && player.hasPermission("mobs.mount.tame")) riding.board(m, 0, player);
-            else court(player, animal, m.steed, held);
-            return;
-        }
-        if (!owner) {
-            int seat = Riding.free(m, false);
-            var driver = m.driver();
-            if (driver == null || !m.owns(driver) || seat < 0) say(player, Msg.MOUNT_NOT_YOURS);
-            else if (player.hasPermission("mobs.mount.ride")) riding.board(m, seat, player);
-            return;
-        }
-        if (hungry(held, m.steed) && animal.getHealth() < max(animal)) {
-            eat(player, animal, held);
-            animal.heal(Math.max(4, max(animal) * .12));
-        } else if (held.getType() == Material.SADDLE && m.saddle == null) saddle(m, player, held);
-        else if (held.getType() == Material.CHEST && m.chests < m.steed.chests) chest(m, player, held);
-        else if (player.isSneaking()) open(m, player);
-        else ride(m, player);
-    }
-
-    private static double max(LivingEntity animal) { return Objects.requireNonNull(animal.getAttribute(Attribute.MAX_HEALTH)).getValue(); }
-
-    private void saddle(Mount m, Player player, ItemStack held) {
-        close(m);
-        m.saddle = held.asOne();
-        if (player.getGameMode() != GameMode.CREATIVE) held.subtract();
-        m.write();
-        dress(m);
-        m.animal.getWorld().playSound(m.animal.getLocation(), Sound.ENTITY_HORSE_SADDLE, SoundCategory.NEUTRAL, 1, .9f);
-        wardrobe.act(m.animal, "hurt");
-    }
-
-    private void chest(Mount m, Player player, ItemStack held) {
-        if (m.saddle == null) {
-            say(player, Msg.MOUNT_NEEDS_SADDLE);
-            return;
-        }
-        close(m);
-        m.chests++;
-        if (player.getGameMode() != GameMode.CREATIVE) held.subtract();
-        m.write();
-        dress(m);
-        m.animal.getWorld().playSound(m.animal.getLocation(), Sound.ENTITY_DONKEY_CHEST, SoundCategory.NEUTRAL, 1, .9f);
-    }
-
-    private void ride(Mount m, Player player) {
-        if (!enabled() || !player.hasPermission("mobs.mount.ride")) {
-            lang.send(player, Msg.NO_PERMISSION);
-            return;
-        }
-        if (!m.adult) {
-            say(player, Msg.MOUNT_YOUNG);
-            return;
-        }
-        int seat = Riding.free(m, true);
-        if (seat < 0 || !riding.board(m, seat, player)) return;
-        wardrobe.layer(m.animal, "sit", false);
-        if (m.animal instanceof Horse horse) horse.getPathfinder().stopPathfinding();
-        ledger.note(m, true);
-        say(player, m.saddle == null ? Msg.MOUNT_NEEDS_SADDLE : switch (m.steed) {
-            case ISLEBACK_TURTLE -> Msg.MOUNT_RIDE_RAFT;
-            case SAILWING_MANTA -> Msg.MOUNT_RIDE_MANTA;
-            case VERDANT_ELEPHANT, WOOLLY_MAMMOTH, BRISTLEBACK_WARBOAR -> Msg.MOUNT_RIDE_POWER;
-            case GREAT_SALAMANDER -> Msg.MOUNT_RIDE_CLIMB;
-            default -> Msg.MOUNT_RIDE_JUMP;
-        });
-    }
-
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void leap(HorseJumpEvent event) {
-        var m = mounts.get(event.getEntity().getUniqueId());
-        if (m == null) return;
-        if (m.steed.jump > 0) {
-            wardrobe.act(m.animal, "jump");
-            return;
-        }
-        // No room to jump in these, so the key does something better.
-        if (m.driver() != null) riding.special(m, m.driver());
-    }
-
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void swing(PlayerAnimationEvent event) {
-        var player = event.getPlayer();
-        if (event.getAnimationType() != PlayerAnimationType.ARM_SWING || player.getVehicle() == null || !player.getInventory().getItemInMainHand().isEmpty()) return;
-        var m = mounts.get(player.getVehicle().getUniqueId());
-        if (m != null && m.driver() == player) riding.special(m, player);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void off(EntityDismountEvent event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-        var vehicle = event.getDismounted();
-        var m = mounts.get(vehicle.getUniqueId());
-        if (m == null) m = mounts.values().stream().filter(x -> Arrays.asList(x.seats).contains(vehicle)).findFirst().orElse(null);
-        if (m == null) return;
-        // A salamander at home in water does not lose its rider there.
-        if (event.isCancellable() && riding.watery(m) && m.animal.isInWater() && !player.isSneaking() && !player.isDead() && player.isOnline() && m.valid()) {
-            event.setCancelled(true);
-            return;
-        }
-        var on = m;
-        if (player.isDead() || !player.isOnline()) return;
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!player.isOnline() || player.isDead() || player.getVehicle() != null || player.getWorld() != on.animal.getWorld()
-                    || player.getLocation().distanceSquared(on.animal.getLocation()) > 100) return;
-            var spot = Riding.beside(on, player);
-            if (spot != null) player.teleport(spot);
-            player.setFallDistance(0);
-        });
-    }
-
-    /** The game saves a vehicle inside the leaving player's own file. Step off first, so the animal stays in its chunk. */
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void quit(PlayerQuitEvent event) {
-        var vehicle = event.getPlayer().getVehicle();
-        if (vehicle != null && (mounts.containsKey(vehicle.getUniqueId()) || vehicle.getScoreboardTags().contains(Riding.SEAT))) vehicle.eject();
-    }
-
-    // ---------------------------------------------------------------- saddlebags
-
-    private static ItemStack button(Material kind, Component title, Component... lines) {
-        var item = new ItemStack(kind);
-        item.editMeta(meta -> {
-            meta.displayName(title.decoration(TextDecoration.ITALIC, false));
-            meta.lore(Arrays.stream(lines).map(l -> l.decoration(TextDecoration.ITALIC, false)).toList());
-        });
-        return item;
-    }
-
-    private Component name(Mount m) { return m.animal.customName() != null ? m.animal.customName() : Component.text(title(m.steed)); }
-
-    static String title(Steed steed) {
-        var words = new StringJoiner(" ");
-        for (String word : steed.slug().split("_")) words.add(Character.toUpperCase(word.charAt(0)) + word.substring(1));
-        return words.toString();
-    }
-
-    private Component favourites(Steed steed) {
-        return Component.join(net.kyori.adventure.text.JoinConfiguration.commas(true), steed.food.stream().map(f -> Component.translatable(Material.valueOf(f).translationKey())).toList());
-    }
-
-    private void open(Mount m, Player player) {
-        if (m.menu == null) {
-            int size = Mount.BUTTONS + Steed.room(m.chests);
-            var cargo = m.cargo();
-            m.menu = Bukkit.createInventory(m, size, name(m));
-            for (int i = 0; i < Math.min(cargo.size(), size - Mount.BUTTONS); i++) m.menu.setItem(Mount.BUTTONS + i, cargo.get(i));
-        }
-        buttons(m);
-        player.openInventory(m.menu);
-    }
-
-    private void buttons(Mount m) {
-        var none = button(Material.GRAY_STAINED_GLASS_PANE, Component.empty());
-        for (int i = 0; i < Mount.BUTTONS; i++) m.menu.setItem(i, none);
-        m.menu.setItem(TACK, m.saddle != null ? button(Material.SADDLE, lang.render(Msg.MOUNT_MENU_UNSADDLE))
-                : button(Material.LEATHER, lang.render(Msg.MOUNT_MENU_NO_SADDLE)));
-        if (m.steed.chests > 0) m.menu.setItem(CHEST, button(Material.CHEST, lang.render(Msg.MOUNT_MENU_CHESTS,
-                Placeholder.unparsed("count", String.valueOf(m.chests)), Placeholder.unparsed("most", String.valueOf(m.steed.chests)))));
-        if (!m.steed.swims()) m.menu.setItem(MODE, m.mode == Mode.FOLLOW ? button(Material.LIME_DYE, lang.render(Msg.MOUNT_MENU_FOLLOWS))
-                : button(Material.CAMPFIRE, lang.render(Msg.MOUNT_MENU_STAYS)));
-        m.menu.setItem(FACTS, button(Material.BOOK, name(m).color(NamedTextColor.GOLD),
-                lang.render(Msg.MOUNT_MENU_HEALTH, Placeholder.unparsed("health", String.valueOf((int) Math.ceil(m.animal.getHealth()))), Placeholder.unparsed("most", String.valueOf((int) max(m.animal)))),
-                lang.render(Msg.MOUNT_MENU_FOOD, Placeholder.component("food", favourites(m.steed)))));
-        m.menu.setItem(FREE, button(Material.OAK_DOOR, lang.render(Msg.MOUNT_MENU_FREE)));
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void click(InventoryClickEvent event) {
-        if (!(event.getView().getTopInventory().getHolder(false) instanceof Mount m)) return;
-        if (!m.valid() || !(event.getWhoClicked() instanceof Player player)) {
-            event.setCancelled(true);
-            return;
-        }
-        int slot = event.getRawSlot();
-        if (slot >= 0 && slot < Mount.BUTTONS) {
-            event.setCancelled(true);
-            if (m.owns(player)) press(m, player, slot, event.isShiftClick());
-            return;
-        }
-        // Only full stacks of real items reach the save, after the click has settled.
-        Bukkit.getScheduler().runTask(plugin, () -> keep(m));
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void drag(InventoryDragEvent event) {
-        if (!(event.getView().getTopInventory().getHolder(false) instanceof Mount m)) return;
-        if (!m.valid() || event.getRawSlots().stream().anyMatch(slot -> slot < Mount.BUTTONS)) event.setCancelled(true);
-        else Bukkit.getScheduler().runTask(plugin, () -> keep(m));
-    }
-
-    @EventHandler public void close(InventoryCloseEvent event) {
-        if (event.getInventory().getHolder(false) instanceof Mount m) keep(m);
-    }
-
-    private static void keep(Mount m) {
-        if (m.menu != null && !m.animal.isDead()) m.stow(m.cargo());
-    }
-
-    /** Put the bags away before their size changes. */
-    private static void close(Mount m) {
-        if (m.menu == null) return;
-        keep(m);
-        for (var viewer : List.copyOf(m.menu.getViewers())) viewer.closeInventory();
-        m.menu = null;
-    }
-
-    private void press(Mount m, Player player, int slot, boolean shift) {
-        boolean empty = m.cargo().stream().allMatch(Mount::nothing);
-        switch (slot) {
-            case TACK -> {
-                if (m.saddle == null) return;
-                if (m.chests > 0) {
-                    say(player, Msg.MOUNT_CHESTS_FIRST);
-                    return;
-                }
-                var saddle = m.saddle;
-                m.saddle = null;
-                after(m, player, saddle);
-            }
-            case CHEST -> {
-                if (m.chests == 0) return;
-                if (!empty) {
-                    say(player, Msg.MOUNT_EMPTY_FIRST);
-                    return;
-                }
-                var chests = new ItemStack(Material.CHEST, m.chests);
-                m.chests = 0;
-                after(m, player, chests);
-            }
-            case MODE -> {
-                if (m.steed.swims()) return;
-                m.mode = m.mode == Mode.FOLLOW ? Mode.STAY : Mode.FOLLOW;
-                if (m.animal instanceof Horse horse) horse.getPathfinder().stopPathfinding();
-                m.write();
-                buttons(m);
-            }
-            case FREE -> {
-                if (!shift) return;
-                release(m);
-                say(player, Msg.MOUNT_FREED);
-            }
-            default -> {}
-        }
-    }
-
-    private void after(Mount m, Player player, ItemStack given) {
-        close(m);
-        m.write();
-        dress(m);
-        give(player, List.of(given));
-        m.animal.getWorld().playSound(m.animal.getLocation(), Sound.ITEM_SADDLE_UNEQUIP, SoundCategory.NEUTRAL, 1, 1);
-    }
-
-    private static void give(Player player, List<ItemStack> items) {
-        for (var left : player.getInventory().addItem(items.toArray(ItemStack[]::new)).values()) player.getWorld().dropItem(player.getLocation(), left);
-    }
-
-    /** Back to the wild, with everything it carried on the ground. */
-    private void release(Mount m) {
-        for (Player rider : m.riders()) rider.leaveVehicle();
-        for (var item : m.empty()) m.animal.getWorld().dropItemNaturally(m.animal.getLocation().add(0, .5, 0), item);
-        ledger.strike(m.animal.getUniqueId());
-        m.owner = null;
-        m.write();
-        m.animal.remove();
-        m.animal.getWorld().spawnParticle(Particle.CLOUD, m.animal.getLocation().add(0, 1, 0), 30, 1, .6, 1, .02);
-    }
-
-    /** E while riding opens the saddlebags instead of the horse screen. */
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void screen(InventoryOpenEvent event) {
-        if (!(event.getInventory().getHolder(false) instanceof AbstractHorse horse)) return;
-        var m = mounts.get(horse.getUniqueId());
-        if (m == null) return;
-        event.setCancelled(true);
-        if (event.getPlayer() instanceof Player player && m.owns(player)) Bukkit.getScheduler().runTask(plugin, () -> {
-            if (m.valid() && player.isOnline()) open(m, player);
-        });
-    }
-
-    // ---------------------------------------------------------------- harm
-
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void harm(EntityDamageEvent event) {
-        if (!(event.getEntity() instanceof LivingEntity animal)) return;
-        var m = mounts.get(animal.getUniqueId());
-        if (m == null) return;
-        boolean spared = switch (event.getCause()) {
-            case SUFFOCATION, DROWNING, DRYOUT, CRAMMING -> true;
-            case LAVA, FIRE, FIRE_TICK, HOT_FLOOR -> riding.molten(m);
-            case FREEZE -> m.steed == Steed.WOOLLY_MAMMOTH || m.coat.endsWith("__frost");
-            case FALL -> m.steed.swims() || m.steed == Steed.CRAGLEAP_RAM;
-            default -> false;
-        };
-        if (spared) {
-            event.setCancelled(true);
-            return;
-        }
-        if (event.getDamageSource().getCausingEntity() instanceof Player player && m.tame()) {
-            // Somebody's animal is safe from other players, except in a fight where its rider may fight back.
-            boolean duel = m.driver() != null && !m.riders().contains(player) && animal.getWorld().getPVP();
-            if (!duel) event.setCancelled(true);
-        }
+        m.animal.getWorld().playSound(m.animal.getLocation(), sound, SoundCategory.NEUTRAL, m.steed.giant() ? 1.2f : .8f,
+                m.steed.pitch * (m.adult ? 1 : 1.5f) * random.nextFloat(.92f, 1.08f));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void hurt(EntityDamageByEntityEvent event) {
+    public void hurt(EntityDamageEvent event) {
         var m = mounts.get(event.getEntity().getUniqueId());
         if (m == null || event.getFinalDamage() <= 0) return;
         wardrobe.act(m.animal, "hurt");
         voice(m, m.steed.pain);
-        if (m.driver() != null || !(event.getDamageSource().getCausingEntity() instanceof LivingEntity attacker)) return;
-        if (attacker instanceof Player player && (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR)) return;
-        riding.defend(m, attacker);
-        // The rest of the family joins in.
-        if (!m.tame()) for (Mount kin : mounts.values())
-            if (kin != m && kin.steed == m.steed && !kin.tame() && kin.animal.getWorld() == m.animal.getWorld()) riding.defend(kin, attacker);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void death(EntityDeathEvent event) {
-        var m = mounts.get(event.getEntity().getUniqueId());
-        if (m == null) return;
-        riding.release(m);
-        wardrobe.fall(m.animal);
-        voice(m, m.steed.pain);
-        // The hidden horse would leave its own saddle and leather.
-        event.getDrops().clear();
-        event.getDrops().addAll(m.empty());
-        if (m.steed.giant() || m.steed == Steed.BRISTLEBACK_WARBOAR) event.getDrops().add(new ItemStack(Material.LEATHER, random.nextInt(1, 4)));
-        if (!m.tame()) return;
-        ledger.strike(m.animal.getUniqueId());
-        ledger.save();
-        var owner = Bukkit.getPlayer(m.owner);
-        if (owner != null) lang.send(owner, Msg.MOUNT_DIED, Placeholder.component("name", name(m)));
+        if (mounts.containsKey(event.getEntity().getUniqueId())) wardrobe.fall(event.getEntity());
     }
 
-    // ---------------------------------------------------------------- the horn
+    // ---------------------------------------------------------------- owners
 
-    @EventHandler(priority = EventPriority.HIGH)
-    public void horn(PlayerInteractEvent event) {
-        if (!event.getAction().isRightClick() || event.useItemInHand() == Event.Result.DENY || event.getItem() == null || event.getItem().getType() != Material.GOAT_HORN) return;
-        var player = event.getPlayer();
-        if (!enabled() || player.hasCooldown(Material.GOAT_HORN) || player.getVehicle() != null) return;
-        var own = ledger.of(player.getUniqueId());
-        if (!own.isEmpty()) call(player, own);
+    /** Whatever a player has claimed, tied or bred is saved with its chunk. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void tamed(EntityTameEvent event) {
+        if (mounts.containsKey(event.getEntity().getUniqueId())) event.getEntity().setPersistent(true);
     }
 
-    /** The one ridden last comes, if it can stand where the player is. */
-    private void call(Player player, List<Ledger.Entry> own) {
-        boolean sea = player.isInWater() || water(player) != null;
-        var entry = own.stream().filter(e -> Objects.requireNonNull(Steed.of(e.steed())).swims() == sea).findFirst().orElse(own.getFirst());
-        boolean swims = Objects.requireNonNull(Steed.of(entry.steed())).swims();
-        if (swims && water(player) == null) {
-            say(player, Msg.MOUNT_NO_WATER);
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void tied(PlayerLeashEntityEvent event) {
+        if (mounts.containsKey(event.getEntity().getUniqueId())) event.getEntity().setPersistent(true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void named(io.papermc.paper.event.player.PlayerNameEntityEvent event) {
+        if (mounts.containsKey(event.getEntity().getUniqueId())) event.getEntity().setPersistent(true);
+    }
+
+    /** Only one breed at a time, and the young one takes after a parent. */
+    @EventHandler(ignoreCancelled = true)
+    public void bred(EntityBreedEvent event) {
+        var mother = mounts.get(event.getMother().getUniqueId());
+        var father = mounts.get(event.getFather().getUniqueId());
+        if (mother == null && father == null) return;
+        if (mother == null || father == null || mother.steed != father.steed || !(event.getEntity() instanceof Animals young)) {
+            event.setCancelled(true);
             return;
         }
-        var awake = mounts.get(entry.animal());
-        if (awake != null) {
-            arrive(awake, player);
-            return;
-        }
-        var world = Bukkit.getWorld(entry.world());
-        if (world == null || !calling.add(player.getUniqueId())) return;
-        int x = entry.x() >> 4, z = entry.z() >> 4;
-        world.getChunkAtAsync(x, z).thenAccept(chunk -> Bukkit.getScheduler().runTask(plugin, () -> {
-            world.addPluginChunkTicket(x, z, plugin);
-            chunk.getEntities(); // Asks for the animals of the chunk, which arrive later than its blocks.
-            wait(player, entry, world, x, z, 0);
-        }));
+        mark(young, mother.steed, (random.nextBoolean() ? mother : father).coat, (mother.size + father.size) / 2);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!young.isValid()) return;
+            adopt(young);
+            young.setHealth(max(young));
+        });
     }
 
-    private void wait(Player player, Ledger.Entry entry, World world, int x, int z, int tries) {
-        var m = mounts.get(entry.animal());
-        if (m == null && tries < 20 && player.isOnline()) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> wait(player, entry, world, x, z, tries + 1), 5);
-            return;
-        }
-        calling.remove(player.getUniqueId());
-        if (player.isOnline()) {
-            if (m != null) arrive(m, player);
-            else say(player, Msg.MOUNT_LOST);
-        }
-        world.removePluginChunkTicket(x, z, plugin);
+    /** A wild turtle or manta takes pufferfish from a hand, as a nautilus does, and then is one. */
+    public void court(Player player, LivingEntity wild) {
+        var steed = Steed.of(Objects.requireNonNullElse(wardrobe.slug(wild), ""));
+        var held = player.getInventory().getItemInMainHand();
+        if (steed == null || !steed.swims() || !enabled() || held.getType() != Material.PUFFERFISH) return;
+        if (player.getGameMode() != GameMode.CREATIVE) held.subtract();
+        player.swingMainHand();
+        var at = wild.getLocation();
+        boolean yes = random.nextInt(3) == 0;
+        at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EAT, SoundCategory.NEUTRAL, 1, .8f);
+        at.getWorld().spawnParticle(yes ? Particle.HEART : Particle.SMOKE, at.clone().add(0, wild.getHeight(), 0), 7, wild.getWidth() / 2, .4, wild.getWidth() / 2, .02);
+        if (!yes) return;
+        own(hatch(steed, at, true, wardrobe.coat(wild), wardrobe.size(wild)), player);
+        wild.remove();
     }
 
-    private void arrive(Mount m, Player player) {
-        if (!m.riders().isEmpty()) {
-            say(player, Msg.MOUNT_BUSY);
-            return;
-        }
-        boolean here = m.animal.getWorld() == player.getWorld() && m.animal.getLocation().distanceSquared(player.getLocation()) < 24 * 24;
-        if (here && m.animal instanceof Horse horse) {
-            if (m.mode == Mode.STAY) {
-                m.mode = Mode.FOLLOW;
-                m.write();
-            }
-            wardrobe.layer(m.animal, "sit", false);
-            horse.getPathfinder().moveTo(player, 1.5);
-            say(player, Msg.MOUNT_COMES);
-            return;
-        }
-        say(player, bring(m, player) ? Msg.MOUNT_COMES : Msg.MOUNT_NO_ROOM);
-    }
-
-    private boolean bring(Mount m, Player player) {
-        var spot = m.steed.swims() ? water(player) : land(player.getLocation(), 4, 10, m.animal.getWidth(), m.animal.getHeight(), 12);
-        if (spot == null) return false;
-        close(m);
-        if (m.animal instanceof Mob mob && mob.isLeashed()) return false;
-        boolean moved = m.animal.teleport(spot);
-        if (moved) spot.getWorld().spawnParticle(Particle.CLOUD, spot.clone().add(0, 1, 0), 20, 1, .5, 1, .02);
-        return moved;
-    }
+    // ---------------------------------------------------------------- herds
 
     private Location water(Player player) {
         var at = player.getLocation();
-        double surface = at.getWorld().getSeaLevel() - .12;
-        if (Math.abs(at.getY() - surface) > 12) return null;
+        int top = at.getWorld().getSeaLevel() - 1;
         for (int tries = 0; tries < 24; tries++) {
             double angle = random.nextDouble(2 * Math.PI), far = 4 + tries * .5;
-            var spot = new Location(at.getWorld(), at.getX() + Math.cos(angle) * far, surface - 1.2, at.getZ() + Math.sin(angle) * far, at.getYaw(), 0);
-            if (Riding.deep(spot, surface) && Riding.deep(spot.clone().add(2, 0, 0), surface) && Riding.deep(spot.clone().add(-2, 0, 0), surface)
-                    && Riding.deep(spot.clone().add(0, 0, 2), surface) && Riding.deep(spot.clone().add(0, 0, -2), surface)) return spot;
+            var spot = new Location(at.getWorld(), at.getX() + Math.cos(angle) * far, top - 2, at.getZ() + Math.sin(angle) * far, at.getYaw(), 0);
+            if (deep(spot) && deep(spot.clone().add(2, 0, 0)) && deep(spot.clone().add(-2, 0, 0)) && deep(spot.clone().add(0, 0, 2)) && deep(spot.clone().add(0, 0, -2))) return spot;
         }
         return null;
+    }
+
+    private static boolean deep(Location at) {
+        for (int y = -1; y <= 2; y++) if (at.getBlock().getRelative(0, y, 0).getType() != Material.WATER) return false;
+        return true;
     }
 
     /** Firm, level ground with room for the whole body. */
@@ -819,8 +371,6 @@ public final class Stables implements Listener {
         }
         return true;
     }
-
-    // ---------------------------------------------------------------- herds
 
     /** Every 20 seconds: now and then a family walks into view of somebody in its home country. */
     private void lookout() {
@@ -858,8 +408,6 @@ public final class Stables implements Listener {
 
     // ---------------------------------------------------------------- testing
 
-    private void say(Player player, Msg msg, TagResolver... parts) { player.sendActionBar(lang.render(msg, parts)); }
-
     public List<String> kinds() { return Arrays.stream(Steed.values()).map(Steed::slug).toList(); }
 
     public void command(CommandSender sender, String[] args) {
@@ -873,16 +421,8 @@ public final class Stables implements Listener {
                 return;
             }
             var coats = wardrobe.coats(steed);
-            String coat = args.length > 2 ? coats.stream().filter(c -> c.endsWith("__" + args[2])).findFirst().orElse(coats.getFirst()) : coat(steed, spot);
-            hatch(steed, spot, !(args.length > 3 && args[3].equals("baby")), coat, 1);
-            return;
-        }
-        var near = mounts.values().stream().filter(m -> m.valid() && m.animal.getWorld() == player.getWorld())
-                .min(Comparator.comparingDouble(m -> m.animal.getLocation().distanceSquared(player.getLocation()))).orElse(null);
-        if (order.equals("info")) {
-            lang.send(sender, Msg.MOUNT_INFO, Placeholder.unparsed("loaded", String.valueOf(mounts.size())),
-                    Placeholder.unparsed("tame", String.valueOf(mounts.values().stream().filter(Mount::tame).count())),
-                    Placeholder.unparsed("own", String.valueOf(ledger.of(player.getUniqueId()).size())));
+            String looks = args.length > 2 ? coats.stream().filter(c -> c.endsWith("__" + args[2])).findFirst().orElse(coats.getFirst()) : coat(steed, spot);
+            hatch(steed, spot, !(args.length > 3 && args[3].equals("baby")), looks, 1);
             return;
         }
         if (order.equals("clear")) {
@@ -890,35 +430,22 @@ public final class Stables implements Listener {
             for (Mount m : List.copyOf(mounts.values())) if (!m.tame()) m.animal.remove();
             return;
         }
+        var near = mounts.values().stream().filter(m -> m.animal.isValid() && m.animal.getWorld() == player.getWorld())
+                .min(Comparator.comparingDouble(m -> m.animal.getLocation().distanceSquared(player.getLocation()))).orElse(null);
         if (near == null || !ORDERS.contains(order)) {
             lang.send(sender, Msg.UNKNOWN_COMMAND);
             return;
         }
         switch (order) {
-            case "feed" -> give(player, near.steed.food.stream().map(f -> new ItemStack(Material.valueOf(f), 16)).toList());
-            case "tame" -> {
-                if (!near.tame()) tame(near, player);
-            }
-            case "saddle" -> {
-                if (near.saddle == null) saddle(near, player, new ItemStack(Material.SADDLE));
-            }
+            case "tame" -> own(near.animal, player);
+            case "saddle" -> saddle(near.animal, new ItemStack(Material.SADDLE));
             case "chest" -> {
-                if (near.chests < near.steed.chests) chest(near, player, new ItemStack(Material.CHEST));
+                if (near.animal instanceof ChestedHorse pack) pack.setCarryingChest(true);
             }
             default -> {}
         }
     }
 
-    public void reload() { riding.specials = plugin.getConfig().getBoolean("mounts.specials", true); }
-
-    public void stop() {
-        for (Mount m : mounts.values()) {
-            for (Player rider : m.riders()) rider.leaveVehicle();
-            for (var seat : m.seats) if (seat != null) seat.remove();
-            close(m);
-            riding.release(m);
-            if (m.tame()) ledger.note(m, false);
-        }
-        ledger.save();
-    }
+    /** The game saves a vehicle inside a leaving player's own file, so nothing needs to be done when the server stops. */
+    public void stop() { mounts.clear(); }
 }

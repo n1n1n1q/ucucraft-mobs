@@ -18,9 +18,9 @@ import java.util.function.Function;
 /** Bodies of the mounts. Unlike other mobs they show their equipment, because a client steers only what it sees saddled. */
 final class Harness implements Wardrobe, Runnable {
     private static final EntityHideOption HIDDEN = new EntityHideOption(false, false, true, true);
-    private static final int GALLOP = 12, SWIM = 15, CLIMB = 16, HURT = 20, SIT = 14, ACT = 35, TACK = 70;
+    private static final int GALLOP = 12, SWIM = 15, HURT = 20, ACT = 35, TACK = 70;
     /** The clips that a dying animal must drop. Tack stays on. */
-    private static final List<String> BUSY = List.of("chase", "swim", "climb", "sit", "eat", "jump", "special", "hurt", "spawn");
+    private static final List<String> BUSY = List.of("chase", "swim", "eat", "jump", "hurt", "spawn");
 
     private static final class Suit {
         final LivingEntity animal;
@@ -30,7 +30,7 @@ final class Harness implements Wardrobe, Runnable {
         Location last;
         // Read by BetterModel's animation thread.
         volatile float pace = 1, rush = 1;
-        volatile boolean moving, galloping, swimming, climbing;
+        volatile boolean moving, galloping, swimming;
 
         Suit(LivingEntity animal, Steed steed, EntityTracker tracker) {
             this.animal = animal;
@@ -80,7 +80,6 @@ final class Harness implements Wardrobe, Runnable {
                 .predicate(() -> suit.moving).speed(() -> suit.pace).build());
         loop(tracker, "chase", GALLOP, () -> suit.galloping, () -> suit.rush);
         loop(tracker, "swim", SWIM, () -> suit.swimming, () -> 1f);
-        loop(tracker, "climb", CLIMB, () -> suit.climbing, () -> suit.moving ? 1f : .05f);
         return true;
     }
 
@@ -100,8 +99,7 @@ final class Harness implements Wardrobe, Runnable {
             return;
         }
         suit.held.add(clip);
-        boolean tack = !clip.equals("sit");
-        suit.tracker.animate(clip, AnimationModifier.builder().start(tack ? 0 : 6).end(tack ? 0 : 6).priority(tack ? TACK : SIT).override(tack)
+        suit.tracker.animate(clip, AnimationModifier.builder().start(0).end(0).priority(TACK).override(true)
                 .type(AnimationIterator.Type.LOOP).build());
     }
 
@@ -113,17 +111,10 @@ final class Harness implements Wardrobe, Runnable {
                 .type(AnimationIterator.Type.PLAY_ONCE).build());
     }
 
-    @Override public void pose(LivingEntity animal, boolean swimming, boolean climbing) {
-        var suit = suits.get(animal.getUniqueId());
-        if (suit == null) return;
-        suit.swimming = swimming;
-        suit.climbing = climbing;
-    }
-
     @Override public void fall(LivingEntity animal) {
         var suit = suits.get(animal.getUniqueId());
         if (suit == null) return;
-        suit.moving = suit.galloping = suit.swimming = suit.climbing = false;
+        suit.moving = suit.galloping = suit.swimming = false;
         for (String clip : BUSY) suit.tracker.stopAnimation(clip);
     }
 
@@ -146,7 +137,7 @@ final class Harness implements Wardrobe, Runnable {
             }
             Location now = suit.animal.getLocation();
             double step = now.getWorld() != suit.last.getWorld() ? 0 : Math.hypot(now.getX() - suit.last.getX(), now.getZ() - suit.last.getZ()) / 2;
-            if (suit.climbing) step = Math.abs(now.getY() - suit.last.getY()) / 2;
+            suit.swimming = !suit.steed.swims() && suit.animal.isInWater() && !suit.animal.isOnGround();
             suit.last = now;
             var scale = suit.animal.getAttribute(Attribute.SCALE);
             // A small one takes more steps for the same ground.

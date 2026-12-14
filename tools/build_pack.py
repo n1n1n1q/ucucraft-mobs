@@ -43,8 +43,8 @@ SEA = dict(harbor_gull=(6, 0), squall_petrel=(14, 3), moon_jelly=(8, 2), stormca
            wreckmaw_shark=(34, 6), frostfin_shark=(38, 6), gulper_angler=(44, 8),
            plunder_macaw=(10, 3), lantern_whale=(160, 0), floeback_whale=(160, 0), tidecoil_serpent=(120, 8))
 # Health, speed and damage of the mounts. companion/Steed.java holds how they handle under a rider.
-STEEDS = dict(verdant_elephant=(90, .19, 8), woolly_mammoth=(110, .18, 9), bristleback_warboar=(44, .30, 6),
-              sandrunner=(24, .36, 4), cragleap_ram=(34, .27, 5), great_salamander=(40, .25, 5))
+STEEDS = dict(verdant_elephant=(60, .15, 8), woolly_mammoth=(70, .145, 9), bristleback_warboar=(36, .22, 6),
+              sandrunner=(22, .31, 4), cragleap_ram=(28, .22, 5), great_salamander=(30, .2, 5))
 
 
 class Move(NamedTuple):

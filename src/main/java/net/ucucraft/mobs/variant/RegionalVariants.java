@@ -351,7 +351,7 @@ public final class RegionalVariants implements Listener, Stage {
         return v != null && v.sea();
     }
 
-    // The hidden animal must not be fed, tamed, ridden or scooped into a bucket.
+    // The hidden animal must not be fed, ridden or scooped into a bucket.
     @EventHandler(ignoreCancelled = true)
     public void onTouch(PlayerInteractEntityEvent event) {
         if (!wild(event.getRightClicked())) return;

@@ -133,12 +133,12 @@ class ModelTest(unittest.TestCase):
                 self.assertLess(len(data['elements']), 190, name)
                 self.assertLessEqual({'saddle'} if slug in swimmers else {'saddle', 'eat', 'sit', 'jump', 'special', 'attack', 'chase'}, set(clips), name)
                 self.assertEqual('climb' in clips and 'swim' in clips, slug == 'great_salamander', name)
-                # The rider sits where the server puts the seat, so both must agree on the spot.
-                seats = re.search(slug.upper() + r'\(.*?seats\("([^"]+)"\)', java, re.S).group(1)
-                want = [tuple(float(v) for v in spot.split()) for spot in seats.split(',')]
-                self.assertEqual(want, [tuple(bones[f'seat_{i}']['origin']) for i in range(len(want))], name)
-                self.assertNotIn(f'seat_{len(want)}', bones)
-                self.assertEqual((0, 0), want[0][::2] if slug not in swimmers else (0, 0))
+                # The hidden animal holds its rider at this height, in the middle of its back.
+                height = float(re.search(slug.upper() + r'\(\w+\.class, (?:[\d.]+, ){8}([\d.]+)', java).group(1))
+                seat = bones['seat_0']['origin']
+                self.assertEqual((0, height), tuple(seat[:2]), name)
+                if slug not in swimmers:
+                    self.assertEqual(0, seat[2], name)
                 # Tack is hidden in every clip but its own.
                 tack = {b['uuid'] for b in data['groups'] if b['name'].startswith(('tack_saddle', 'tack_chest'))}
                 for clip, a in clips.items():

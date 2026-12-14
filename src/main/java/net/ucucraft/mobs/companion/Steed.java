@@ -1,112 +1,58 @@
 package net.ucucraft.mobs.companion;
 
+import org.bukkit.entity.*;
+
 import java.util.*;
 
 /**
- * The animals that can be ridden and how each one handles. Art in art/mobs_k.py is drawn around the same seats.
- * Speeds are in blocks per tick where they describe clips, and movement attributes otherwise.
+ * The animals that can be ridden. Each one is a vanilla animal in a body of ours, so taming, food, saddles, chests,
+ * breeding and steering are the game's own. Art in art/mobs_k.py is drawn around the place where that animal holds a rider.
  */
 public enum Steed {
-    //               hidden  health wild  ridden gallop jump step chests  walk  run   from
-    VERDANT_ELEPHANT(2.095, 90, .24, .088, 1.5, 0, 1.6, 2, .085, .2, .2, Special.SWING, "verdhollow", 2,
-            seats("0 50 0, 0 54 13, 0 54 25"), List.of("MELON_SLICE", "SUGAR_CANE", "BAMBOO"), "entity.ravager.ambient", 1.35f, "entity.ravager.hurt"),
-    WOOLLY_MAMMOTH(2.268, 110, .23, .084, 1.5, 0, 1.6, 2, .085, .2, .2, Special.SWEEP, "glacier", 2,
-            seats("0 54 0, 0 51 13, 0 49 25"), List.of("HAY_BLOCK", "WHEAT", "SWEET_BERRIES"), "entity.ravager.ambient", .75f, "entity.ravager.hurt"),
-    BRISTLEBACK_WARBOAR(.97, 44, .3, .16, 1.45, 0, 1.1, 0, .08, .36, .17, Special.CHARGE, "westwood", 3,
-            seats("0 24 0"), List.of("BROWN_MUSHROOM", "RED_MUSHROOM", "POTATO"), "entity.hoglin.ambient", .9f, "entity.hoglin.hurt"),
-    SANDRUNNER(1.01, 24, .32, .205, 1.5, .75, 1.1, 0, .13, .5, .22, Special.KICK, "dunesea", 3,
-            seats("0 25 0"), List.of("CACTUS", "WHEAT_SEEDS", "MELON_SEEDS"), "entity.parrot.imitate.ravager", .8f, "entity.parrot.hurt"),
-    CRAGLEAP_RAM(1.05, 34, .28, .165, 1.4, 1.12, 1.6, 0, .08, .34, .18, Special.BUTT, "stormcrown", 3,
-            seats("0 25 0"), List.of("WHEAT", "CARROT", "APPLE"), "entity.goat.ambient", .7f, "entity.goat.hurt"),
-    GREAT_SALAMANDER(.72, 40, .26, .135, 1.4, .6, 1.1, 0, .065, .2, .15, Special.LASH, "", 2,
-            seats("0 17 0"), List.of("COD", "SALMON", "TROPICAL_FISH"), "entity.frog.ambient", .5f, "entity.axolotl.hurt"),
-    /** Swims under the plugin's own steering, because no vanilla animal carries people over water like this. */
-    ISLEBACK_TURTLE(2.6, 80, 0, .17, 1.35, 0, 1, 1, .12, .3, 9, Special.NONE, "", 1,
-            seats("0 18.6 -7, -5 18.6 -2.4, 5 18.6 -2.4"), List.of("SEAGRASS", "KELP", "DRIED_KELP"), "entity.turtle.swim", .6f, "entity.turtle.hurt"),
-    /** Goes wherever its rider looks, under the waves and for a moment above them. */
-    SAILWING_MANTA(2.2, 40, 0, .4, 1.4, 0, 1, 0, .22, .42, .46, Special.NONE, "", 1,
-            seats("0 9.4 1"), List.of("COD", "SALMON", "TROPICAL_FISH", "KELP"), "entity.dolphin.ambient_water", .6f, "entity.dolphin.hurt");
+    //               body          scale  health speed jump step  walk  run   from  seat
+    VERDANT_ELEPHANT(Donkey.class, 2.809, 60, .15, .45, 1.5, .085, .2, .2, 50, "verdhollow", 2, "entity.ravager.ambient", 1.35f, "entity.ravager.hurt"),
+    WOOLLY_MAMMOTH(Donkey.class, 3.034, 70, .145, .45, 1.5, .085, .2, .2, 54, "glacier", 2, "entity.ravager.ambient", .75f, "entity.ravager.hurt"),
+    BRISTLEBACK_WARBOAR(Horse.class, .97, 36, .22, .55, 1, .08, .36, .17, 24, "westwood", 3, "entity.hoglin.ambient", .9f, "entity.hoglin.hurt"),
+    SANDRUNNER(Horse.class, 1.01, 22, .31, .75, 1, .13, .5, .22, 25, "dunesea", 3, "entity.parrot.imitate.ravager", .8f, "entity.parrot.hurt"),
+    CRAGLEAP_RAM(Horse.class, 1.05, 28, .22, 1, 1, .08, .34, .18, 25, "stormcrown", 3, "entity.goat.ambient", .7f, "entity.goat.hurt"),
+    GREAT_SALAMANDER(Horse.class, .72, 30, .2, .6, 1, .065, .2, .15, 17, "", 2, "entity.frog.ambient", .5f, "entity.axolotl.hurt"),
+    ISLEBACK_TURTLE(Nautilus.class, 2.044, 50, .8, 0, 1, .12, .3, 9, 18.6, "", 1, "entity.turtle.swim", .6f, "entity.turtle.hurt"),
+    SAILWING_MANTA(Nautilus.class, 1.033, 30, 1.2, 0, 1, .22, .42, .46, 9.4, "", 1, "entity.dolphin.ambient_water", .6f, "entity.dolphin.hurt");
 
-    /** What the special does, the tick at which it lands, its reach, damage, shove and rest. */
-    public enum Special {
-        NONE(0, 0, 0, 0, 0, false),
-        SWING(12, 5.5, 7, .8, 50, false), SWEEP(13, 5.5, 9, .7, 60, false),
-        CHARGE(0, 2.6, 6, .8, 70, false), KICK(6, 3.2, 6, .5, 40, false),
-        BUTT(11, 3.4, 7, .9, 50, false), LASH(10, 4.2, 5, .6, 40, true);
-        final int lands, rest;
-        final double reach, damage, shove;
-        final boolean behind;
-
-        Special(int lands, double reach, double damage, double shove, int rest, boolean behind) {
-            this.lands = lands;
-            this.reach = reach;
-            this.damage = damage;
-            this.shove = shove;
-            this.rest = rest;
-            this.behind = behind;
-        }
-    }
-
-    /** Where the hips of a rider go, in sixteenths of a block. The animal looks toward negative Z. */
-    public record Seat(double x, double y, double z) {
-        /** Offset in blocks from the feet of an animal that faces the given way. A negative pitch lifts its nose. */
-        double[] at(double yaw, double pitch, double scale) {
-            double turn = Math.toRadians(yaw), sin = Math.sin(turn), cos = Math.cos(turn), unit = scale / 16, tilt = Math.toRadians(pitch);
-            double high = y * Math.cos(tilt) + z * Math.sin(tilt), back = z * Math.cos(tilt) - y * Math.sin(tilt);
-            return new double[]{(-cos * x + sin * back) * unit, high * unit, (-sin * x - cos * back) * unit};
-        }
-    }
-
-    public final double hidden, health, wild, ridden, gallop, jump, step, walkAt, runAt, runFrom;
-    final int chests, family;
-    final Special special;
-    final String home;
-    final List<Seat> seats;
-    final Set<String> food;
-    final String voice, pain;
+    final Class<? extends Animals> body;
+    public final double hidden, health, speed, jump, step, walkAt, runAt, runFrom, seat;
+    final int family;
+    final String home, voice, pain;
     final float pitch;
 
-    Steed(double hidden, double health, double wild, double ridden, double gallop, double jump, double step, int chests, double walkAt, double runAt,
-          double runFrom, Special special, String home, int family, List<Seat> seats, List<String> food, String voice, float pitch, String pain) {
+    Steed(Class<? extends Animals> body, double hidden, double health, double speed, double jump, double step, double walkAt, double runAt, double runFrom,
+          double seat, String home, int family, String voice, float pitch, String pain) {
+        this.body = body;
         this.hidden = hidden;
         this.health = health;
-        this.wild = wild;
-        this.ridden = ridden;
-        this.gallop = gallop;
+        this.speed = speed;
         this.jump = jump;
         this.step = step;
-        this.chests = chests;
         this.walkAt = walkAt;
         this.runAt = runAt;
         this.runFrom = runFrom;
-        this.special = special;
+        this.seat = seat;
         this.home = home;
         this.family = family;
-        this.seats = seats;
-        this.food = new LinkedHashSet<>(food);
         this.voice = voice;
         this.pitch = pitch;
         this.pain = pain;
     }
 
-    private static List<Seat> seats(String spots) {
-        return Arrays.stream(spots.split(", ")).map(spot -> Arrays.stream(spot.split(" ")).mapToDouble(Double::parseDouble).toArray())
-                .map(v -> new Seat(v[0], v[1], v[2])).toList();
-    }
-
     public String slug() { return name().toLowerCase(Locale.ROOT); }
     public boolean raft() { return this == ISLEBACK_TURTLE; }
-    /** Steered by the server, with every rider on a seat of their own. */
-    public boolean swims() { return raft() || this == SAILWING_MANTA; }
+    public boolean swims() { return body == Nautilus.class; }
     /** Sea creatures are drawn at half size. */
     public double drawn() { return swims() ? 2 : 1; }
-    boolean giant() { return this == VERDANT_ELEPHANT || this == WOOLLY_MAMMOTH; }
+    boolean giant() { return body == Donkey.class; }
 
     public static Steed of(String slug) {
         for (Steed steed : values()) if (steed.slug().equals(slug)) return steed;
         return null;
     }
-
-    /** Slots for cargo under the row of buttons. A second chest fills what is left of a double chest. */
-    static int room(int chests) { return chests <= 0 ? 0 : chests == 1 ? 27 : 45; }
 }
