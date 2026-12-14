@@ -345,7 +345,7 @@ final class Riding {
         boolean leap = m.cruise > .38 && pitch < -14;
         if (!leap && below < .75) rise = Math.min(rise, (below - .75) * .2);
         if (leap && below < 1.2 && rise > 0) {
-            rise = Math.max(rise, .62);
+            rise = Math.max(rise, .86);
             if (input != null && below < .6) m.stamina = Math.max(0, m.stamina - .03);
         }
         // Without a rider it comes back up by itself, where its owner can find it.
