@@ -30,9 +30,9 @@ public enum Steed {
     /** What the special does, the tick at which it lands, its reach, damage, shove and rest. */
     public enum Special {
         NONE(0, 0, 0, 0, 0, false),
-        SWING(12, 5.5, 7, 1.5, 50, false), SWEEP(13, 5.5, 9, 1.2, 60, false),
-        CHARGE(0, 2.6, 6, 1.3, 70, false), KICK(6, 3.2, 6, 1, 40, false),
-        BUTT(11, 3.4, 7, 1.7, 50, false), LASH(10, 4.2, 5, 1.1, 40, true);
+        SWING(12, 5.5, 7, .8, 50, false), SWEEP(13, 5.5, 9, .7, 60, false),
+        CHARGE(0, 2.6, 6, .8, 70, false), KICK(6, 3.2, 6, .5, 40, false),
+        BUTT(11, 3.4, 7, .9, 50, false), LASH(10, 4.2, 5, .6, 40, true);
         final int lands, rest;
         final double reach, damage, shove;
         final boolean behind;

@@ -1,3 +1,34 @@
+diff --git a/api/src/main/java/kr/toxicity/model/api/tracker/EntityProperty.java b/api/src/main/java/kr/toxicity/model/api/tracker/EntityProperty.java
+index ba07eb0..142e591 100644
+--- a/api/src/main/java/kr/toxicity/model/api/tracker/EntityProperty.java
++++ b/api/src/main/java/kr/toxicity/model/api/tracker/EntityProperty.java
+@@ -39,7 +39,8 @@ final class EntityProperty {
+     }
+ 
+     static @NotNull EntityProperty of(@NotNull BaseEntity entity) {
+-        return CACHE.get(entity.uuid(), _ -> new EntityProperty(entity));
++        // Someone who reconnects, or a mob whose chunk reloads, keeps the id but is another entity with another location.
++        return CACHE.asMap().compute(entity.uuid(), (_, known) -> known != null && known.entity.handle() == entity.handle() ? known : new EntityProperty(entity));
+     }
+ 
+     @NotNull PlatformLocation location() {
+diff --git a/api/src/main/java/kr/toxicity/model/api/tracker/EntityTracker.java b/api/src/main/java/kr/toxicity/model/api/tracker/EntityTracker.java
+index 521a6b8..50d26f3 100644
+--- a/api/src/main/java/kr/toxicity/model/api/tracker/EntityTracker.java
++++ b/api/src/main/java/kr/toxicity/model/api/tracker/EntityTracker.java
+@@ -128,7 +128,11 @@ public sealed class EntityTracker extends Tracker permits PlayerTracker {
+             });
+ 
+         //Animation
+-        pipeline.defaultPosition(vec -> entity.passengerPosition(vec).mul(-1));
++        // The client turns this translation together with the display, so it is undone in the space of the display.
++        pipeline.defaultPosition(vec -> {
++            var turn = rotation();
++            return entity.passengerPosition(vec).mul(-1).rotateY(turn.radianY()).rotateX(-turn.radianX());
++        });
+         pipeline.scale(scale);
+         Function<Quaternionf, Quaternionf> headRotator = r -> r.mul(bodyRotator.headRotation());
+ 
 diff --git a/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt b/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt
 index ea990de..e0a9e19 100644
 --- a/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt
