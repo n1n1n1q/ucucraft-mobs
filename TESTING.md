@@ -16,6 +16,12 @@ The model rides on the hidden mob. When the mob's scale jumps, the model sinks f
 
 - Let it run with players online (skip players near spawn), or say clearly in its output that it stopped and why.
 
+### `verifyContent` fails on `bloom_creeper`, so `sh gradlew build` fails
+
+On main at d2f0311, `tools/test_content.py` fails `test_builds_and_fuses_show` with `AssertionError: False is not true : bloom_creeper`: the mob is not `plain` and has no entry in `fuses.FUSES`. `sh gradlew jar` still builds the plugin.
+
+- Give `bloom_creeper` a fuse in `fuses.FUSES`, or make its role `plain`.
+
 ## To test
 
 ### Several players at once · #4

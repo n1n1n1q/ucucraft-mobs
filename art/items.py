@@ -551,6 +551,8 @@ def export(root):
         previews.append((id, m))
     import sprites
     sprites.export(write)   # the original items as flat pixel sprites: rose gold, hammer, lockpick, shimmer, ores
+    import fish
+    fish.export(write)      # the fishing plugin's fish, one 16x16 sprite per species
     (Path(root) / 'files.txt').write_text('\n'.join(files) + '\n')
     return previews
 
