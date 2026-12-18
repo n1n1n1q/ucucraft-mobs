@@ -1,0 +1,74 @@
+# Testing and known bugs
+
+This file feeds the repo's GitHub issues. Each `###` entry under **Known bugs** becomes a Bug issue, and each one under **To test** a Testing issue. After adding entries, run `python3 scripts/sync_issues.py <path to this checkout>` from [ucucraft/.github](https://github.com/ucucraft/.github). It opens the missing issues and writes their numbers after the headings. When an issue is closed, remove its entry.
+
+## Known bugs
+
+### Models sink for a few frames when a mob's scale changes suddenly · #2
+
+The model rides on the hidden mob. When the mob's scale jumps, the model sinks for a few frames before it catches up. `Bodies.grow` works around it for growth, and any other sudden scale change still shows it.
+
+- Reproduce: change a clothed mob's `scale` attribute in one step while watching it.
+
+### `ucm test verify` stops when a player joins · #3
+
+`mobs test verify` spawns and removes one test mob per tick and needs an empty server. On live it stopped as soon as a player joined, so the visibility check never finished there. `ucm test check` (model count) is unaffected.
+
+- Let it run with players online (skip players near spawn), or say clearly in its output that it stopped and why.
+
+## To test
+
+### Several players at once · #4
+
+**Kind:** Needs testing · **Environment:** staging server with three or more real clients
+
+Each model is made of display entities, and light blocks from glowing mobs are sent to each player separately.
+
+- [ ] Clothed mobs look the same to every player, including after one of them relogs
+- [ ] Glowing mobs light the area for every viewer, and the light goes away when the mob dies or leaves
+- [ ] Tick time with three or more players among 100+ mobs
+
+### Many special moves at once · #5
+
+**Kind:** Needs testing · **Environment:** staging server
+
+157 mobs have special moves, and banner carriers strengthen others nearby.
+
+- [ ] Spawn 30 or more mobs with moves around one player and measure tick time
+- [ ] No models stay behind after a large fight (two runs of 60 fights already passed for ordinary deaths)
+
+### Corrected client pack on live · #6
+
+**Kind:** Needs testing · **Environment:** live server, with approval, or a copy
+
+- [ ] A fresh client accepts the pack from `model-pack.url` and sees no pink and black models
+- [ ] A player who declines the pack sees vanilla mobs
+- [ ] `ucm test check` reports all models after the pack change
+
+### Pirate raids with real players aboard · #7
+
+**Kind:** Needs testing · **Environment:** staging server with BlockShips and two or more real clients
+
+Raids were tested with a scripted player only.
+
+- [ ] `/mobs pirates <ship>` while at sea: the ships chase, fire and board
+- [ ] Defending and capturing a ship, and the galleon prize
+- [ ] Pirates cleaned up after the raid, after a restart and with `/mobs pirates clear`
+
+### New mobs in real caves and storms over a long session · #8
+
+**Kind:** Needs testing · **Environment:** staging server on the Sundered Sea world, several hours
+
+- [ ] Cave mobs, salamanders and endermen appear in the map's caves at sensible rates
+- [ ] Petrel dives and serpent rams happen in a real Weather storm
+- [ ] Sandstorm species appear during a sandstorm and fade after it
+- [ ] `variant-cap` keeps themed mobs from piling up
+- [ ] Seasonal mobs and their drops change with the Weather season
+
+### Mounts · #9
+
+**Kind:** Needs testing · **Environment:** real client
+
+- [ ] `/mobs mounts <animal>` spawns a wild one; taming, saddling and chests use the vanilla behaviour
+- [ ] Riding over rough ground and into water, and dismounting, keep the model attached
+- [ ] A quick rejoin doesn't leave a mount's model invisible
