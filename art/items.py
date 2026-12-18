@@ -48,12 +48,12 @@ FLEECE = M(gradient('#bfb5a3', '#d3cbb9', '#e3ddd0', '#efebe2', '#faf8f3'), 'fur
 HATBAND = M('#c45a22', 'cloth')
 
 
-@item('christmas_hat', 'head')
+@item('christmas_hat', 'head', sink=7)
 def _(m):
     christmas_hat(m, -14)
 
 
-@item('straw_hat', 'head')
+@item('straw_hat', 'head', sink=6)
 def _(m):
     brim(m, STRAW, HATBAND, 14, (8, 3, 8), 7.4, frayed=False)
 
@@ -195,11 +195,41 @@ def _(m):
     block(m, b, (0, 6.8, 0), (1, 1, .6), BRASS, name='loop', edge=0)
 
 
-@item('umbrella', 'held')
-def _(m):
+def umbrella_shaft(m):
     b = root(m)
     block(m, b, (0, 0, 0), (1, 15, 1), DARKOAK, name='shaft', edge=0)
     block(m, b, (1, -.4, 0), (2.6, 1, 1), DARKOAK, name='hook', edge=0)
+    return b
+
+
+def umbrella_closed(m):
+    """Furled: the canopy wrapped round the shaft in narrowing rings, carried like a cane while not in use."""
+    b = umbrella_shaft(m)
+    for i, (y, w) in enumerate(((5, 2.6), (7.5, 2.4), (10, 2), (12.5, 1.5))):
+        block(m, b, (0, y, 0), (w, 2.6, w), CANOPY, name=f'furl{i}', edge=0)
+    block(m, b, (0, 6.6, 0), (2.8, .5, 2.8), M('#2b3443', 'cloth'), name='strap', edge=0)
+    block(m, b, (0, 15, 0), (.6, 1.4, .6), BRASS, name='tip', edge=0)
+
+
+# Open (right-click held, spyglass arm pose): the canopy tilted level and centred over the holder's head.
+UMBRELLA_OPEN = {
+    'thirdperson_righthand': dict(rotation=[-30, 180, 0], translation=[-4, 4, 0], scale=[1.5] * 3),
+    'thirdperson_lefthand': dict(rotation=[-30, -180, 0], translation=[4, 4, 0], scale=[1.5] * 3),
+    'firstperson_righthand': dict(rotation=[-20, 160, 0], translation=[0, 6, -2], scale=[1.2] * 3),
+    'firstperson_lefthand': dict(rotation=[-20, -160, 0], translation=[0, 6, -2], scale=[1.2] * 3),
+}
+
+
+# Closed: carried like a cane, hook in the hand and the tip down.
+UMBRELLA_CLOSED = {
+    'thirdperson_righthand': dict(rotation=[-90, 180, 0], translation=[0, 1, 1], scale=[.85] * 3),
+    'thirdperson_lefthand': dict(rotation=[-90, 180, 0], translation=[0, 1, 1], scale=[.85] * 3),
+}
+
+
+@item('umbrella', 'held', closed=umbrella_closed, display=UMBRELLA_OPEN, closed_display=UMBRELLA_CLOSED)
+def _(m):
+    b = umbrella_shaft(m)
     cap(m, CANOPY, M('#2b3443', 'cloth'), at=(0, 12, 0), size=14, h=2, dome=True, spots=None, bone=b)
     block(m, b, (0, 15, 0), (.6, 1.4, .6), BRASS, name='tip', edge=0)
 
@@ -383,21 +413,27 @@ def prop_place(p):
     return np.asarray(p, float) + (8, 0, 8)
 
 
+TP_HELD = [90, 180, 0]    # upright in the hand, front towards the holder
+FP_YAW = 160
+
+
 def held_display(low, high, gem=False):
     s = .6 if gem else .85
     return {
         'gui': fit(low, high, (25, -35 if not gem else 30, 0), 14),
         'ground': dict(translation=[0, 2, 0], scale=[.5] * 3),
         'fixed': fit(low, high, (0, 180, 0), 14),
-        'thirdperson_righthand': dict(rotation=[0, 0, 0], translation=[0, 1 if not gem else 3, 1], scale=[s] * 3),
-        'thirdperson_lefthand': dict(rotation=[0, 0, 0], translation=[0, 1 if not gem else 3, 1], scale=[s] * 3),
-        'firstperson_righthand': dict(rotation=[0, -20, 8], translation=[1, 3, 0], scale=[s * .8] * 3),
-        'firstperson_lefthand': dict(rotation=[0, 20, -8], translation=[1, 3, 0], scale=[s * .8] * 3),
+        # Turned to face the one holding them: the front of a drawn item is its -z side.
+        'thirdperson_righthand': dict(rotation=TP_HELD, translation=[0, 1 if not gem else 3, 1], scale=[s] * 3),
+        'thirdperson_lefthand': dict(rotation=TP_HELD, translation=[0, 1 if not gem else 3, 1], scale=[s] * 3),
+        'firstperson_righthand': dict(rotation=[0, FP_YAW, -8], translation=[1, 3, 0], scale=[s * .8] * 3),
+        'firstperson_lefthand': dict(rotation=[0, -FP_YAW, 8], translation=[1, 3, 0], scale=[s * .8] * 3),
         'head': dict(translation=[0, 14, 0], scale=[.8] * 3),
     }
 
 
-def head_display(low, high):
+def head_display(low, high, sink=0.):
+    """sink: how far the hat is pulled down over a player's head, in model units (1.6 per head pixel)."""
     return {
         'gui': fit(low, high, (25, 150, 0), 15),
         'ground': dict(translation=[0, 0, 0], scale=[.35] * 3),
@@ -406,6 +442,7 @@ def head_display(low, high):
         'thirdperson_lefthand': dict(rotation=[0, 0, 0], translation=[0, 0, 0], scale=[.4] * 3),
         'firstperson_righthand': dict(rotation=[0, -30, 0], translation=[0, 0, 0], scale=[.35] * 3),
         'firstperson_lefthand': dict(rotation=[0, 30, 0], translation=[0, 0, 0], scale=[.35] * 3),
+        'head': dict(translation=[0, -sink, 0]),
     }
 
 
@@ -482,11 +519,30 @@ def export(root):
             els, sheet, low, high = elements(m, place)
             if (low < -16).any() or (high > 32).any():
                 raise ValueError(f'{id}: outside the -16..32 model box: {low} {high}')
-            display = head_display(low, high) if kind == 'head' else {} if kind == 'crop' else held_display(low, high, kind == 'gem')
+            display = head_display(low, high, opts.get('sink', 0.)) if kind == 'head' else {} if kind == 'crop' \
+                else held_display(low, high, kind == 'gem')
+            display.update(opts.get('display', {}))
             write(f'textures/item/{id}.png', png(sheet))
             write(f'models/item/{id}.json', {'textures': {'0': f'{NS}:item/{id}', 'particle': f'{NS}:item/{id}'},
                                              'elements': els, 'gui_light': 'side' if kind == 'head' else 'front', 'display': display})
-        write(f'items/{id}.json', {'model': {'type': 'minecraft:model', 'model': f'{NS}:item/{id}'}})
+        if 'closed' in opts:
+            # Closed while carried, open while in use and in menus, on the ground and in frames.
+            closed = rig(id + '_closed')
+            opts['closed'](closed)
+            els, sheet, low, high = elements(closed, prop_place)
+            display = held_display(low, high)
+            display.update(opts.get('closed_display', {}))
+            write(f'textures/item/{id}_closed.png', png(sheet))
+            write(f'models/item/{id}_closed.json', {'textures': {'0': f'{NS}:item/{id}_closed', 'particle': f'{NS}:item/{id}_closed'},
+                                                    'elements': els, 'gui_light': 'front', 'display': display})
+            open_model = {'type': 'minecraft:model', 'model': f'{NS}:item/{id}'}
+            write(f'items/{id}.json', {'model': {
+                'type': 'minecraft:condition', 'property': 'minecraft:using_item', 'on_true': open_model,
+                'on_false': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
+                             'cases': [{'when': ['gui', 'ground', 'fixed'], 'model': open_model}],
+                             'fallback': {'type': 'minecraft:model', 'model': f'{NS}:item/{id}_closed'}}}})
+        else:
+            write(f'items/{id}.json', {'model': {'type': 'minecraft:model', 'model': f'{NS}:item/{id}'}})
         previews.append((id, m))
     (Path(root) / 'files.txt').write_text('\n'.join(files) + '\n')
     return previews
