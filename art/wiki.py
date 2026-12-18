@@ -344,6 +344,60 @@ def row(entries, path, size=(420, 300), yaw=32, pitch=14):
     sheet.save(path, optimize=True)
 
 
+def above_water(entry, water=0):
+    """A ship cut off at the waterline, so it can sit in painted water."""
+    cubes = []
+    for bone, low, high, *rest in entry['cubes']:
+        if high[1] > water:
+            cubes.append([bone, [low[0], max(low[1], water), low[2]], high, *rest])
+    return dict(entry, cubes=cubes)
+
+
+def hero(galleon, brig, path, size=(1760, 640)):
+    """The home page picture: the galleon on a dawn sea, a brig and islands on the horizon, calm sky on the left for the title."""
+    w, h = size
+    horizon = int(h * .74)
+    rng = np.random.default_rng(7)
+    mix = lambda a, b, t: (np.array(a) * (1 - t) + np.array(b) * t)
+    rgb = lambda x: [int(x[i:i + 2], 16) for i in (0, 2, 4)]
+    img = np.zeros((h, w, 3))
+    for y in range(horizon):
+        img[y] = mix(rgb('c3dce4'), rgb('f3e4c8'), (y / horizon) ** 1.6)
+    for y in range(horizon, h):
+        img[y] = mix(rgb('5f9a9c'), rgb('24575d'), ((y - horizon) / (h - horizon)) ** .8)
+    haze = rgb('a9c3bf')
+    for x0, x1, tops in ((-40, 520, (14, 26, 38, 30, 22, 12)), (1380, 1800, (10, 20, 28, 18, 8))):
+        step = (x1 - x0) // len(tops)
+        for i, top in enumerate(tops):
+            img[horizon - top:horizon, max(0, x0 + i * step):max(0, x0 + (i + 1) * step)] = mix(haze, rgb('8fb0ab'), i % 2 * .35)
+    for _ in range(900):
+        y = int(horizon + (h - horizon) * rng.random() ** 1.4) + 2
+        near = (y - horizon) / (h - horizon)
+        length, thick = int(6 + 46 * near * rng.random()), 1 + int(3 * near)
+        x = int(rng.integers(0, w))
+        img[y:y + thick, x:x + length] = mix(img[y:y + thick, x:x + length], rgb('d9ecea'), .22 + .2 * near)
+    pic = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert('RGBA')
+
+    def place(entry, box, cx, bottom, fade=0.0):
+        ship = render(above_water(entry), box, yaw=58, pitch=8)
+        left, top, right, low = ship.getbbox()
+        ship = ship.crop((left, top, right, low))
+        if fade:
+            arr = np.array(ship).astype(float)
+            arr[..., :3] = arr[..., :3] * (1 - fade) + np.array(haze) * fade
+            ship = Image.fromarray(arr.astype(np.uint8), 'RGBA')
+        x, y = int(cx - ship.width / 2), int(bottom - ship.height)
+        shade = Image.new('RGBA', pic.size, (0, 0, 0, 0))
+        from PIL import ImageDraw
+        ImageDraw.Draw(shade).ellipse((x + ship.width * .08, bottom - 8, x + ship.width * .92, bottom + 10 + ship.height * .04), fill=(10, 40, 44, 70))
+        pic.alpha_composite(shade)
+        pic.alpha_composite(ship, (x, y))
+
+    place(brig, (300, 250), w * .56, horizon + 6, fade=.5)
+    place(galleon, (1100, 820), w * .76, h - 30)
+    pic.convert('RGB').save(path, optimize=True)
+
+
 # ------------------------------------------------------------------ pages
 
 class Site:
@@ -718,6 +772,7 @@ def main():
     row(pick(creatures, 'Hollow Oak', 'Moss Strider', 'Puffball Creeper'), home / 'creatures.png')
     row(pick(ships, 'ship_galleon'), home / 'ships.png', yaw=58, pitch=16)
     row(pick(things, 'christmas_hat', 'storm_glass', 'rice_bowl'), home / 'items.png')
+    hero(*pick(ships, 'ship_galleon', 'ship_brig'), home / 'hero.png')
 
     # Counts in the hand-written pages, the menu and the build record.
     counts = dict(creatures=len(creatures), ships=len(ships), items=len(things))

@@ -77,7 +77,7 @@ function start(root, m){
 
 function mount(root){
  if(root.dataset.mounted)return;root.dataset.mounted=1;
- root.innerHTML='<div class="mv-stage"><canvas tabindex="0" aria-label="3D model. Drag or use the arrow keys to turn it."></canvas><div class="mv-tools"><button type="button" class="mv-play"></button><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button></div></div><div class="mv-bar" hidden></div><div class="mv-bar" hidden></div>';
+ root.innerHTML='<div class="mv-stage"><canvas tabindex="0" aria-label="3D model. Drag or use the arrow keys to turn it."></canvas></div><div class="mv-foot"><span class="mv-hint">Drag or use the arrow keys to turn</span><div class="mv-tools"><button type="button" class="mv-play"></button><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button></div></div><div class="mv-bar" hidden></div><div class="mv-bar" hidden></div>';
  fetch(root.dataset.model).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(m=>start(root,m)).catch(()=>{root.querySelector('.mv-stage').textContent='This model could not be loaded.'});
 }
 const scan=()=>document.querySelectorAll('.model-viewer[data-model]').forEach(mount);
