@@ -27,7 +27,7 @@ regional-finds:
   template-chance: 0.035
   scroll-chance: 0.008
 
-# UCUCraftMobs — dynamic mob scaling and swarm events.
+# UCUCraft Mobs — dynamic mob scaling and swarm events.
 # All user-facing text lives in lang/<language>.yml.
 
 messages:

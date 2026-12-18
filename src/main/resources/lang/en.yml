@@ -1,10 +1,18 @@
 # English messages. MiniMessage format. Placeholders use <name>.
-prefix: "<gray>[<gradient:#c1121f:#f08a5d>Mobs</gradient>]</gray> "
+prefix: "<dark_gray>[</dark_gray><red>Mobs</red><dark_gray>]</dark_gray> "
 
 command:
+  help:
+    header: "<red>Mobs commands"
+    info: "<white>/mobs info</white> <gray>· local difficulty where you stand"
+    swarm: "<white>/mobs swarm</white> <gray>· force a swarm at your cluster"
+    test: "<white>/mobs test</white> <gray>· model showcase and test spawns"
+    pirates: "<white>/mobs pirates <names>|info|clear|win</white> <gray>· spawn or manage pirate ships"
+    mounts: "<white>/mobs mounts</white> <gray>· spawn and command test mounts"
+    reload: "<white>/mobs reload</white> <gray>· reload the configuration and language"
   test-check: "Ready <ready> models, <heads> head references. Missing <missing>"
   no-permission: "<red>You don't have permission to do that."
-  unknown: "<red>Unknown command. Use <yellow>/ucmobs reload|info|swarm|test|pirates|mounts</yellow>."
+  unknown: "<red>Unknown command. Use <yellow>/mobs help</yellow>."
   reload:
     success: "<green>Configuration and language reloaded."
     failed: "<red>Reload failed — check the console."
@@ -36,7 +44,7 @@ event:
     cleared: "Pirate ships removed <count>"
     empty: "No pirate ships in sight."
     info: "<fleet> · <ship> · <phase> · <pos> · hull <hp> · displays <parts> · crew <crew>"
-    usage: "Use /ucm pirates <names>|info|clear|win"
+    usage: "Use /mobs pirates <names>|info|clear|win"
     claim: "<gold>Take the loot or right-click the wheel to claim the ship."
     disabled: "<yellow>Ship capture is disabled. You can still take the loot."
     party: "<yellow>Only sailors who fought can claim this ship."
@@ -66,7 +74,7 @@ event:
     locked: "<red>The leader still holds the key."
     need-ship: "<yellow>Stand or sit on a BlockShips ship at sea first."
     no-room: "<yellow>No open water for a pirate ship here, or one is already close."
-    off: "<yellow>Pirate ships need the BlockShips and DefCoreLib plugins."
+    "off": "<yellow>Pirate ships need the BlockShips and DefCoreLib plugins."
 
 mount:
   no-water: "It needs deep water near you"

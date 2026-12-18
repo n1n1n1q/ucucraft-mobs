@@ -61,7 +61,7 @@ root=$PWD
 
 ## Install on a staging server
 
-1. With Paper stopped, back up existing plugin data. Install `libs/bettermob-1.3.0.jar`, `libs/bettermodel-3.9.0-paper.jar` and `build/libs/ucucraft-mobs-2.0.0.jar` in `plugins/`. Replace any older UCUCraft Mobs jar. MythicMobs is no longer required. Other plugins may still depend on it.
+1. With Paper stopped, back up existing plugin data. Install `libs/bettermob-1.3.0.jar`, `libs/bettermodel-3.9.0-paper.jar` and `build/libs/ucucraft-mobs-0.9.0.jar` in `plugins/`. Replace any older UCUCraft Mobs jar. MythicMobs is no longer required. Other plugins may still depend on it.
 2. Extract `build/sea/sea-content.zip` **inside** `plugins/`. This provides `BetterMob/mobs/sea.yml` and `BetterModel/models/sea_*.bbmodel`. Install Weather for local events, Natural Resources for the authored map and Countries for the era metric.
 3. Start Paper. Check model loading and run `/bmob validate`. Distribute BetterModel's generated client pack (default `plugins/BetterModel/build.zip`) alongside the existing Items and Weather packs. The server content archive contains editable model sources and YAML. Clients need the generated resource pack.
 4. Check `/bmob spawn sea_thistle_creeper`, `/bmob spawn sea_corona_witness` and `/bmob spawn sea_orbit_weaver` on a test world. Verify movement, despawning, normal loot, and model restoration after unloading a chunk. Run `/uw event start sandstorm` and compare players inside and outside its radius. Test eclipse mobs at totality. The blood moon fallback is active at full time 589000 with the defaults.
@@ -71,7 +71,7 @@ root=$PWD
 
 Edit [roster.txt](roster.txt) for traits, weights and spawn pools. An asterisk marks an event pool, a tilde marks open water, a caret marks caves, `+any` marks everyday clothes, and a dash marks encounter-only definitions. Add a drawing function with the same slug in `art/`. [MOB_DESIGN.md](MOB_DESIGN.md) has the requirements and the steps. [variants.yml](src/main/resources/variants.yml) controls biome fallbacks and regional finds.
 
-Pirate ships are drawn in [ships/sloop.txt](src/main/resources/ships/sloop.txt) and `ships/brig.txt` as stretched blocks, invisible colliders, guns and crew stations. The header of the sloop explains the format. A copy in `plugins/UCUCraftMobs/ships/` overrides the bundled drawing and is read again for every raid, so a ship can be changed without a restart.
+Pirate ships are drawn in [ships/sloop.txt](src/main/resources/ships/sloop.txt) and `ships/brig.txt` as stretched blocks, invisible colliders, guns and crew stations. The header of the sloop explains the format. A copy in `plugins/UcucraftMobs/ships/` overrides the bundled drawing and is read again for every raid, so a ship can be changed without a restart.
 
 `$ART_PYTHON art/build.py` redraws everything into `build/sea`, including `field-guide.html`. Copy `build/sea/BESTIARY.md` here and rebuild the plugin. The guide shows the real models, textures and clips and works offline.
 
@@ -90,25 +90,51 @@ The first command indexes the function path, source credit and texture URL, with
 
 ## Testing in game
 
-Operators with `mobs.command` and `mobs.command.test` can stand on flat ground and use `/ucm test`. Non-operators need both permissions. Each tester gets one temporary mob at a time.
+Operators, or players with `ucucraft.mobs.admin.test`, can stand on flat ground and use `/mobs test`. Each tester gets one temporary mob at a time.
 
 | Command | Action |
 |---|---|
-| `/ucm test auto` | Show all 347 in order for six seconds each. Stay facing an open spot. |
-| `/ucm test 87` | Jump to a number from 1 to 347. |
-| `/ucm test sea_totality_creeper` | View an ID directly. Use Tab for suggestions. |
-| `/ucm test next` or `/ucm test prev` | Step through the current models or heads. |
-| `/ucm test live` | Replace the current model with an active version seven blocks ahead. Use an isolated test area. |
-| `/ucm test skin 1` | Browse 89 head references using vanilla player profiles on invisible stands. Clients fetch the textures from Mojang. |
-| `/ucm test act attack` | Play one clip on your exhibit. Use Tab for the clips. |
-| `/ucm test clear` | Stop the cycle and remove your exhibit. |
-| `/ucm test check` | Count loaded definitions with available models. Works from console. |
-| `ucm test verify` | Empty server console only. Briefly spawn and remove one test mob per tick above world spawn. Check the server log for the visibility result. |
-| `/ucm test pack` | Request the configured client pack again. |
-| `/ucm pirates <ship or fleet>` | Call pirates while you stand on or sit in a BlockShips vessel at sea. Tab lists the names. |
-| `/ucm mounts <animal>` | Spawn a wild animal to ride. `tame`, `saddle` and `chest` act on the nearest one, `clear` removes wild ones. |
-| `/ucm pirates info` or `/ucm pirates clear` | List or remove pirate ships. Both work from console. |
+| `/mobs test auto` | Show all 347 in order for six seconds each. Stay facing an open spot. |
+| `/mobs test 87` | Jump to a number from 1 to 347. |
+| `/mobs test sea_totality_creeper` | View an ID directly. Use Tab for suggestions. |
+| `/mobs test next` or `/mobs test prev` | Step through the current models or heads. |
+| `/mobs test live` | Replace the current model with an active version seven blocks ahead. Use an isolated test area. |
+| `/mobs test skin 1` | Browse 89 head references using vanilla player profiles on invisible stands. Clients fetch the textures from Mojang. |
+| `/mobs test act attack` | Play one clip on your exhibit. Use Tab for the clips. |
+| `/mobs test clear` | Stop the cycle and remove your exhibit. |
+| `/mobs test check` | Count loaded definitions with available models. Works from console. |
+| `mobs test verify` | Empty server console only. Briefly spawn and remove one test mob per tick above world spawn. Check the server log for the visibility result. |
+| `/mobs test pack` | Request the configured client pack again. |
+| `/mobs pirates <ship or fleet>` | Call pirates while you stand on or sit in a BlockShips vessel at sea. Tab lists the names. |
+| `/mobs mounts <animal>` | Spawn a wild animal to ride. `tame`, `saddle` and `chest` act on the nearest one, `clear` removes wild ones. |
+| `/mobs pirates info` or `/mobs pirates clear` | List or remove pirate ships. Both work from console. |
 
 Single previews expire after two minutes. Leaving or changing worlds clears your test. Test mobs cannot drop loot or roll difficulty companions. Live mobs can damage players. The 89 player heads are preview-only, separate from the 347 models.
 
-To send the BetterModel pack on join, publish the generated client ZIP and set `model-pack.url` and `model-pack.sha1` in UCUCraftMobs/config.yml. Run `/ucm reload` after updating them. Use a new URL and SHA-1 whenever the generated pack changes.
+To send the BetterModel pack on join, publish the generated client ZIP and set `model-pack.url` and `model-pack.sha1` in UcucraftMobs/config.yml. Run `/mobs reload` after updating them. Use a new URL and SHA-1 whenever the generated pack changes.
+
+## Commands
+
+`/mobs` is admin only. With no arguments it shows the help.
+
+| Command | Effect |
+|---|---|
+| `/mobs help` | List the commands |
+| `/mobs info` | Local difficulty, tier and your score where you stand |
+| `/mobs swarm` | Force a swarm on your player cluster |
+| `/mobs test …`, `/mobs pirates …`, `/mobs mounts …` | Test tools, see [Testing in game](#testing-in-game) |
+| `/mobs reload` | Reload the configuration and language |
+
+## Permissions
+
+| Permission | Default | Grants |
+|---|---|---|
+| `ucucraft.mobs.admin` | op | Every `/mobs` command (parent of the nodes below) |
+| `ucucraft.mobs.admin.info` | op | `/mobs info` |
+| `ucucraft.mobs.admin.swarm` | op | `/mobs swarm` |
+| `ucucraft.mobs.admin.test` | op | `/mobs test`, `/mobs pirates`, `/mobs mounts` |
+| `ucucraft.mobs.admin.reload` | op | `/mobs reload` |
+
+## Messages
+
+Chat messages use the `[Mobs]` prefix in red (`[Моби]` in Ukrainian); swarm and pirate news is broadcast in chat. A pirate raid shows a boss bar to players near it, which the [plugin conventions](https://github.com/n1n1n1q/ucucraft-map/blob/main/CONVENTIONS.md) reserve for raids. The model showcase under `/mobs test` prints English-only diagnostics, the conventions' exception for admin tools. `lang/en.yml` and `lang/uk.yml` hold the rest; pick one with `language` in `config.yml`. New keys are added to an existing file on startup and edited values are kept.

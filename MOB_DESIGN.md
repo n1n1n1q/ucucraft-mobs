@@ -238,8 +238,8 @@ The tests check the required clips, loop ends, clip lengths, opaque textures, te
 
 Install it on a test server and use the real client. A render does not show timing, size or sound.
 
-- `/ucm test sea_peat_cutter` to walk around it. Then `/ucm test act attack` and each other clip.
-- `/ucm test live` to fight it. Watch the feet while it walks, the wind-up before it hits and the fall when it dies.
+- `/mobs test sea_peat_cutter` to walk around it. Then `/mobs test act attack` and each other clip.
+- `/mobs test live` to fight it. Watch the feet while it walks, the wind-up before it hits and the fall when it dies.
 - Look for parts of the vanilla mob, flickering surfaces and a head that turns the wrong way.
 - Watch it arrive and then chase something.
 - See it at dawn, at night and in rain, among the mobs it will spawn with.

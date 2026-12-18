@@ -9,6 +9,13 @@ public enum Msg {
     NO_PERMISSION("command.no-permission"),
     TEST_CHECK("command.test-check"),
     UNKNOWN_COMMAND("command.unknown"),
+    HELP_HEADER("command.help.header"),
+    HELP_INFO("command.help.info"),
+    HELP_SWARM("command.help.swarm"),
+    HELP_TEST("command.help.test"),
+    HELP_PIRATES("command.help.pirates"),
+    HELP_MOUNTS("command.help.mounts"),
+    HELP_RELOAD("command.help.reload"),
 
     INFO_HEADER("command.info.header"),
     INFO_DIFFICULTY("command.info.difficulty"),

@@ -78,7 +78,7 @@ public final class MobsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new SwarmDeathListener(tags, rewards), this);
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar()
-                .register("ucmobs", "UCUCraft mobs", List.of("ucm"),
+                .register("mobs", "UCUCraft mobs", List.of(),
                         new MobsCommand(lang, difficulty, swarm, showcase, pirates, stables, this::reloadAll)));
     }
 

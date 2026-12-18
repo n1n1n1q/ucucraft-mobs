@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "net.ucucraft"
-version = "2.0.0"
+version = "0.9.0"
 
 repositories {
     mavenCentral()
@@ -17,23 +17,23 @@ dependencies {
     // Pirate ships. Optional on the server, needed to compile.
     compileOnly(files("libs/BlockShips-0.0.19-ucucraft.1.jar", "libs/defCoreLib-0.5.0.jar"))
     if (file("../ucucraft-weather").isDirectory) {
-        compileOnly("net.ucucraft:ucucraft-weather:0.1.0")
+        compileOnly("net.ucucraft:ucucraft-weather:0.9.0")
     } else {
-        compileOnly(files("libs/UcucraftWeather-0.1.0.jar"))
+        compileOnly(files("libs/ucucraft-weather-0.9.0.jar"))
     }
     if (file("../ucucraft-natural-resources").isDirectory) {
-        compileOnly("net.ucucraft:ucucraft-natural-resources:0.1.0")
+        compileOnly("net.ucucraft:ucucraft-natural-resources:0.9.0")
     } else {
-        compileOnly(files("libs/UcucraftNaturalResources-0.1.0.jar"))
+        compileOnly(files("libs/ucucraft-natural-resources-0.9.0.jar"))
     }
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     // Vectors, for the ship and cannonball arithmetic.
     testImplementation("io.papermc.paper:paper-api:26.4.build.61-alpha")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     if (file("../ucucraft-countries").isDirectory) {
-        compileOnly("com.ucucraft:countries:1.3.0")
+        compileOnly("com.ucucraft:ucucraft-countries:0.9.0")
     } else {
-        compileOnly(files("libs/countries-1.3.0.jar"))
+        compileOnly(files("libs/ucucraft-countries-0.9.0.jar"))
     }
 }
 

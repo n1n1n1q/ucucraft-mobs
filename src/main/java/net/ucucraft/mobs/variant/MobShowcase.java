@@ -104,7 +104,7 @@ public final class MobShowcase implements Listener {
             return;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("Use /ucm test in game, or /ucm test check here.");
+            sender.sendMessage("Use /mobs test in game, or /mobs test check here.");
             return;
         }
         if (action.equals("clear") || action.equals("stop")) {
@@ -130,7 +130,7 @@ public final class MobShowcase implements Listener {
         int position = live && args.length == 2 && !session.heads && session.position >= 0
                 ? session.position : ShowcaseIndex.select(pool, token, session.position);
         if (position < 0) {
-            player.sendMessage(Component.text("Use /ucm test <1–" + index.models.size() + " | id | next | prev | auto | live | act | skin | clear>", YELLOW));
+            player.sendMessage(Component.text("Use /mobs test <1–" + index.models.size() + " | id | next | prev | auto | live | act | skin | clear>", YELLOW));
             return;
         }
         show(player, session, pool, position, live, auto);
@@ -182,7 +182,7 @@ public final class MobShowcase implements Listener {
             player.sendMessage(Component.text("The model did not attach. Check the server log.", RED));
         if (auto && pos + 1 < pool.size()) {
             session.timer = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (!player.hasPermission("mobs.command.test")) clear(player);
+                if (!player.hasPermission("ucucraft.mobs.admin.test")) clear(player);
                 else {
                     session.clear();
                     show(player, session, pool, pos + 1, false, true);
@@ -240,7 +240,7 @@ public final class MobShowcase implements Listener {
 
     private static Component button(String title, String command) {
         return Component.text("[" + title + "] ", command.equals("live") ? RED : AQUA)
-                .clickEvent(ClickEvent.runCommand("/ucm test " + command));
+                .clickEvent(ClickEvent.runCommand("/mobs test " + command));
     }
 
     private static Location spot(Player player, int distance) {
@@ -321,7 +321,7 @@ public final class MobShowcase implements Listener {
     /** Play the named clip on the current exhibit, or the next one this model has. */
     private void act(Player player, Session session, String wanted) {
         if (session.exhibit == null || !session.exhibit.isValid()) {
-            player.sendMessage(Component.text("Show a mob first with /ucm test <id>.", YELLOW));
+            player.sendMessage(Component.text("Show a mob first with /mobs test <id>.", YELLOW));
             return;
         }
         for (int i = 0; i < CLIPS.size(); i++) {

@@ -1,10 +1,18 @@
 # Українські повідомлення. Формат MiniMessage. Плейсхолдери — <name>.
-prefix: "<gray>[<gradient:#c1121f:#f08a5d>Моби</gradient>]</gray> "
+prefix: "<dark_gray>[</dark_gray><red>Моби</red><dark_gray>]</dark_gray> "
 
 command:
+  help:
+    header: "<red>Команди мобів"
+    info: "<white>/mobs info</white> <gray>· місцева складність там, де ви стоїте"
+    swarm: "<white>/mobs swarm</white> <gray>· примусово викликати рій біля вашої групи"
+    test: "<white>/mobs test</white> <gray>· вітрина моделей і тестові появи"
+    pirates: "<white>/mobs pirates <назви>|info|clear|win</white> <gray>· викликати піратські кораблі чи керувати ними"
+    mounts: "<white>/mobs mounts</white> <gray>· викликати тестових скакунів і керувати ними"
+    reload: "<white>/mobs reload</white> <gray>· перезавантажити конфігурацію й мову"
   test-check: "Готово <ready> моделей, <heads> зразків голів. Бракує <missing>"
   no-permission: "<red>У вас немає дозволу на цю дію."
-  unknown: "<red>Невідома команда. Використайте <yellow>/ucmobs reload|info|swarm|test|pirates|mounts</yellow>."
+  unknown: "<red>Невідома команда. Використайте <yellow>/mobs help</yellow>."
   reload:
     success: "<green>Конфігурацію та мову перезавантажено."
     failed: "<red>Помилка перезавантаження — перевірте консоль."
@@ -36,7 +44,7 @@ event:
     cleared: "Видалено піратських кораблів <count>"
     empty: "Піратських кораблів не видно."
     info: "<fleet> · <ship> · <phase> · <pos> · корпус <hp> · моделі <parts> · екіпаж <crew>"
-    usage: "Використайте /ucm pirates <names>|info|clear|win"
+    usage: "Використайте /mobs pirates <names>|info|clear|win"
     claim: "<gold>Заберіть здобич або натисніть правою кнопкою на штурвал, щоб захопити судно."
     disabled: "<yellow>Захоплення суден вимкнено. Здобич можна забрати."
     party: "<yellow>Лише учасники бою можуть захопити судно."
@@ -57,8 +65,8 @@ event:
     boarding: "<red>Абордаж! Вони лізуть на палубу."
     snapped: "<gold>Канати лопнули. Ви вільні, поки що."
     taunt: "<gold>Абордажну команду вбито, але ватажок досі стереже скриню. Перебирайтеся до нього й заберіть її."
-    beaten: "<green>Ватажка вбито, екіпаж стрибає за борт. Скриня на кормі тепер ваша."
-    sunk: "<green>Піратське судно йде на дно! Шукайте вцілілу здобич на воді."
+    beaten: "<green>Ватажка вбито, екіпаж корабля <ship> стрибає за борт. Скриня на кормі тепер ваша."
+    sunk: "<green><ship> йде на дно! Шукайте вцілілу здобич на воді."
     gone: "<gray>Чорні вітрила зникли за обрієм."
     flees: "<gold><ship>: з них досить, корабель відвертає. Наздоженіть його або відпустіть."
     mends: "<gold><ship>: корабель відходить, щоб залатати корпус. Тримайтеся поруч, і їм не вдасться."
@@ -66,7 +74,7 @@ event:
     locked: "<red>Ключ досі у ватажка."
     need-ship: "<yellow>Спершу станьте або сядьте на корабель BlockShips у морі."
     no-room: "<yellow>Тут замало відкритої води для піратів, або вони вже поруч."
-    off: "<yellow>Для піратських кораблів потрібні плагіни BlockShips і DefCoreLib."
+    "off": "<yellow>Для піратських кораблів потрібні плагіни BlockShips і DefCoreLib."
 
 mount:
   no-water: "Поруч потрібна глибока вода"

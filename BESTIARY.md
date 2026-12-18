@@ -1,6 +1,6 @@
 # Sundered Sea bestiary
 
-353 mobs and 405 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/ucm test <ID>` to inspect one in game and `/ucm test act` to play its clips.
+353 mobs and 405 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/mobs test <ID>` to inspect one in game and `/mobs test act` to play its clips.
 
 Land pools use map regions and fall back to local biomes. Event pools take priority. Effects trigger on a successful hit against a player, including arrows. Creepers affect players within four blocks when they burst. Their bursts leave terrain intact.
 
