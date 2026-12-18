@@ -20,7 +20,7 @@ Every mob starts from the proportions of its vanilla counterpart and gets its ow
 | `art/sheet.py` | Contact sheets for checking models without the game |
 | `art/guide.html` | Template for the interactive field guide |
 | `art/items.py`, `art/farm.py` | Season and weather items, crops at four stages, seeds, harvests and dishes (exported into the UcucraftItems pack) |
-| `art/wiki.py` | The UCUCraft wiki at https://ucucraft.github.io: creatures, ships and items pages built on the field guide template |
+| `art/wiki.py`, `art/wiki/` | The model pages of the UCUCraft wiki at https://ucucraft.github.io: a Markdown page per creature, ship and item, thumbnails, model files and the 3D viewer (`art/wiki/models.js`, `models.css`) |
 
 Clips are spawn, idle, walk, chase, aggro, carry, swim, attack, shoot, swell, leap, graze, hurt and death, where they apply, and one or two for each special move. Walk speed follows real ground speed. BetterModel plays the death clip and then removes the model. `Bodies.death` must clear every other clip first, because a clip with higher priority would hide it and leave the model standing.
 
@@ -77,7 +77,12 @@ Pirate ships are drawn in [ships/sloop.txt](src/main/resources/ships/sloop.txt) 
 
 `$ART_PYTHON art/build.py` redraws everything into `build/sea`, including `field-guide.html`. Copy `build/sea/BESTIARY.md` here and rebuild the plugin. The guide shows the real models, textures and clips and works offline.
 
-The [UCUCraft wiki](https://ucucraft.github.io) shows the same models online, with the items as well. The [ucucraft.github.io](https://github.com/ucucraft/ucucraft.github.io) workflow runs `art/wiki.py` against this repo, ucucraft-items, ucucraft-weather and ucucraft-farming. It checks hourly and rebuilds when one of them has moved. To publish at once after pushing a model change, run `gh workflow run wiki.yml -R ucucraft/ucucraft.github.io`. To preview locally, run `$ART_PYTHON art/wiki.py --out /tmp/wiki` and open `/tmp/wiki/index.html`.
+The [UCUCraft wiki](https://ucucraft.github.io) shows the same models online, with the items as well. The [ucucraft.github.io](https://github.com/ucucraft/ucucraft.github.io) workflow runs `art/wiki.py` against this repo, ucucraft-items, ucucraft-weather and ucucraft-farming. It checks hourly and rebuilds when one of them has moved. To publish at once after pushing a model change, run `gh workflow run wiki.yml -R ucucraft/ucucraft.github.io`. The site is built with [Zensical](https://zensical.org): its design, menu and hand-written pages live in the ucucraft.github.io repo, and `art/wiki.py` adds the generated pages to them. To preview locally, with that repo checked out next to this one:
+
+```sh
+$ART_PYTHON art/wiki.py --site ../ucucraft.github.io --out /tmp/wiki
+cd /tmp/wiki && $ART_PYTHON -m zensical serve   # or zensical build, then open site/index.html
+```
 
 The generated YAML leaves `Model` explicitly empty. Omitting it defaults to the mob ID and BetterMob then attaches a second body. Deploy the plugin, YAML, models and new client pack together.
 

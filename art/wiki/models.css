@@ -1,0 +1,34 @@
+/* UCUCraft wiki: the model viewer and the thumbnail grids. Colours come from the theme's variables. */
+.model-viewer { margin: 0 0 1.2em; }
+.mv-stage {
+  position: relative; height: clamp(260px, 52vh, 460px); border-radius: .2rem; overflow: hidden;
+  background: linear-gradient(var(--mv-top, #8fc7ea), var(--mv-low, #d8eef5));
+  border: 1px solid var(--md-default-fg-color--lightest);
+  display: grid; place-items: center; color: #10282a;
+}
+.mv-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.mv-stage canvas:active { cursor: grabbing; }
+.mv-stage canvas:focus-visible { outline: 2px solid var(--md-accent-fg-color); outline-offset: -4px; }
+.mv-tools { position: absolute; right: .6rem; bottom: .6rem; display: flex; gap: .3rem; }
+.mv-tools button, .mv-chip {
+  font: inherit; font-size: .7rem; line-height: 1; cursor: pointer; border-radius: .2rem; padding: .45rem .7rem;
+  border: 1px solid var(--md-default-fg-color--lighter); background: var(--md-default-bg-color); color: var(--md-default-fg-color);
+}
+.mv-tools button { min-width: 2.2rem; background: #fffffff0; color: #10282a; border-color: #10282a40; }
+.mv-tools button:hover, .mv-chip:hover { border-color: var(--md-accent-fg-color); }
+.mv-chip[aria-pressed=true] { background: var(--wiki-chip-on-bg, var(--md-accent-fg-color)); color: var(--wiki-chip-on-fg, #fff); border-color: var(--wiki-chip-on-bg, var(--md-accent-fg-color)); }
+.mv-bar { margin-top: .5rem; line-height: 2.1; }
+.mv-bar .mv-chip { margin: 0 .25rem .3rem 0; }
+.mv-label { font-size: .7rem; font-weight: 700; color: var(--md-default-fg-color--light); margin-right: .5rem; display: inline-block; min-width: 4.6rem; }
+
+/* Thumbnail grids on section pages: a list of linked pictures. */
+.md-typeset .model-grid > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: .5rem; list-style: none; margin: 0 0 1.2em; padding: 0; }
+[dir] .md-typeset .model-grid > ul > li { margin: 0; padding: 0; list-style: none; }
+.md-typeset .model-grid > ul > li > a {
+  display: grid; align-content: start; gap: .2rem; text-align: center; font-size: .66rem; line-height: 1.25; padding: .3rem .3rem .5rem; height: 100%;
+  border-radius: .2rem; color: var(--md-default-fg-color); background: var(--md-code-bg-color); border: 1px solid transparent;
+}
+.md-typeset .model-grid > ul > li > a:hover { border-color: var(--md-accent-fg-color); color: var(--md-accent-fg-color); }
+.md-typeset .model-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; }
+.md-typeset .model-grid .new { font-size: .55rem; font-weight: 700; color: #10282a; background: #ffd23f; border-radius: .1rem; padding: 0 .25rem; justify-self: center; }
+.md-typeset .facts td:first-child { white-space: nowrap; color: var(--md-default-fg-color--light); }

@@ -1,28 +1,38 @@
-"""Build the UCUCraft wiki, served by GitHub Pages from ucucraft/ucucraft.github.io.
+"""Build the UCUCraft wiki's model pages, served by GitHub Pages from ucucraft/ucucraft.github.io.
 
-    python art/wiki.py --out <site folder> [--repos <folder with the sibling repos>]
+    python art/wiki.py --site <ucucraft.github.io checkout> --out <build folder> [--repos <folder with the sibling repos>]
+    cd <build folder> && zensical build
 
-For now the wiki is the 3D models drawn in this art kit, each turnable in the browser:
-  creatures/  every mob, animal and mount (the field guide without the ships)
+The site repo owns the design and the hand-written pages (zensical.toml, docs/). This script copies them into
+the build folder and adds a page for every model drawn in this art kit, each with a turnable 3D view:
+  creatures/  every mob, animal and mount, by where it lives
   ships/      the pirate fleet, with crews on deck and the captured block builds
   items/      season and weather items, crops at each stage, seeds, harvests and dishes
-and a home page linking them. Item facts come from the sibling repos' configs and language files:
-ucucraft-items (names, lore, food, recipes), ucucraft-weather (warmth, finds), ucucraft-farming (where crops
-grow) and this repo (which mobs drop what). A missing repo only leaves its facts out.
+plus thumbnails, one JSON file per model (assets/models) and the viewer (javascripts/models.js). The generated
+menu replaces the `# models` line in zensical.toml, and {{creatures}}, {{ships}} and {{items}} in the site's
+pages become the counts.
 
-The site repo's workflow runs this on every change to the source repos. Run it by hand to preview.
+Item facts come from the sibling repos' configs and language files: ucucraft-items (names, lore, food, recipes),
+ucucraft-weather (warmth, finds), ucucraft-farming (where crops grow) and this repo (which mobs drop what).
+A missing repo only leaves its facts out.
 """
 import argparse
-import datetime
-import html
+import base64
+import io
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import yaml
+from PIL import Image
+
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / 'tools')]
 
@@ -34,23 +44,42 @@ SEASON_ITEMS = list(items.ITEMS)
 import farm  # noqa: E402,F401  (registers the crops, seeds, produce and dishes)
 from render import Scene  # noqa: E402
 
-PAGES = [('', 'UCUCraft wiki'), ('creatures/', 'Creatures'), ('ships/', 'Ships'), ('items/', 'Items')]
 DISHES = ['rice_bowl', 'chili_stew', 'garden_salad', 'roasted_corn', 'hot_tea', 'iced_tea', 'coffee']
 STAGES = ['sprout', 'young', 'growing']
-# Category, sky top, sky low, ground under the item.
-POOLS = dict(head=('Hats', '9fc6e4 f2e9d6 8a6a4a'), worn=('Clothing', 'a8c4dc efe7dc 7a6450'),
-             held=('Tools and instruments', '86b3d6 e6eef0 7b8a94'), gem=('Weather finds', '3b4270 a994c4 4e4b5c'),
-             crop=('Crops', '7db9e8 dcefe0 6b4a2e'), seeds=('Seeds', '8fc3e4 e8f0dc 6b4a2e'),
-             produce=('Harvest', '8cc7e6 f7e6b8 a0784a'), dish=('Kitchen', 'd9b28a f8e8cc 8a5a3a'))
-KIND = dict(head='Hat, worn on the head', worn='Clothing', held='Held in either hand', gem='Find',
-            seeds='Seed: plant it on farmland', produce='Harvest', dish='Dish')
-SLOT = dict(chest='worn on the body', feet='worn on the feet', head='worn on the head', legs='worn on the legs')
+# Item categories: folder, title, sky top, sky low, ground under the item, intro.
+CATEGORIES = dict(
+    head=('hats', 'Hats', '9fc6e4 f2e9d6 8a6a4a', 'Hats worn on the head. They change how warm you feel.'),
+    worn=('clothing', 'Clothing', 'a8c4dc efe7dc 7a6450', 'Coats, shirts and footwear. They change how warm you feel or how you move over snow and ice.'),
+    held=('tools', 'Tools and instruments', '86b3d6 e6eef0 7b8a94', 'Held in either hand: instruments that read the weather, and tools for the cold, the rain and the fields.'),
+    gem=('finds', 'Weather finds', '3b4270 a994c4 4e4b5c', 'Rare things left behind by meteors, eruptions, lightning, eclipses and auroras.'),
+    crop=('crops', 'Crops', '7db9e8 dcefe0 6b4a2e', 'Plants grown on farmland, at every growth stage. Each grows best in its home lands.'),
+    seeds=('seeds', 'Seeds', '8fc3e4 e8f0dc 6b4a2e', 'Seeds, cuttings and runners. Break grass or ferns in a crop\'s home lands to find them.'),
+    produce=('harvest', 'Harvest', '8cc7e6 f7e6b8 a0784a', 'What the crops give. Some are eaten raw, the rest go into the kitchen.'),
+    dish=('kitchen', 'Kitchen', 'd9b28a f8e8cc 8a5a3a', 'Dishes cooked from the harvest. Hot ones warm you and cold ones cool you.'))
+KIND = dict(head='Hat', worn='Clothing', held='Held in either hand', gem='Find', crop='Crop', seeds='Seed', produce='Harvest', dish='Dish')
+SLOT = dict(chest='on the body', feet='on the feet', head='on the head', legs='on the legs')
+# Where each creature section's mobs live: place in the guide entry, folder, title, one page per pool, intro.
+SECTIONS = [
+    ('Mounts', 'mounts', 'Mounts', False, 'Animals you can tame and ride. Each lives in one land and carries riders and gear.'),
+    ('Region', 'regions', 'Regions', True, 'Monsters that spawn in one region of the Sundered Sea, dressed for its land.'),
+    ('Animals', 'animals', 'Animals', False, 'The wildlife of each region.'),
+    ('Everyday', 'everywhere', 'Everywhere', False, 'Mobs in everyday clothes that turn up in any region.'),
+    ('Underground', 'caves', 'Caves', True, 'Monsters of the caves and the deep underground.'),
+    ('Open water', 'seas', 'Seas', False, 'Creatures of the open water.'),
+    ('Event', 'events', 'Events', True, 'Mobs that come with weather events and with the seasons.'),
+    ('Pirate ship', 'pirates', 'Pirates', False, 'The crews of the Black Sails. They sail on the pirate ships and board yours.'),
+    ('Encounter', 'encounters', 'Encounters', False, 'Mobs that appear only in enemy encounters.'),
+]
 FINDS = {'meteoric-iron': ('meteoric_iron', 'meteors that land in a meteor shower'),
          'pumice': ('pumice', 'lava bombs from a volcanic eruption'),
          'obsidian-glass': ('obsidian_glass', 'lava bombs from a volcanic eruption'),
          'fulgurite': ('fulgurite', 'lightning striking sand, red sand or gravel'),
          'aurora-shard': ('aurora_shard', 'drifting down to players outdoors under an aurora at night, once a minute')}
 MATERIALS = dict(POTION='Water Bottle', BOWL='Bowl', GLASS_BOTTLE='Glass Bottle', ICE='Ice', BREAD='Bread')
+NEW = '!!! note "Not on the server yet"\n    {} is drawn but not on the server yet.\n'
+# Fields the viewer does not need.
+TEXT_ONLY = {'facts', 'words', 'cmd', 'trait', 'name', 'pool', 'place', 'build', 'span', 'new', 'light', 'home', 'ride',
+             'fleet', 'guns', 'hull', 'speed', 'kind', 'noun', 'thumb', 'id', 'cat', 'crop', 'slot'}
 
 
 def yml(path):
@@ -68,6 +97,10 @@ def pct(chance):
     return f'{chance * 100:g}%'
 
 
+def slug(text):
+    return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
+
+
 def commit(repo):
     try:
         return subprocess.run(['git', '-C', str(repo), 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
@@ -75,45 +108,41 @@ def commit(repo):
         return None
 
 
-# ------------------------------------------------------------------ items
+def spaced(name):
+    return re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', name)
+
+
+def cell(text):
+    return str(text).replace('|', '\\|').replace('\n', ' ')
+
+
+# ------------------------------------------------------------------ what the other repos say
 
 class Facts:
-    """Everything the other repos say about the items."""
-
     def __init__(self, repos):
-        items_res = repos / 'ucucraft-items/src/main/resources'
-        lang = yml(items_res / 'lang/en.yml')
-        config = yml(items_res / 'config.yml')
+        res = repos / 'ucucraft-items/src/main/resources'
+        lang = yml(res / 'lang/en.yml')
+        config = yml(res / 'config.yml')
         self.names = {k: plain(v) for k, v in (lang.get('item-names') or {}).items()}
         self.lore = {k: ' '.join(plain(x) for x in v) for k, v in (lang.get('item-lore') or {}).items()}
         self.defs = config.get('items') or {}
         self.recipes = [r for r in (config.get('recipes') or {}).values() if isinstance(r, dict) and r.get('enabled', True)]
-        self.gear = (yml(repos / 'ucucraft-weather/src/main/resources/config.yml').get('gear') or {})
-        farming = yml(repos / 'ucucraft-farming/src/main/resources/config.yml')
-        self.crops = farming.get('crops') or {}
+        self.gear = yml(repos / 'ucucraft-weather/src/main/resources/config.yml').get('gear') or {}
+        self.crops = yml(repos / 'ucucraft-farming/src/main/resources/config.yml').get('crops') or {}
         flang = yml(repos / 'ucucraft-farming/src/main/resources/lang/en.yml')
         self.crop_names = flang.get('crops') or {}
         self.regions = flang.get('regions') or {}
         self.belts = flang.get('belts') or {}
-        mobs = yml(HERE.parent / 'src/main/resources/config.yml').get('item-drops') or {}
-        self.drops = (mobs.get('drops') or {}) if mobs.get('enabled', True) else {}
-        self.mobs = {m.slug: m for m in build_pack.roster()}
+        drops = yml(HERE.parent / 'src/main/resources/config.yml').get('item-drops') or {}
+        self.drops = (drops.get('drops') or {}) if drops.get('enabled', True) else {}
 
     def name(self, id):
         return self.names.get(id) or id.replace('_', ' ').title()
 
-    def ingredient(self, spec):
-        if isinstance(spec, str):
-            return MATERIALS.get(spec, spec.replace('_', ' ').title())
-        if 'item' in spec:
-            return self.name(spec['item'])
-        return MATERIALS.get(spec.get('material', '?'), spec.get('material', '?').replace('_', ' ').title())
-
     @staticmethod
     def ingredients(recipe):
         if recipe.get('type') == 'shaped':
-            keys = recipe.get('ingredients') or {}
-            counts = {}
+            keys, counts = recipe.get('ingredients') or {}, {}
             for row in recipe.get('shape') or []:
                 for ch in row:
                     if ch in keys:
@@ -131,58 +160,39 @@ class Facts:
                 out.append((spec, 1))
         return out
 
-    def made_from(self, id):
-        lines = []
-        for r in self.recipes:
-            result = r.get('result') or {}
-            if result.get('item') != id:
-                continue
-            parts = [f'{n} {self.ingredient(s)}' if n > 1 else self.ingredient(s) for s, n in self.ingredients(r)]
-            how = 'Smelt ' if r.get('type') == 'furnace' else 'Craft from '
-            lines.append(how + ' + '.join(parts) + (f" (makes {result['amount']})" if result.get('amount', 1) > 1 else ''))
-        return '. '.join(lines)
+    def made_by(self, id):
+        return [r for r in self.recipes if (r.get('result') or {}).get('item') == id]
 
     def used_in(self, id):
-        out = []
-        for r in self.recipes:
-            if any(isinstance(s, dict) and s.get('item') == id for s, _ in self.ingredients(r)):
-                result = r.get('result') or {}
-                out.append(self.name(result['item']) if 'item' in result else self.ingredient(result))
-        return ', '.join(dict.fromkeys(out))
+        return [r for r in self.recipes if any(isinstance(s, dict) and s.get('item') == id for s, _ in self.ingredients(r))]
 
-    def dropped_by(self, id):
+    def drop_sources(self, id):
+        """(drop table key, chance) for every mob or pool that drops it."""
+        return [(key, table[id]) for key, table in self.drops.items() if (table or {}).get(id)]
+
+    def mob_drops(self, slug_, pool):
         out = []
-        for key, table in self.drops.items():
-            chance = (table or {}).get(id)
-            if not chance:
-                continue
-            if key.startswith('pool:'):
-                who = key[5:].replace('_', ' ').title() + ' mobs'
-            else:
-                mob = self.mobs.get(key)
-                who = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name) if mob else key.replace('_', ' ').title()
-            out.append(f'{who} ({pct(chance)})')
-        for key, (item_id, where) in FINDS.items():
-            chance = (self.gear.get('drops') or {}).get(key)
-            if item_id == id and chance:
-                out.append(f'{pct(chance)} from {where}')
-        return ', '.join(out)
+        for key in (slug_, 'pool:' + pool):
+            for item_id, chance in (self.drops.get(key) or {}).items():
+                out.append((item_id, chance, key.startswith('pool:')))
+        return out
+
+    def finds(self, id):
+        return [(self.gear['drops'][k], where) for k, (item_id, where) in FINDS.items()
+                if item_id == id and (self.gear.get('drops') or {}).get(k)]
 
     def warmth(self, id):
         comfort = self.gear.get('comfort') or [12, 24]
         bits = []
         for spec in ((self.gear.get('worn') or {}).get(id), (self.gear.get('held') or {}).get(id)):
-            if not spec:
-                continue
-            if spec.get('cold'):
+            if spec and spec.get('cold'):
                 bits.append(f"{spec['cold']:+g} °C felt when colder than {comfort[0]} °C")
-            if spec.get('heat'):
+            if spec and spec.get('heat'):
                 bits.append(f"{spec['heat']:+g} °C felt when hotter than {comfort[1]} °C" + (' outdoors by day' if spec.get('sun') else ''))
-        food = (self.gear.get('food') or {}).get(id)
-        if food:
-            for k, when in (('cold', 'cold'), ('heat', 'hot')):
-                if food.get(k):
-                    bits.append(f"{food[k]:+g} °C felt for {food.get('minutes', 4):g} minutes while {when}")
+        food = (self.gear.get('food') or {}).get(id) or {}
+        for k, when in (('cold', 'cold'), ('heat', 'hot')):
+            if food.get(k):
+                bits.append(f"{food[k]:+g} °C felt for {food.get('minutes', 4):g} minutes while {when}")
         if id == 'waterskin' and self.gear.get('waterskin'):
             w = self.gear['waterskin']
             bits.append(f"{w.get('cooling', -6):+g} °C felt for {w.get('minutes', 4):g} minutes per sip, {w.get('sips', 4)} sips")
@@ -193,237 +203,539 @@ class Facts:
         if not isinstance(f, dict):
             return ''
         n = f.get('nutrition', 2)
-        text = f"{'Drink' if f.get('drink') else 'Eat'}: {n} hunger ({n / 2:g} drumstick{'s' if n != 2 else ''}), saturation {f.get('saturation', 1.2):g}"
+        text = f"{n} hunger ({n / 2:g} drumstick{'s' if n != 2 else ''}), saturation {f.get('saturation', 1.2):g}"
         if f.get('always'):
             text += ', even when full'
         if f.get('remainder'):
             text += f", gives back a {MATERIALS.get(f['remainder'], f['remainder'].title()).lower()}"
         for e in f.get('effects') or []:
             text += f", {e['type'].replace('_', ' ').title()} {'I' * int(e.get('level', 1))} for {e.get('seconds', 30)} s"
-        return text
+        return ('Drink: ' if f.get('drink') else 'Eat: ') + text
 
-    def grows(self, crop):
+    def growing(self, crop):
         c = self.crops.get(crop)
         if not c:
             return []
-        homes = ', '.join(sorted(self.regions.get(r, r.title()) for r in c.get('regions') or []))
-        belts = ', '.join(self.belts.get(b, b) for b in c.get('belts') or [])
         t = c.get('temperature') or [0, 0, 0, 0]
-        kind = 'Perennial: stays and bears again' if c.get('perennial') else 'Annual: harvested once'
         days = c.get('days', 5)
-        notes = [kind, f"{days:g} in-game days to ripen at best" + (f', then {days / 3:.3g} to bear again' if c.get('perennial') else '')]
+        notes = []
         if c.get('wet'):
-            notes.append('needs water beside its farmland')
+            notes.append('Needs water beside its farmland.')
         if c.get('tall'):
-            notes.append('storms can flatten it')
+            notes.append('Storms can flatten it.')
         if c.get('fog', 1) > 1:
-            notes.append('grows faster in fog')
-        return [['Home', homes or 'anywhere in its belts'], ['Slowly in', f'other {belts} lands' if belts else '—'],
-                ['Best at', f'{t[1]:g} to {t[2]:g} °C, stops below {t[0]:g} and above {t[3]:g}'],
-                ['Frost', f"hurts young plants at {c.get('frost', -1):g} °C and below"], ['Growth', '; '.join(notes)]]
+            notes.append('Grows faster in fog.')
+        return [('Home lands', ', '.join(sorted(self.regions.get(r, r.title()) for r in c.get('regions') or [])) or 'anywhere in its belts'),
+                ('Grows slowly in', 'the rest of the ' + ', '.join(self.belts.get(b, b) for b in c.get('belts') or []) + ' lands'),
+                ('Best temperature', f'{t[1]:g} to {t[2]:g} °C (stops below {t[0]:g} °C and above {t[3]:g} °C)'),
+                ('Frost', f"Hurts young plants at {c.get('frost', -1):g} °C and below"),
+                ('Kind', 'Perennial: stays after harvest and bears again' if c.get('perennial') else 'Annual: gone after harvest, gives seeds back'),
+                ('Time to ripen', f'{days:g} in-game days at best' + (f', then {days / 3:.3g} to bear again' if c.get('perennial') else '')),
+                *([('Notes', ' '.join(notes))] if notes else [])]
 
 
-def item_entries(facts):
+# ------------------------------------------------------------------ models
+
+def lands():
+    """The field guide's backdrop colours (sky top, sky low, ground) by mob name or pool."""
+    text = (HERE / 'guide.html').read_text()
+    body = re.search(r'const LAND=\{(.*?)\};', text).group(1)
+    return {a or b: c for a, b, c in re.findall(r"(?:'([^']+)'|([A-Za-z]+)):'([0-9a-f ]+)'", body)}
+
+
+def item_models(facts):
     built = {}
     for id, (fn, kind, opts) in items.ITEMS.items():
         m = items.rig(id)
         fn(m)
         built[id] = (kind, opts, build.shape(m.bbmodel()))
+
+    def entry(id, cat, model, **extra):
+        return dict(id=id, name=extra.pop('title', facts.name(id)), cat=cat, base='item', land=CATEGORIES[cat][2], zoom=1.05, **model, **extra)
+
     out = []
-
-    def entry(id, cat, model, facts_list, **extra):
-        name, land = POOLS[cat]
-        words = ' '.join([id.replace('_', ' '), facts.lore.get(id, ''), cat])
-        return dict(id=id, name=extra.pop('title', facts.name(id)), pool=name, place=name, base='item', trait='', light=0, build='',
-                    span=[1, 1], moves=[], new=0, land=land, noun=extra.pop('noun', 'item'), words=words,
-                    facts=[f for f in facts_list if f[1]], cmd=extra.pop('cmd', f'/items give {id}'), zoom=1.05, thumb=1.1, **model, **extra)
-
-    def common(id):
-        return [['What it does', facts.lore.get(id, '')], ['Warmth', facts.warmth(id)], ['Food', facts.food(id)],
-                ['Made from', facts.made_from(id)], ['Used in', facts.used_in(id)], ['Found', facts.dropped_by(id)]]
-
     for id in SEASON_ITEMS:
         kind, opts, model = built[id]
-        cat = kind if kind in ('head', 'worn', 'held') else 'gem'
-        what = KIND[cat] + (f", {SLOT[opts['slot']]}" if cat == 'worn' and opts.get('slot') else '')
-        out.append(entry(id, cat, model, [['Kind', what], *common(id)]))
-    crops = []
+        out.append(entry(id, kind if kind in ('head', 'worn', 'held') else 'gem', model, slot=opts.get('slot')))
     for id in items.ITEMS:
         if id.startswith('crop_') and id.endswith('_3'):
-            crops.append(id[5:-2])
-    for crop in crops:
-        ripe = built[f'crop_{crop}_3'][2]
-        coats = {}
-        for stage, label in enumerate(STAGES):
-            other = built[f'crop_{crop}_{stage}'][2]
-            coats[label] = {k: other[k] for k in ('png', 'size', 'bones', 'cubes', 'clips') if other[k] != ripe[k]}
-        name = facts.crop_names.get(crop, crop.title())
-        seed = (facts.crops.get(crop) or {}).get('seed', f'{crop}_seeds')
-        produce = (facts.crops.get(crop) or {}).get('produce', crop)
-        out.append(entry(f'crop_{crop}', 'crop', ripe, [['Plant', f'{facts.name(seed)} on farmland'], ['Harvest', facts.name(produce)], *facts.grows(crop)],
-                         title=f'{name} plant', noun='crop', coats=coats, first='ripe', cmd=f'/items give {seed}'))
+            crop = id[5:-2]
+            ripe = built[id][2]
+            coats = {}
+            for stage, label in enumerate(STAGES):
+                other = built[f'crop_{crop}_{stage}'][2]
+                coats[label] = {k: other[k] for k in ('png', 'size', 'bones', 'cubes', 'clips') if other[k] != ripe[k]}
+            out.append(entry(f'crop_{crop}', 'crop', ripe, title=f"{facts.crop_names.get(crop, crop.title())} plant",
+                             coats=coats, first='ripe', formsLabel='Stage', crop=crop))
     for id in items.ITEMS:
         if id in SEASON_ITEMS or id.startswith('crop_'):
             continue
         model = built[id][2]
         if id.endswith('_seeds'):
-            crop = id[:-6]
-            seeds_from = 'Breaking grass or ferns in its home lands now and then'
-            out.append(entry(id, 'seeds', model, [['Kind', KIND['seeds']], ['Grows into', facts.crop_names.get(crop, crop.title())],
-                                                  ['Get it', seeds_from], ['Home', (facts.grows(crop) or [[0, '']])[0][1]], *common(id)]))
+            out.append(entry(id, 'seeds', model, crop=id[:-6]))
         elif id in DISHES:
-            out.append(entry(id, 'dish', model, [['Kind', KIND['dish']], *common(id)]))
+            out.append(entry(id, 'dish', model))
         else:
             crop = next((c for c, spec in facts.crops.items() if spec.get('produce', c) == id), None)
-            grown = [['Grown from', facts.name((facts.crops.get(crop) or {}).get('seed', f'{crop}_seeds'))]] if crop else []
-            out.append(entry(id, 'produce', model, [['Kind', KIND['produce']], *grown, *common(id)]))
-    pools = [p for p, _ in POOLS.values()]
-    out.sort(key=lambda e: pools.index(e['pool']))
+            out.append(entry(id, 'produce', model, crop=crop))
+    order = list(CATEGORIES)
+    out.sort(key=lambda e: order.index(e['cat']))
     return out
 
 
-# ------------------------------------------------------------------ pictures for the home page
-
 def as_bbmodel(entry):
-    """A guide entry back as a minimal bbmodel, for the Python renderer."""
+    """A guide entry back as a bbmodel with its clips, for the Python renderer."""
     sides = ('north', 'south', 'east', 'west', 'up', 'down')
     elements, members = [], {}
     for i, (bone, low, high, inflate, origin, rotation, glow, uvs) in enumerate(entry['cubes']):
-        uid = f'c{i}'
         faces = {s: (dict(uv=uv, texture=0) if uv else dict(uv=[0, 0, 0, 0])) for s, uv in zip(sides, uvs)}
-        elements.append({'uuid': uid, 'from': low, 'to': high, 'inflate': inflate, 'origin': origin, 'rotation': rotation,
+        elements.append({'uuid': f'c{i}', 'from': low, 'to': high, 'inflate': inflate, 'origin': origin, 'rotation': rotation,
                          'light_emission': glow, 'faces': faces})
-        members.setdefault(bone, []).append(uid)
+        members.setdefault(bone, []).append(f'c{i}')
     groups = [dict(uuid=f'g{i}', name=f'b{i}', origin=o, rotation=r) for i, (o, r, _) in enumerate(entry['bones'])]
     nodes = {i: dict(uuid=f'g{i}', children=list(members.get(i, []))) for i in range(len(groups))}
     roots = list(members.get(-1, []))
     for i, (_, _, parent) in enumerate(entry['bones']):
         (nodes[parent]['children'] if parent >= 0 else roots).append(nodes[i])
-    return dict(elements=elements, groups=groups, outliner=roots, animations=[],
+    channel = dict(r='rotation', p='position', s='scale')
+    animations = []
+    for name, (length, loop, tracks) in (entry.get('clips') or {}).items():
+        animators = {}
+        for bone, chans in tracks:
+            keys = animators.setdefault(f'g{bone}', {'keyframes': []})['keyframes']
+            for ch, frames in chans.items():
+                keys += [dict(channel=channel[ch], time=t, data_points=[dict(x=x, y=y, z=z)]) for t, x, y, z in frames]
+        animations.append(dict(name=name, length=length, loop='loop' if loop else 'once', animators=animators))
+    return dict(elements=elements, groups=groups, outliner=roots, animations=animations,
                 textures=[dict(source='data:image/png;base64,' + entry['png'])])
 
 
-def render(entry, size, yaw, pitch):
-    """One model on a transparent background, fitted to size."""
+def render(entry, size=(220, 220), yaw=32, pitch=14):
+    """One model in its resting pose (mounts with their gear) on a transparent background."""
     scene = Scene(as_bbmodel(entry))
-    low, high = scene.bounds()
+    pose = [('idle', 0)] + [(k, 0) for k in entry.get('tack') or []]
+    pts = np.array([p for quad in scene.quads(pose) for p in quad[0]])
+    low, high = pts.min(0), pts.max(0)
     mid = (low + high) / 2
     wide = max(high[0] - low[0], high[2] - low[2], 1)
     tall = max(high[1] - low[1], 1)
-    scale = min(size[0] * .8 / (wide * 1.1), size[1] * .78 / (tall + wide * .3))
-    key = (255, 0, 255)
-    img = scene.draw(size, yaw, pitch, scale, tuple(mid), back=key).convert('RGBA')
-    px = img.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            if px[x, y][:3] == key:
-                px[x, y] = (0, 0, 0, 0)
-    return img
+    scale = min(size[0] * .8 / (wide * 1.1), size[1] * .8 / (tall + wide * .3))
+    key = np.array([255, 0, 255])
+    img = np.array(scene.draw(size, yaw, pitch, scale, tuple(mid), pose=pose, back=tuple(key)).convert('RGB'))
+    alpha = np.where((img == key).all(-1), 0, 255).astype(np.uint8)
+    return Image.fromarray(np.dstack([img, alpha]), 'RGBA')
 
 
-def picture(entries, path, size=(420, 300), yaw=32, pitch=14):
-    """A row of models for a home page tile."""
-    from PIL import Image
+def thumbnail(job):
+    entry, path, view = job
+    img = render(entry, **view)
+    buf = io.BytesIO()
+    img.save(buf, 'PNG', optimize=True)
+    Path(path).write_bytes(buf.getvalue())
+
+
+def row(entries, path, size=(420, 300), yaw=32, pitch=14):
+    """A row of models for a card on the home page."""
     sheet = Image.new('RGBA', size, (0, 0, 0, 0))
     w = size[0] // len(entries)
     for i, entry in enumerate(entries):
-        cell = render(entry, (w + 40, size[1]) if len(entries) > 1 else size, yaw, pitch)
-        sheet.alpha_composite(cell, (i * w - (20 if len(entries) > 1 else 0), 0))
-    path.parent.mkdir(parents=True, exist_ok=True)
+        wide = len(entries) > 1
+        sheet.alpha_composite(render(entry, (w + 40, size[1]) if wide else size, yaw, pitch), (i * w - (20 if wide else 0), 0))
     sheet.save(path, optimize=True)
 
 
 # ------------------------------------------------------------------ pages
 
-def nav(depth, current):
-    up = '../' * depth
-    links = ''.join(f'<a href="{up}{href}"{" aria-current=page" if href == current else ""}>{html.escape(label)}</a>' for href, label in PAGES)
-    return f'<nav aria-label="Wiki">{links}</nav>'
+class Site:
+    def __init__(self, docs):
+        self.docs = docs
+        self.paths = {}   # (kind, id) -> page path under docs, e.g. creatures/regions/heartland/harvest-warden.md
+        self.titles = {}
+        self.pages = {}   # page path -> markdown
+
+    def add(self, key, path, title):
+        self.paths[key] = path
+        self.titles[key] = title
+
+    def link(self, here, key, text=None):
+        path = self.paths.get(key)
+        text = text or self.titles.get(key, key[1])
+        if not path:
+            return text
+        return f'[{text}]({os.path.relpath(path, os.path.dirname(here))})'
+
+    def asset(self, here, path):
+        """A raw HTML path from the page's final URL (directory URLs) to a file under docs."""
+        stem = here[:-3]
+        depth = stem.count('/') + (0 if stem.endswith('index') else 1)
+        return '../' * depth + path
+
+    def rel(self, here, path):
+        return os.path.relpath(path, os.path.dirname(here))
+
+    def grid(self, here, keys, things):
+        lines = ['<div class="model-grid" markdown>', '']
+        for key in keys:
+            e = things[key]
+            badge = ' <span class="new">New</span>' if e.get('new') else ''
+            lines.append(f"- [![]({self.rel(here, 'assets/thumbs/' + thumb_name(key))}){{ loading=lazy }}<span>{e['name']}</span>{badge}]"
+                         f"({self.rel(here, self.paths[key])})")
+        return '\n'.join(lines + ['', '</div>', ''])
+
+    def viewer(self, here, key):
+        return f'<div class="model-viewer" data-model="{self.asset(here, "assets/models/" + model_name(key))}"></div>\n'
+
+    def write(self):
+        for path, text in self.pages.items():
+            out = self.docs / path
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text)
 
 
-HOME = '''<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>UCUCraft wiki</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="The UCUCraft Minecraft server wiki: every custom creature, pirate ship and item on the Sundered Sea as a 3D model you can turn in your browser.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;600;700&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c2426);--ink:light-dark(#12292b,#eaf4ef);--dim:light-dark(#4b6365,#a4bfbc);--line:light-dark(#c9d8d6,#28484a);--sea:#0d5a5e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Nunito Sans",system-ui,sans-serif}
-h1,h2{font-family:"Pixelify Sans","Courier New",monospace;line-height:1.05;margin:0;font-weight:700}
-nav{background:#0a4447;padding:8px max(5vw,16px);display:flex;flex-wrap:wrap;gap:4px 22px;font-weight:700}nav a{color:#d8eee9;text-decoration:none;padding:6px 0;border-bottom:3px solid #0000}nav a:hover{color:#fff;border-color:#ffffff55}nav a[aria-current=page]{color:#fff;border-color:#ffd23f}nav a:first-child{font-family:"Pixelify Sans","Courier New",monospace;font-size:19px;margin-right:12px}
-header{background:var(--sea);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px)}header h1{font-size:clamp(36px,6vw,64px)}header p{max-width:52em;margin:12px 0 0;font-size:18px}
-main{padding:clamp(24px,4vw,48px) max(5vw,16px) 56px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
-.tile{display:grid;grid-template-rows:auto 1fr;color:inherit;text-decoration:none;border:2px solid var(--line);background:var(--bg)}
-.tile:hover{border-color:var(--sea)}.tile:focus-visible{outline:3px solid #c23a17;outline-offset:3px}
-.pic{aspect-ratio:7/5;background:linear-gradient(var(--a),var(--b));display:grid;place-items:center;overflow:hidden}.pic img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-.tile div+div{padding:16px 18px 20px}.tile h2{font-size:30px;display:flex;align-items:baseline;gap:10px}.tile h2 small{font:600 16px "Nunito Sans",system-ui,sans-serif;color:var(--dim)}.tile p{margin:8px 0 0;color:var(--dim)}
-footer{padding:0 max(5vw,16px) 40px;color:var(--dim);font-size:15px}footer a{color:inherit}
-</style></head><body>
-__NAV__
-<header><h1>UCUCraft wiki</h1><p>The Sundered Sea server, piece by piece. For now: every custom 3D model on the server, drawn for it and turnable right here in your browser. Pick a creature, a ship or an item to see it move and to read what it does and where to find it.</p></header>
-<main><div class="tiles">__TILES__</div></main>
-<footer>__FOOTER__</footer>
-</body></html>
-'''
+def file_name(key):
+    return f"{key[0]}-{slug(spaced(key[1].replace('sea_', '')))}"
 
 
-def home(out, counts, sources):
-    tiles = [('creatures/', 'Creatures', counts['creatures'], 'creatures', 'Regional monsters, animals, mounts, cave dwellers, event mobs and pirates, with every move they make.', '7db9e8', 'dcefe0'),
-             ('ships/', 'Ships', counts['ships'], 'ships', 'The Black Sails pirate fleet under sail with its crew on deck, and rebuilt from blocks once captured.', '7cb0cf', 'f0d9a8'),
-             ('items/', 'Items', counts['items'], 'items', 'Clothing, instruments and finds from the seasons and the weather, and the crops, seeds, harvests and dishes of the farms.', '9fc6e4', 'f2e9d6')]
-    cards = ''.join(f'<a class="tile" href="{href}"><div class="pic" style="--a:#{a};--b:#{b}"><img src="img/{href[:-1]}.png" alt="" width="420" height="300"></div>'
-                    f'<div><h2>{title} <small>{n} {noun}</small></h2><p>{text}</p></div></a>' for href, title, n, noun, text, a, b in tiles)
-    built = datetime.datetime.now(datetime.timezone.utc).strftime('%-d %B %Y')
-    links = ', '.join(f'<a href="https://github.com/ucucraft/{r}/commit/{sha}">{r} {sha[:7]}</a>' for r, sha in sources.items() if sha)
-    footer = f'Built {built} from {links}. Models are drawn in <a href="https://github.com/ucucraft/ucucraft-mobs/tree/main/art">ucucraft-mobs/art</a>.'
-    (out / 'index.html').write_text(HOME.replace('__NAV__', nav(0, '')).replace('__TILES__', cards).replace('__FOOTER__', footer))
+def thumb_name(key):
+    return file_name(key) + '.png'
 
+
+def model_name(key):
+    return file_name(key) + '.json'
+
+
+def table(rows, head=('Property', 'Value')):
+    rows = [(k, v) for k, v in rows if v]
+    if not rows:
+        return ''
+    return '\n'.join([f'| {head[0]} | {head[1]} |', '|---|---|', *[f'| {cell(k)} | {cell(v)} |' for k, v in rows]]) + '\n'
+
+
+def section_of(place):
+    return next(s for s in SECTIONS if s[0] == place)
+
+
+def layout(site, creatures, ships, things):
+    for e in creatures:
+        _, folder, title, nested, _ = section_of(e['place'])
+        name = slug(spaced(e['id'].replace('sea_', '')))
+        path = f'creatures/{folder}/{slug(e["pool"])}/{name}.md' if nested else f'creatures/{folder}/{name}.md'
+        site.add(('creature', e['id']), path, e['name'])
+    for e in ships:
+        site.add(('ship', e['id']), f'ships/{e["kind"]}.md', e['name'])
+    for e in things:
+        site.add(('item', e['id']), f'items/{CATEGORIES[e["cat"]][0]}/{slug(e["id"])}.md', e['name'])
+    for place, folder, title, nested, _ in SECTIONS:
+        site.add(('section', place), f'creatures/{folder}/index.md', title)
+        if nested:
+            for pool in dict.fromkeys(e['pool'] for e in creatures if e['place'] == place):
+                site.add(('pool', pool), f'creatures/{folder}/{slug(pool)}/index.md', pool)
+    for cat, (folder, title, *_ ) in CATEGORIES.items():
+        site.add(('category', cat), f'items/{folder}/index.md', title)
+
+
+def pool_key(site, creatures, key):
+    """A drop table key (mob slug or pool:<pool>) as a link target and a label."""
+    if key.startswith('pool:'):
+        name = key[5:].replace('_', ' ').title()
+        if ('pool', name) in site.paths:
+            return ('pool', name), f'{name} mobs'
+        mob = next((e for e in creatures if e['pool'] == name), None)
+        return (('section', mob['place']) if mob else None), f'{name} mobs'
+    return ('creature', 'sea_' + key), None
+
+
+def creature_page(site, facts, creatures, e):
+    key = ('creature', e['id'])
+    here = site.paths[key]
+    nested = section_of(e['place'])[3]
+    where = site.link(here, ('pool', e['pool'])) if nested else site.link(here, ('section', e['place']))
+    found = {'Mounts': f"{e.get('home', '')} ({where})", 'Region': f'{where} region', 'Underground': where, 'Event': f'{where} event',
+             'Animals': f"{e['pool'].replace(' Fauna', '')} ({where})"}.get(e['place'], f"{e['pool']} ({where})")
+    body = e['base'][0].upper() + e['base'][1:] + (f", {e['build']}" if e.get('build') else '')
+    size = f"{round(e['span'][0] * 100)} to {round(e['span'][1] * 100)}%, different for each one" if e['span'][0] < e['span'][1] else ''
+    colours = ''
+    if e.get('morphs'):
+        names = ['normal', *e['morphs']]
+        colours = ', '.join(names[:-1]) + f' and {names[-1]} (rare)'
+    rows = [('Found in', found), ('Body', body), ('Size', size), ('Trait', e.get('trait')), ('Colours', colours),
+            ('Light', f"Level {e['light']} around it" if e.get('light') else '')]
+    md = [f"# {e['name']}\n"]
+    if e.get('new'):
+        md.append(NEW.format('This creature'))
+    md += [site.viewer(here, key), table(rows)]
+    if e.get('ride'):
+        md += ['## Riding\n', e['ride'] + '.\n']
+    if e.get('moves'):
+        md += ['## Special moves\n', *[f'- **{label}**: {text}.' for _, label, text in e['moves']], '']
+    drops = facts.mob_drops(e['id'].replace('sea_', ''), slug(e['pool']).replace('-', '_'))
+    if drops:
+        md += ['## Drops\n', '| Item | Chance | |', '|---|---|---|']
+        md += [f"| {site.link(here, ('item', i))} | {pct(c)} | {'every ' + e['pool'] + ' mob' if via else ''} |" for i, c, via in drops]
+        md.append('')
+    crews = [s for s in site.ships if any(c[0] == e['id'] for c in s['crew'])]
+    if crews:
+        md += ['## Ships\n', 'Sails as crew on ' + ', '.join(site.link(here, ('ship', s['id'])) for s in crews) + '.\n']
+    md += ['## Commands\n', '```text', f"/bmob spawn {e['id']} 1", '```', '']
+    site.pages[here] = '\n'.join(md)
+
+
+def ship_page(site, e, creatures):
+    key = ('ship', e['id'])
+    here = site.paths[key]
+    by_id = {c['id']: c for c in creatures}
+    crew = {}
+    for id, *_ in e['crew']:
+        crew[id] = crew.get(id, 0) + 1
+    p = e['prize']
+    rows = [('Class', e['kind'].title()), ('Size', f"{e['size'][0]} blocks long, {e['size'][1]} wide"),
+            ('Guns', '1 mortar' if e['kind'] == 'ketch' else f"{e['guns']} on each side"), ('Hull', f"{e['hull']} health"),
+            ('Speed', f"{e['speed'] * 20:.1f} blocks a second"), ('Crew', str(len(e['crew']))),
+            ('Sails', (', or '.join(e['fleet'])).capitalize()), ('Captured', f"{p['count']} blocks, {p['size'][2]} long, {p['size'][0]} wide")]
+    md = [f"# {e['name']}\n"]
+    if e.get('new'):
+        md.append(NEW.format('This ship'))
+    md += [site.viewer(here, key), table(rows), '## How it fights\n', e['trait'] + '.\n', '## Crew\n', '| Creature | Aboard |', '|---|---|']
+    md += [f"| {site.link(here, ('creature', id), by_id[id]['name'] if id in by_id else id)} | {n} |" for id, n in crew.items()]
+    md += ['', '## Captured\n', 'Capturing ships is not on the server yet. Once it is, a beaten ship is rebuilt from blocks '
+           f"({p['count']} of them). Pick **Captured** above the model to see it.\n",
+           '## Commands\n', '```text', f"/mobs pirates {e['kind']}", '```', '']
+    site.pages[here] = '\n'.join(md)
+
+
+def recipe_text(site, facts, here, r):
+    parts = []
+    for spec, n in facts.ingredients(r):
+        if isinstance(spec, dict) and 'item' in spec:
+            name = site.link(here, ('item', spec['item']), facts.name(spec['item']))
+        else:
+            m = spec if isinstance(spec, str) else spec.get('material', '?')
+            name = MATERIALS.get(m, m.replace('_', ' ').title())
+        parts.append(f'{n} × {name}' if n > 1 else name)
+    kind = {'furnace': 'Smelt', 'smoker': 'Smoke', 'campfire': 'Cook on a campfire'}.get(r.get('type'), 'Craft')
+    shape = ' (shaped)' if r.get('type') == 'shaped' else ''
+    return f"{kind}{shape}: " + ' + '.join(parts)
+
+
+def item_page(site, facts, creatures, e):
+    key = ('item', e['id'])
+    here = site.paths[key]
+    id, cat = e['id'], e['cat']
+    crop = e.get('crop')
+    spec = facts.crops.get(crop) or {}
+    kind = KIND[cat] + (f", worn {SLOT[e['slot']]}" if e.get('slot') else ', worn on the head' if cat == 'head' else '')
+    rows = [('Category', site.link(here, ('category', cat))), ('Kind', kind), ('What it does', facts.lore.get(id, '')),
+            ('Warmth', facts.warmth(id)), ('Food', facts.food(id))]
+    md = [f"# {e['name']}\n", site.viewer(here, key)]
+    if cat == 'crop':
+        seed, produce = spec.get('seed', f'{crop}_seeds'), spec.get('produce', crop)
+        rows = [('Category', site.link(here, ('category', cat))), ('Planted from', site.link(here, ('item', seed), facts.name(seed))),
+                ('Harvest', site.link(here, ('item', produce), facts.name(produce)))]
+        md += [table(rows), '## Growing\n', table(facts.growing(crop), ('Condition', 'Value')),
+               'Pick a stage above the model to see the plant grow.\n']
+    else:
+        md.append(table(rows))
+    get = []
+    for k, chance in facts.drop_sources(id):
+        target, label = pool_key(site, creatures, k)
+        get.append(f"Dropped by {site.link(here, target, label) if target else label} ({pct(chance)})")
+    get += [f'Found {pct(c)} of the time from {where}' for c, where in facts.finds(id)]
+    get += [recipe_text(site, facts, here, r) for r in facts.made_by(id)]
+    if cat == 'seeds':
+        home = (facts.growing(crop) or [('', '')])[0][1]
+        get.append(f'Breaking grass or ferns in its home lands ({home}) now and then')
+        get.append(f"Harvesting the {site.link(here, ('item', 'crop_' + crop), facts.crop_names.get(crop, crop) + ' plant')}")
+    if cat == 'produce' and crop:
+        get.append(f"Harvesting the {site.link(here, ('item', 'crop_' + crop), facts.crop_names.get(crop, crop) + ' plant')}")
+    if get and cat != 'crop':
+        md += ['## How to get it\n', *[f'- {g}' for g in get], '']
+    uses = []
+    for r in facts.used_in(id):
+        result = r.get('result') or {}
+        target = site.link(here, ('item', result['item']), facts.name(result['item'])) if 'item' in result else MATERIALS.get(result.get('material'), str(result.get('material', '')).title())
+        uses.append(f'{target}: {recipe_text(site, facts, here, r)}')
+    if cat == 'seeds':
+        uses.append(f"Plant it on farmland to grow a {site.link(here, ('item', 'crop_' + crop), facts.crop_names.get(crop, crop) + ' plant')}")
+    if uses:
+        md += ['## Used for\n', *[f'- {u}' for u in uses], '']
+    give = spec.get('seed', f'{crop}_seeds') if cat == 'crop' else id
+    md += ['## Commands\n', '```text', f'/items give {give}', '```', '']
+    site.pages[here] = '\n'.join(md)
+
+
+def index_pages(site, creatures, ships, things, by_key):
+    # Creatures
+    md = ['# Creatures\n', f'Every custom creature on the Sundered Sea, {len(creatures)} in all. Each page has the model to turn and '
+          'animate, where the creature lives, what it does and what it drops. Anything tagged **New** is drawn but not on the server yet, '
+          'and so are the sea creatures\' new colours and sizes.\n', '| Section | Creatures | Who lives there |', '|---|---|---|']
+    for place, folder, title, nested, intro in SECTIONS:
+        n = sum(e['place'] == place for e in creatures)
+        if n:
+            md.append(f"| {site.link('creatures/index.md', ('section', place))} | {n} | {intro} |")
+    md.append('')
+    for place, folder, title, nested, intro in SECTIONS:
+        group = [e for e in creatures if e['place'] == place]
+        if not group:
+            continue
+        md += [f"## {site.link('creatures/index.md', ('section', place))}\n", site.grid('creatures/index.md', [('creature', e['id']) for e in group[:8]], by_key)]
+        if len(group) > 8:
+            md.append(f"And {len(group) - 8} more in {site.link('creatures/index.md', ('section', place))}.\n")
+    site.pages['creatures/index.md'] = '\n'.join(md)
+    for place, folder, title, nested, intro in SECTIONS:
+        group = [e for e in creatures if e['place'] == place]
+        if not group:
+            continue
+        here = site.paths[('section', place)]
+        pools = list(dict.fromkeys(e['pool'] for e in group))
+        md = [f'# {title}\n', intro + '\n']
+        for pool in pools:
+            members = [('creature', e['id']) for e in group if e['pool'] == pool]
+            if len(pools) > 1:
+                md.append(f"## {site.link(here, ('pool', pool)) if nested else pool.replace(' Fauna', '')}\n")
+            md.append(site.grid(here, members, by_key))
+        site.pages[here] = '\n'.join(md)
+        if nested:
+            for pool in pools:
+                pool_here = site.paths[('pool', pool)]
+                members = [e for e in group if e['pool'] == pool]
+                kind = {'Region': 'region', 'Underground': 'part of the underground', 'Event': 'event'}[place]
+                text = f'The {len(members)} creatures of the {pool} {kind}.' if place != 'Event' or pool not in ('Spring', 'Summer', 'Autumn', 'Winter') \
+                    else f'The {len(members)} creatures that come out in {pool.lower()}, in seasonal dress.'
+                site.pages[pool_here] = '\n'.join([f'# {pool}\n', text + '\n', site.grid(pool_here, [('creature', e['id']) for e in members], by_key),
+                                                   '| Creature | Body | Trait |', '|---|---|---|',
+                                                   *[f"| {site.link(pool_here, ('creature', e['id']))} | {e['base']} | {cell(e.get('trait', ''))} |" for e in members], ''])
+    # Ships
+    here = 'ships/index.md'
+    md = ['# Ships\n', 'The Black Sails pirate fleet. Each page shows the ship under sail with its crew on deck, and the block build it becomes '
+          'once captured. Ships tagged **New** are drawn but not on the server yet, and capturing ships is not on the server yet either.\n',
+          site.grid(here, [('ship', e['id']) for e in ships], by_key), '| Ship | Guns | Hull | Speed | Crew |', '|---|---|---|---|---|']
+    md += [f"| {site.link(here, ('ship', e['id']))} | {'1 mortar' if e['kind'] == 'ketch' else e['guns'] * 2} | {e['hull']} | {e['speed'] * 20:.1f} | {len(e['crew'])} |" for e in ships]
+    site.pages[here] = '\n'.join(md + [''])
+    # Items
+    here = 'items/index.md'
+    md = ['# Items\n', f'{len(things)} custom items: clothing, instruments and finds from the seasons and the weather, and the crops, seeds, '
+          'harvests and dishes of the farms. Each page says what the item does, where it comes from and what it makes.\n']
+    for cat, (folder, title, _, intro) in CATEGORIES.items():
+        group = [('item', e['id']) for e in things if e['cat'] == cat]
+        if group:
+            md += [f"## {site.link(here, ('category', cat))}\n", intro + '\n', site.grid(here, group, by_key)]
+    site.pages[here] = '\n'.join(md)
+    for cat, (folder, title, _, intro) in CATEGORIES.items():
+        group = [e for e in things if e['cat'] == cat]
+        cat_here = site.paths[('category', cat)]
+        site.pages[cat_here] = '\n'.join([f'# {title}\n', intro + '\n', site.grid(cat_here, [('item', e['id']) for e in group], by_key)])
+
+
+def nav(site, creatures, ships, things):
+    def entry(key):
+        return {site.titles[key]: site.paths[key]}
+    out = []
+    sections = ['creatures/index.md']
+    for place, folder, title, nested, _ in SECTIONS:
+        group = [e for e in creatures if e['place'] == place]
+        if not group:
+            continue
+        children = [site.paths[('section', place)]]
+        if nested:
+            for pool in dict.fromkeys(e['pool'] for e in group):
+                children.append({pool: [site.paths[('pool', pool)], *[entry(('creature', e['id'])) for e in group if e['pool'] == pool]]})
+        else:
+            children += [entry(('creature', e['id'])) for e in group]
+        sections.append({title: children})
+    out.append({'Creatures': sections})
+    out.append({'Ships': ['ships/index.md', *[entry(('ship', e['id'])) for e in ships]]})
+    out.append({'Items': ['items/index.md', *[{title: [site.paths[('category', cat)], *[entry(('item', e['id'])) for e in things if e['cat'] == cat]]}
+                                             for cat, (folder, title, *_) in CATEGORIES.items()]]})
+    return out
+
+
+def toml(value):
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list):
+        return '[' + ', '.join(toml(v) for v in value) + ']'
+    return '{ ' + ', '.join(f'{toml(k)} = {toml(v)}' for k, v in value.items()) + ' }'
+
+
+# ------------------------------------------------------------------ main
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--site', type=Path, required=True, help='checkout of ucucraft.github.io (zensical.toml and docs/)')
+    parser.add_argument('--out', type=Path, required=True, help='build folder: gets zensical.toml and docs/')
     parser.add_argument('--repos', type=Path, default=HERE.parents[1])
     args = parser.parse_args()
     out, repos = args.out, args.repos
-    out.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        shutil.rmtree(out)
+    docs = out / 'docs'
+    shutil.copytree(args.site / 'docs', docs)
+    (docs / 'javascripts').mkdir(exist_ok=True)
+    (docs / 'stylesheets').mkdir(exist_ok=True)
+    shutil.copy(HERE / 'wiki/models.js', docs / 'javascripts/models.js')
+    shutil.copy(HERE / 'wiki/models.css', docs / 'stylesheets/models.css')
+
     with tempfile.TemporaryDirectory() as tmp:
         _, entries = build.build(Path(tmp))
+    facts = Facts(repos)
+    land = lands()
     ships = [e for e in entries if e['base'] == 'ship']
-    crew = {id for s in ships for id, *_ in s['crew']}
     creatures = [e for e in entries if e['base'] != 'ship']
-    aboard = ships + [dict(e, extra=1) for e in creatures if e['id'] in crew]
-    things = item_entries(Facts(repos))
-    new = 'Anything tagged New is drawn but not on the server yet.'
-    pages = {
-        'creatures/': build.page(creatures, title='Creatures · UCUCraft wiki', heading='Creatures', nav=nav(1, 'creatures/'),
-                                 intro=f'Every custom creature on the Sundered Sea: regional monsters, animals and mounts, cave dwellers, event mobs and pirates. Turn a model, play its moves, dress a mount in its saddle and chests, and filter by where it lives. {new} So are the sea creatures\' new colours and sizes.',
-                                 about='Every custom Minecraft mob on the UCUCraft server as a 3D model with its animations, habitat and abilities.',
-                                 config=dict(build.GUIDE['config'], search='mammoth, whale, wasp')),
-        'ships/': build.page(aboard, title='Ships · UCUCraft wiki', heading='Ships', nav=nav(1, 'ships/'),
-                             intro=f'The Black Sails pirate fleet. See each ship under sail with its crew on deck, or rebuilt from blocks the way it is once you capture it. {new} Capturing ships is not on the server yet either.',
-                             about='The pirate ships of the UCUCraft server as 3D models with their crews, guns and captured block builds.',
-                             config=dict(build.GUIDE['config'], search='galleon, mortar, drowned', first="Captain Blacktide's Brig")),
-        'items/': build.page(things, title='Items · UCUCraft wiki', heading='Items', nav=nav(1, 'items/'),
-                             intro='Clothing, instruments and finds from the seasons and the weather, and the crops, seeds, harvests and dishes of the farms. Each one says what it does, where it comes from and what it makes. Crops show every growth stage.',
-                             about='Custom items of the UCUCraft server as 3D models: clothing, weather instruments, finds, crops, seeds and dishes.',
-                             config=dict(search='hat, tea, frost', place='Category', body='Kind', first='Christmas Hat', copy='Copy give command', everywhere='All items')),
-    }
-    for path, text in pages.items():
-        (out / path).mkdir(parents=True, exist_ok=True)
-        (out / path / 'index.html').write_text(text)
-    def pick(group, *names):
-        return [next(e for e in group if e['name'] == n or e['id'] == n) for n in names]
-    picture(pick(creatures, 'Hollow Oak', 'Moss Strider', 'Puffball Creeper'), out / 'img/creatures.png')
-    picture(pick(ships, 'ship_galleon'), out / 'img/ships.png', yaw=58, pitch=16)
-    picture(pick(things, 'christmas_hat', 'storm_glass', 'rice_bowl'), out / 'img/items.png')
-    sources = {r: commit(repos / r) for r in ('ucucraft-mobs', 'ucucraft-items', 'ucucraft-weather', 'ucucraft-farming')}
+    for e in entries:
+        e.setdefault('land', land.get(e['name']) or land.get(e['pool']) or land['Heartland'])
+    things = item_models(facts)
+
+    site = Site(docs)
+    site.ships = ships
+    layout(site, creatures, ships, things)
+    by_key = {('creature', e['id']): e for e in creatures} | {('ship', e['id']): e for e in ships} | {('item', e['id']): e for e in things}
+    for e in creatures:
+        creature_page(site, facts, creatures, e)
+    for e in ships:
+        ship_page(site, e, creatures)
+    for e in things:
+        item_page(site, facts, creatures, e)
+    index_pages(site, creatures, ships, things, by_key)
+    site.write()
+
+    # Models for the viewer, and thumbnails.
+    models, thumbs = docs / 'assets/models', docs / 'assets/thumbs'
+    models.mkdir(parents=True)
+    thumbs.mkdir(parents=True)
+    crew_models = {e['id']: {k: e[k] for k in ('png', 'size', 'bones', 'cubes', 'clips', 'base')} for e in creatures}
+    jobs = []
+    for key, e in by_key.items():
+        data = {k: v for k, v in e.items() if k not in TEXT_ONLY}
+        if key[0] == 'ship':
+            data['crewModels'] = {id: crew_models[id] for id in dict.fromkeys(c[0] for c in e['crew']) if id in crew_models}
+        (models / model_name(key)).write_text(json.dumps(data, separators=(',', ':')))
+        jobs.append((e, str(thumbs / thumb_name(key)), dict(yaw=58, pitch=16) if key[0] == 'ship' else {}))
+    with ProcessPoolExecutor() as pool:
+        list(pool.map(thumbnail, jobs, chunksize=8))
+    home = docs / 'assets/home'
+    home.mkdir(parents=True, exist_ok=True)
+    pick = lambda group, *names: [next(e for e in group if e['name'] == n or e['id'] == n) for n in names]
+    row(pick(creatures, 'Hollow Oak', 'Moss Strider', 'Puffball Creeper'), home / 'creatures.png')
+    row(pick(ships, 'ship_galleon'), home / 'ships.png', yaw=58, pitch=16)
+    row(pick(things, 'christmas_hat', 'storm_glass', 'rice_bowl'), home / 'items.png')
+
+    # Counts in the hand-written pages, the menu and the build record.
     counts = dict(creatures=len(creatures), ships=len(ships), items=len(things))
-    home(out, counts, sources)
-    (out / '.nojekyll').write_text('')
-    (out / 'build.json').write_text(json.dumps(dict(sources=sources, counts=counts), indent=1) + '\n')
-    print(f"wiki: {counts['creatures']} creatures, {counts['ships']} ships, {counts['items']} items -> {out}")
+    for page in docs.rglob('*.md'):
+        text = page.read_text()
+        if '{{' in text:
+            for k, v in counts.items():
+                text = text.replace('{{' + k + '}}', str(v))
+            page.write_text(text)
+    config = (args.site / 'zensical.toml').read_text()
+    menu = ''.join(f'  {toml(item)},\n' for item in nav(site, creatures, ships, things))
+    if '  # models\n' not in config:
+        raise SystemExit('zensical.toml needs a "  # models" line inside nav = [...] for the generated menu')
+    (out / 'zensical.toml').write_text(config.replace('  # models\n', menu))
+    sources = {r: commit(repos / r) for r in ('ucucraft-mobs', 'ucucraft-items', 'ucucraft-weather', 'ucucraft-farming')}
+    sources['ucucraft.github.io'] = commit(args.site)
+    (docs / 'build.json').write_text(json.dumps(dict(sources=sources, counts=counts), indent=1) + '\n')
+    print(f"wiki: {counts['creatures']} creatures, {counts['ships']} ships, {counts['items']} items, {len(site.pages)} pages -> {out}")
 
 
 if __name__ == '__main__':
