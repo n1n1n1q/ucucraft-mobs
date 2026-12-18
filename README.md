@@ -18,6 +18,7 @@ Every mob starts from the proportions of its vanilla counterpart and gets its ow
 | `art/arrivals.py` | Spawn and chase clips |
 | `art/mobs_a.py` to `art/mobs_j.py` | One function per mob |
 | `art/sheet.py` | Contact sheets for checking models without the game |
+| `art/materials.py` | Mob drop materials for Items, exported by `art/items.py` |
 | `art/guide.html` | Template for the interactive field guide |
 | `art/items.py`, `art/farm.py` | Season and weather items, crops at four stages, seeds, harvests and dishes (exported into the UcucraftItems pack) |
 | `art/wiki.py`, `art/wiki/` | The model pages of the UCUCraft wiki at https://ucucraft.github.io: a Markdown page per creature, ship and item, thumbnails, model files and the 3D viewer (`art/wiki/models.js`, `models.css`) |

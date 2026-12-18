@@ -1,4 +1,33 @@
-# UCUCraftMobs — dynamic mob scaling and swarm events.
+regional-variant-chance: 0.18
+event-variant-chance: 0.65
+# Underground the cave mobs take over from the region above.
+cave-variant-chance: 0.3
+enderman-variant-chance: 0.5
+# Ordinary mobs in different clothes. They keep vanilla strength and drops and count toward the natural mob cap.
+everyday-variant-chance: 0.35
+# Clothed mobs allowed within 96 blocks of a new one.
+everyday-cap: 24
+# Local coats on new animals. Young inherit one parent's coat independently of this roll.
+fauna-variant-chance: 0.6
+# Maximum animal models within 96 blocks per player. The rest keep their coat for later.
+fauna-cap: 16
+# Lanterns, flames and crystals on mobs light up the blocks around them for players with the model pack.
+mob-light: true
+# Attacks beyond the vanilla bite and bow: charges, slams, spikes, banners. They never break blocks.
+special-moves: true
+# Themed mobs allowed within 128 blocks of a new one. Vanilla mobs spawn instead once this is reached.
+variant-cap: 35
+# Every third full moon, from dusk to dawn. Zero disables the calendar fallback.
+blood-moon-every: 3
+# Permit a small daytime group when a local sandstorm blocks the sun.
+sandstorm-patrols: true
+# One exclusive find per player-killed regional variant. At 100 difficulty, rates double.
+regional-finds:
+  supply-chance: 0.12
+  template-chance: 0.035
+  scroll-chance: 0.008
+
+# UCUCraft Mobs — dynamic mob scaling and swarm events.
 # All user-facing text lives in lang/<language>.yml.
 
 messages:
@@ -9,22 +38,26 @@ messages:
 # Difficulty: every mob is scaled to the "local difficulty" at its spawn point,
 # derived from the players nearby. Metrics are combined into a per-player score
 # (in "points"); the local difficulty aggregates the scores of players within
-# influence-radius. Higher mean era / playtime around a spot => harder mobs.
+# influence-radius. Higher mean era / equipped gear around a spot => harder mobs.
 # ---------------------------------------------------------------------------
 difficulty:
   # Each metric contributes weight * min(raw / scale, overshoot). The weighted
   # sum is multiplied by "points" so tier thresholds read as round numbers.
-  overshoot: 1.5
+  overshoot: 1.0
   points: 100.0
   metrics:
-    era:            # Country era index from the Countries plugin (0 when absent).
-      enabled: true
-      weight: 0.6
-      scale: 8.0    # Era index that counts as "maxed" (contributes 1.0).
-    playtime:       # Hours played (vanilla statistic).
+    era:
       enabled: true
       weight: 0.4
-      scale: 100.0  # Hours that count as "maxed".
+      scale: 7.0    # Stone through Netherite have indices 0 through 7.
+    gear:
+      enabled: true
+      weight: 0.6
+      scale: 5.0    # Half weapon, half the average of the four worn armor slots.
+    playtime:
+      enabled: false
+      weight: 0.0
+      scale: 100.0
 
   influence-radius: 80.0   # Blocks. Players within this range of a spawn feed its difficulty.
   aggregation: mean        # mean | max — how nearby players' scores combine.
@@ -32,11 +65,11 @@ difficulty:
 
   # If (local difficulty - a player's own score) exceeds this gap, scaled mobs
   # stop targeting that player. Set to 0 to disable the "ignore weak players" rule.
-  ignore-gap: 60.0
+  ignore-gap: 45.0
 
   # Difficulty tiers, applied to the mob whose local difficulty is >= threshold.
-  # extra-mobs are additional MythicMob types that may spawn alongside the mob
-  # once the tier is reached (must match mobs defined in MythicMobs).
+  # extra-mobs are additional BetterMob types that may spawn alongside the mob
+  # once the tier is reached (must match mobs defined in BetterMob).
   tiers:
     calm:
       threshold: 0.0
@@ -44,29 +77,29 @@ difficulty:
       damage-multiplier: 1.0
       speed-multiplier: 1.0
     rising:
-      threshold: 60.0
-      health-multiplier: 1.3
-      damage-multiplier: 1.2
-      speed-multiplier: 1.05
+      threshold: 32.0
+      health-multiplier: 1.12
+      damage-multiplier: 1.06
+      speed-multiplier: 1.02
       extra-mobs: [SkeletalMinion]
-      extra-chance: 0.15
+      extra-chance: 0.03
       extra-count: 1
     harsh:
-      threshold: 120.0
-      health-multiplier: 1.8
-      damage-multiplier: 1.5
-      speed-multiplier: 1.1
+      threshold: 60.0
+      health-multiplier: 1.28
+      damage-multiplier: 1.14
+      speed-multiplier: 1.04
       extra-mobs: [SkeletalMinion, InfernalArcher]
-      extra-chance: 0.3
-      extra-count: 2
+      extra-chance: 0.06
+      extra-count: 1
     brutal:
-      threshold: 200.0
-      health-multiplier: 2.6
-      damage-multiplier: 2.0
-      speed-multiplier: 1.15
+      threshold: 86.0
+      health-multiplier: 1.45
+      damage-multiplier: 1.22
+      speed-multiplier: 1.06
       extra-mobs: [SkeletalMinion, InfernalArcher, VoidStalker]
-      extra-chance: 0.5
-      extra-count: 3
+      extra-chance: 0.10
+      extra-count: 1
 
 # Scaling behaviour toggles.
 scaling:
@@ -85,14 +118,159 @@ events:
       radius-chunks: 10    # Players within this range are linked into one cluster.
       min-players: 2       # Smallest cluster that triggers a swarm.
     per-cluster-chance: 1.0
-    mobs: [SwarmWraith]    # MythicMob types spawned by the swarm (must exist in MythicMobs).
+    mobs: [SwarmWraith]    # BetterMob types spawned by the swarm (must exist in BetterMob).
     base-count: 4
     per-player-count: 2
     max-count: 30
     spawn-radius: 12.0
-    level: 1
     reward-table: swarm
     announce: true
+
+# Seasons, from UCUCraft Weather's calendar. Without Weather nothing here happens.
+seasons:
+  enabled: true
+  # A natural spawn not taken by an event rolls this for its season's own kinds, before its land's.
+  variant-chance: 0.12
+  # Where a season's kinds appear: felt temperature in °C, so a tropical winter has no snowmen.
+  pools:
+    summer: {min-temperature: 10}
+    winter: {max-temperature: 8}
+  # Ordinary zombies and skeletons that stay in vanilla clothes may wear something for the season.
+  # item is a vanilla material or a UCUCraft Items id; drop-chance is the vanilla helmet drop chance.
+  headwear:
+    autumn:
+      item: carved_pumpkin
+      chance: 0.2
+      drop-chance: 0.0
+      types: [ZOMBIE, SKELETON, HUSK, STRAY, DROWNED, BOGGED, ZOMBIE_VILLAGER]
+    winter:
+      item: christmas_hat
+      chance: 0.1
+      drop-chance: 0.25
+      types: [ZOMBIE, SKELETON, HUSK, STRAY, DROWNED, BOGGED, ZOMBIE_VILLAGER]
+  # Animals of the season arrive in small groups near players outdoors. biomes match parts of the
+  # biome name; ground is grass, sand or any; babies is the share born this year.
+  animals:
+    enabled: true
+    interval-seconds: 30
+    chance: 0.2            # per player per interval
+    distance: [24, 48]     # blocks from the player
+    daylight-only: true
+    count-radius: 48
+    max-nearby: 6          # of the same kind within count-radius
+    max-animals: 30        # of any kind within count-radius
+    spring:
+      - {type: SHEEP, weight: 3, group: [2, 4], babies: 0.4, ground: grass, biomes: [plains, meadow, forest, taiga, savanna]}
+      - {type: COW, weight: 2, group: [2, 3], babies: 0.4, ground: grass, biomes: [plains, meadow, forest, taiga, savanna]}
+      - {type: PIG, weight: 2, group: [2, 3], babies: 0.4, ground: grass, biomes: [plains, meadow, forest]}
+      - {type: CHICKEN, weight: 2, group: [2, 4], babies: 0.5, ground: grass, biomes: [plains, meadow, forest, jungle]}
+      - {type: RABBIT, weight: 3, group: [2, 4], babies: 0.5, biomes: [plains, meadow, forest, desert, snowy, taiga, grove]}
+    summer:
+      - {type: TURTLE, weight: 3, group: [1, 3], ground: sand, biomes: [beach]}
+      - {type: PARROT, weight: 2, group: [1, 3], biomes: [jungle]}
+      - {type: OCELOT, weight: 1, group: [1, 1], ground: grass, biomes: [jungle]}
+      - {type: PANDA, weight: 1, group: [1, 2], ground: grass, biomes: [bamboo, jungle]}
+      - {type: BEE, weight: 2, group: [1, 3], biomes: [flower, meadow, plains, sunflower]}
+      - {type: HORSE, weight: 1, group: [2, 4], babies: 0.3, ground: grass, biomes: [plains, savanna]}
+    autumn:
+      - {type: FOX, weight: 3, group: [1, 2], biomes: [taiga, grove, forest]}
+      - {type: FROG, weight: 2, group: [2, 4], biomes: [swamp, mangrove]}
+      - {type: MOOSHROOM, weight: 2, group: [2, 3], biomes: [mushroom]}
+      - {type: PIG, weight: 1, group: [2, 3], ground: grass, biomes: [forest, dark_forest]}
+      - {type: RABBIT, weight: 1, group: [1, 3], biomes: [forest, taiga, meadow]}
+    winter:
+      - {type: WOLF, weight: 3, group: [2, 4], biomes: [taiga, snowy, grove, forest]}
+      - {type: FOX, weight: 2, group: [1, 2], biomes: [snowy, taiga, grove]}
+      - {type: POLAR_BEAR, weight: 1, group: [1, 2], max-temperature: -2, biomes: [frozen, ice, snowy]}
+      - {type: GOAT, weight: 1, group: [1, 3], biomes: [slopes, peaks, grove]}
+      - {type: RABBIT, weight: 1, group: [1, 3], biomes: [snowy, grove]}
+    # Out of season some natural spawns do not happen: share of NATURAL spawns cancelled.
+    fewer:
+      winter: {BEE: 0.8, TURTLE: 0.7, FROG: 0.7, PARROT: 0.5, OCELOT: 0.5, PANDA: 0.5}
+      autumn: {TURTLE: 0.4, BEE: 0.3}
+      spring: {POLAR_BEAR: 0.5}
+      summer: {POLAR_BEAR: 0.7, WOLF: 0.3}
+
+# Season and weather items from UcucraftItems, dropped when a player kills the mob. Keys are mob slugs
+# (names in lower case with underscores, as in roster.tsv) or "pool:<pool>"; both can apply. Values are the
+# chance per item; tougher mobs (higher difficulty) roll up to twice as often. Needs UcucraftItems.
+item-drops:
+  enabled: true
+  drops:
+    "pool:spring": {umbrella: 0.02, frost_cloth: 0.03, "template:bramble": 0.005}
+    "pool:summer": {straw_hat: 0.03, waterskin: 0.02, linen_shirt: 0.02, "template:ember": 0.004}
+    "pool:autumn": {almanac: 0.02, frost_cloth: 0.02, "template:scythe": 0.01, "template:vex": 0.004}
+    "pool:winter": {christmas_hat: 0.02, hand_warmer: 0.02, fur_hood: 0.02, "template:rime": 0.005}
+    "pool:solar_eclipse": {eclipse_shard: 0.06, "template:eye": 0.008, "template:shade": 0.005, "template:raiser": 0.003}
+    "pool:aurora": {aurora_shard: 0.06, "template:gust": 0.005, "template:raiser": 0.003}
+    "pool:meteor_shower": {meteoric_iron: 0.08, "template:flow": 0.015, "template:gust": 0.005}
+    "pool:volcanic_eruption": {pumice: 0.08, obsidian_glass: 0.05, "template:shaper": 0.015, "template:ember": 0.01, "template:wild": 0.008}
+    "pool:cold_snap": {fur_hood: 0.03, hand_warmer: 0.03, "template:rime": 0.01, "template:sentry": 0.005}
+    "pool:heat_wave": {straw_hat: 0.03, waterskin: 0.03, "template:shaper": 0.008, "template:ember": 0.006}
+    "pool:sandstorm": {waterskin: 0.03, linen_shirt: 0.02, "template:rib": 0.012, "template:recoil": 0.008, "template:volley": 0.005}
+    "pool:glacier": {fur_hood: 0.015, fur_coat: 0.01, snowshoes: 0.01, "template:dune": 0.004}
+    "pool:snowpine": {fur_hood: 0.015, fur_coat: 0.01, snowshoes: 0.01, "template:recoil": 0.004}
+    "pool:dunesea": {linen_shirt: 0.015, waterskin: 0.015, "template:rib": 0.004}
+    "pool:stormcrown": {storm_glass: 0.01, weather_vane: 0.01}
+    # Runesmith templates: "template:<pattern>" drops a vanilla trim template or a Skills paper pattern.
+    # Where every enchantment comes from: ucucraft-skills/docs/enchantment-sources.md.
+    "pool:caves": {"template:anchor": 0.01, "template:snout": 0.01, "template:ward": 0.008, "template:eye": 0.004}
+    "pool:dripstone_caves": {"template:prospector": 0.012, "template:snout": 0.006}
+    "pool:lush_caves": {"template:vex": 0.012, "template:bramble": 0.006}
+    "pool:ice_caves": {"template:rime": 0.01, "template:silence": 0.002}
+    "pool:sulfur_caves": {"template:shaper": 0.012, "template:ember": 0.006}
+    "pool:the_deep": {"template:shade": 0.01, "template:wisp": 0.01, "template:silence": 0.004, "template:raiser": 0.002}
+    "pool:blood_moon": {"template:eye": 0.015, "template:host": 0.003}
+    "pool:tsunami": {"template:tide": 0.012, "template:current": 0.01, "template:diver": 0.008, "template:undertow": 0.006}
+    "pool:earthquake": {"template:wayfinder": 0.012, "template:ram": 0.01, "template:ward": 0.008}
+    "pool:heartland": {"template:scythe": 0.004}
+    "pool:open_sea": {"template:tether": 0.01, "template:gill": 0.006}
+    "pool:warm_sea": {"template:gill": 0.012, "template:diver": 0.008}
+    "pool:cold_sea": {"template:current": 0.012}
+    "pool:deep_sea": {"template:tide": 0.015}
+    "pool:storm_sea": {"template:tempest": 0.012, "template:undertow": 0.01, "template:gust": 0.004}
+    "pool:black_sails": {"template:latch": 0.01, "template:volley": 0.008, "template:salvager": 0.006}
+    straw_hat_skeleton: {straw_hat: 0.10}
+    harvest_warden: {straw_hat: 0.06, almanac: 0.03, frost_cloth: 0.05}
+    blossom_gardener: {frost_cloth: 0.06, straw_hat: 0.04}
+    scarecrow_drifter: {frost_cloth: 0.05}
+    chanterelle_picker: {almanac: 0.03}
+    sunburnt_beachcomber: {straw_hat: 0.08, linen_shirt: 0.04}
+    heatstroke_wanderer: {waterskin: 0.08}
+    rainpool_wader: {umbrella: 0.06}
+    frostbitten_caroler: {christmas_hat: 0.08, hand_warmer: 0.04, ice_skates: 0.04}
+    yule_sentinel: {christmas_hat: 0.08}
+    snowman_shambler: {christmas_hat: 0.04}
+    snowshoe_hunter: {snowshoes: 0.10, fur_hood: 0.04}
+    whiteout_watcher: {fur_hood: 0.06, snowshoes: 0.04}
+    snowbound_porter: {fur_coat: 0.05, hand_warmer: 0.03}
+    elkhide_walker: {fur_coat: 0.06}
+    pitchwood_trapper: {fur_coat: 0.05, fur_hood: 0.04}
+    charcoal_burner: {hand_warmer: 0.06}
+    kiln_keeper: {hand_warmer: 0.05}
+    rime_lantern: {hand_warmer: 0.04}
+    ice_keel_diver: {ice_skates: 0.04}
+    frostglass_archer: {ice_skates: 0.04}
+    lost_miner: {hobnail_boots: 0.06}
+    frozen_miner: {hobnail_boots: 0.08}
+    calcite_delver: {hobnail_boots: 0.05}
+    cairn_keeper: {hobnail_boots: 0.04}
+    lichen_surveyor: {thermometer: 0.05, hobnail_boots: 0.04}
+    copper_assayer: {thermometer: 0.06}
+    gale_herald: {weather_vane: 0.06, storm_glass: 0.04}
+    floe_admiral: {storm_glass: 0.06}
+    barnacled_pilot: {storm_glass: 0.04}
+    bilge_keeper: {weather_vane: 0.04}
+    sailor_zombie: {storm_glass: 0.03, weather_vane: 0.02}
+    fisher_drowned: {weather_vane: 0.02}
+    scholar_zombie: {almanac: 0.05, thermometer: 0.02}
+    dune_scribe: {almanac: 0.05, waterskin: 0.04}
+    mesa_cartographer: {almanac: 0.04, straw_hat: 0.04}
+    sunspot_observer: {eclipse_shard: 0.08}
+    lost_caravaner: {waterskin: 0.06, linen_shirt: 0.04}
+    sirocco_pilgrim: {linen_shirt: 0.06}
+    thirstbound: {waterskin: 0.06}
+    saltpan_tracker: {straw_hat: 0.04}
 
 # ---------------------------------------------------------------------------
 # Reward tables. Each entry rolls independently by "chance". On a hit it drops
@@ -107,7 +285,7 @@ events:
 rewards:
   swarm:
     scroll-warrior:
-      chance: 0.15
+      chance: 0.012
       items:
         - material: PAPER
           amount: 1
@@ -116,7 +294,7 @@ rewards:
           pdc-key: "ucucraftskills:scroll_class"
           pdc-value: warrior
     scroll-hunter:
-      chance: 0.15
+      chance: 0.012
       items:
         - material: PAPER
           amount: 1
@@ -124,18 +302,178 @@ rewards:
           name: "<gradient:#3a7d34:#8fd14f>Hunter Scroll</gradient>"
           pdc-key: "ucucraftskills:scroll_class"
           pdc-value: hunter
+    rune-anchor:
+      chance: 0.025
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<aqua>Anchor Template</aqua>"
+          pdc-key: "ucucraftskills:trim_pattern"
+          pdc-value: anchor
+    rune-spire:
+      chance: 0.02
+      items:
+        - material: SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+    rune-sentry:
+      chance: 0.02
+      items:
+        - material: SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
     rune-bolt:
-      chance: 0.25
+      chance: 0.02
       items:
         - material: BOLT_ARMOR_TRIM_SMITHING_TEMPLATE
           amount: 1
     rune-flow:
-      chance: 0.2
+      chance: 0.01
       items:
         - material: FLOW_ARMOR_TRIM_SMITHING_TEMPLATE
           amount: 1
-    rune-ward:
-      chance: 0.2
+    rune-wayfinder:
+      chance: 0.01
       items:
-        - material: WARD_ARMOR_TRIM_SMITHING_TEMPLATE
+        - material: WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE
           amount: 1
+    rune-ram:
+      chance: 0.008
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<aqua>Ram Template</aqua>"
+          pdc-key: "ucucraftskills:trim_pattern"
+          pdc-value: ram
+    rune-lancer:
+      chance: 0.008
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<aqua>Lancer Template</aqua>"
+          pdc-key: "ucucraftskills:trim_pattern"
+          pdc-value: lancer
+    rune-raiser:
+      chance: 0.004
+      items:
+        - material: RAISER_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+    rune-host:
+      chance: 0.004
+      items:
+        - material: HOST_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+  # What a pirate coffer holds. A ship sunk by guns leaves about half of it afloat.
+  pirate-cutter:
+    purse: {items: [{material: GOLD_INGOT, amount: 3}, {material: COOKED_COD, amount: 4}]}
+    shot: {chance: 0.6, items: [{material: ARROW, amount: 12}]}
+    gems: {chance: 0.25, items: [{material: EMERALD, amount: 2}]}
+    coast: {chance: 0.1, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
+  pirate-lugger:
+    cargo: {items: [{material: GOLD_INGOT, amount: 10}, {material: EMERALD, amount: 8}, {material: GUNPOWDER, amount: 8}]}
+    pearls: {chance: 0.65, items: [{material: ENDER_PEARL, amount: 4}]}
+    silk: {chance: 0.5, items: [{material: DIAMOND, amount: 2}]}
+    volley: {chance: 0.15, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Volley Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: volley}]}
+  pirate-ketch:
+    stores: {items: [{material: GOLD_INGOT, amount: 8}, {material: GUNPOWDER, amount: 18}, {material: FIRE_CHARGE, amount: 6}]}
+    spyglass: {chance: 0.6, items: [{material: SPYGLASS, amount: 1}]}
+    gems: {chance: 0.55, items: [{material: EMERALD, amount: 6}]}
+    latch: {chance: 0.2, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Latch Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: latch}]}
+  pirate-xebec:
+    pay: {items: [{material: GOLD_INGOT, amount: 12}, {material: EMERALD, amount: 7}, {material: ARROW, amount: 32}]}
+    gems: {chance: 0.55, items: [{material: DIAMOND, amount: 2}]}
+    apples: {chance: 0.45, items: [{material: GOLDEN_APPLE, amount: 2}]}
+    salvager: {chance: 0.2, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Salvager Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: salvager}]}
+  pirate-wraith:
+    drowned: {items: [{material: GOLD_INGOT, amount: 9}, {material: NAUTILUS_SHELL, amount: 3}, {material: PRISMARINE_CRYSTALS, amount: 14}]}
+    coast: {chance: 0.35, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
+    heart: {chance: 0.15, items: [{material: HEART_OF_THE_SEA, amount: 1}]}
+    tide: {chance: 0.2, items: [{material: TIDE_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
+  pirate-galleon:
+    treasury: {items: [{material: GOLD_BLOCK, amount: 4}, {material: EMERALD, amount: 18}, {material: DIAMOND, amount: 3}]}
+    stores: {items: [{material: GOLDEN_APPLE, amount: 3}, {material: GUNPOWDER, amount: 24}, {material: NAUTILUS_SHELL, amount: 4}]}
+    coast: {chance: 0.5, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
+    heart: {chance: 0.25, items: [{material: HEART_OF_THE_SEA, amount: 1}]}
+    volley: {chance: 0.25, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Volley Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: volley}]}
+    raiser: {chance: 0.08, items: [{material: RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
+  pirate-flag:
+    tribute: {items: [{material: GOLD_INGOT, amount: 6}, {material: EMERALD, amount: 4}]}
+    diamond: {chance: 0.4, items: [{material: DIAMOND, amount: 1}]}
+  pirate-sloop:
+    gold: {chance: 1.0, items: [{material: GOLD_INGOT, amount: 5}, {material: GOLD_NUGGET, amount: 14}]}
+    powder: {chance: 0.8, items: [{material: GUNPOWDER, amount: 6}, {material: ARROW, amount: 24}]}
+    rations: {chance: 0.7, items: [{material: COOKED_COD, amount: 8}, {material: BREAD, amount: 6}]}
+    gems: {chance: 0.45, items: [{material: EMERALD, amount: 4}]}
+    shell: {chance: 0.3, items: [{material: NAUTILUS_SHELL, amount: 1}]}
+    glass: {chance: 0.2, items: [{material: SPYGLASS, amount: 1}]}
+    coast: {chance: 0.12, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
+    apple: {chance: 0.12, items: [{material: GOLDEN_APPLE, amount: 1}]}
+    latch: {chance: 0.1, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Latch Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: latch}]}
+  pirate-brig:
+    gold: {chance: 1.0, items: [{material: GOLD_INGOT, amount: 14}, {material: GOLD_BLOCK, amount: 1}]}
+    gems: {chance: 1.0, items: [{material: EMERALD, amount: 9}, {material: LAPIS_LAZULI, amount: 12}]}
+    powder: {chance: 0.9, items: [{material: GUNPOWDER, amount: 12}, {material: FIRE_CHARGE, amount: 8}]}
+    diamonds: {chance: 0.6, items: [{material: DIAMOND, amount: 2}]}
+    shell: {chance: 0.6, items: [{material: NAUTILUS_SHELL, amount: 2}]}
+    apple: {chance: 0.5, items: [{material: GOLDEN_APPLE, amount: 2}]}
+    coast: {chance: 0.4, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
+    heart: {chance: 0.15, items: [{material: HEART_OF_THE_SEA, amount: 1}]}
+    salvager: {chance: 0.25, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Salvager Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: salvager}]}
+    raiser: {chance: 0.05, items: [{material: RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
+    scroll:
+      chance: 0.05
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<gradient:#c1121f:#f08a5d>Warrior Scroll</gradient>"
+          pdc-key: "ucucraftskills:scroll_class"
+          pdc-value: warrior
+
+# Wildlife that meets players travelling over ocean biomes.
+sea-encounters:
+  enabled: true
+  # Chance per player, checked every 20 seconds.
+  chance: 0.35
+  # No new arrivals while this many sea creatures are within 80 blocks.
+  nearby-cap: 12
+  # Only crewed vessels under way in deep water. A hit cannot take the hull below spare-below.
+  ship-attacks: true
+  damage-share: 0.05
+  damage-floor: 3.0
+  spare-below: 0.35
+
+# Black Sail ships that hunt players aboard BlockShips vessels. Needs BlockShips and DefCoreLib.
+pirates:
+  enabled: true
+  # Chance per crewed ship in an ocean biome, checked every 20 seconds. 0.04 is about one raid per 8 minutes at sea.
+  chance: 0.04
+  # Quiet time for everyone aboard after a raid starts.
+  cooldown-minutes: 30
+  # Concurrent natural fleets, then hard limits for all ships including test fleets.
+  max-raids: 2
+  max-ships: 5
+  max-displays: 2000
+  capture: true
+  capture-cooldown-minutes: 0
+  # A cannonball takes this share of the player ship's health, but never less than the second number.
+  ship-damage-share: 0.08
+  ship-damage-least: 2
+  # Below this share of health they aim wide and board instead, so cannons alone rarely sink a ship.
+  spare-below: 0.35
+  # Direct hit on a player. A near miss deals 40 percent.
+  cannonball-damage: 5
+  # Crews also weigh both hulls, both crews and their speed. A higher number makes them shoot longer before they board.
+  volleys-before-boarding: 3
+
+# Elephants, rams and the like. They are tamed, saddled, bred and ridden exactly like horses, donkeys and nautiluses.
+mounts:
+  enabled: true
+  # Chance per player in the home land of a mount, checked every 20 seconds. One family at a time within 160 blocks.
+  wild-chance: 0.05
+
+# Optional separate client pack generated by BetterModel.
+model-pack:
+  url: ""
+  sha1: ""

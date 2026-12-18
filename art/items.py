@@ -499,6 +499,7 @@ def sheet(previews, path):
 
 def main():
     import farm  # noqa: F401  (registers the crops, seeds, produce and dishes)
+    import materials  # noqa: F401  (registers the mob drop materials, docs/DROPS.md)
     out = sys.argv[1]
     previews = export(out)
     if '--sheet' in sys.argv:

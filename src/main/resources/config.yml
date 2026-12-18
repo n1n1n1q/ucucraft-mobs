@@ -197,21 +197,39 @@ seasons:
 item-drops:
   enabled: true
   drops:
-    "pool:spring": {umbrella: 0.02, frost_cloth: 0.03}
-    "pool:summer": {straw_hat: 0.03, waterskin: 0.02, linen_shirt: 0.02}
-    "pool:autumn": {almanac: 0.02, frost_cloth: 0.02}
-    "pool:winter": {christmas_hat: 0.02, hand_warmer: 0.02, fur_hood: 0.02}
-    "pool:solar_eclipse": {eclipse_shard: 0.06}
-    "pool:aurora": {aurora_shard: 0.06}
-    "pool:meteor_shower": {meteoric_iron: 0.08}
-    "pool:volcanic_eruption": {pumice: 0.08, obsidian_glass: 0.05}
-    "pool:cold_snap": {fur_hood: 0.03, hand_warmer: 0.03}
-    "pool:heat_wave": {straw_hat: 0.03, waterskin: 0.03}
-    "pool:sandstorm": {waterskin: 0.03, linen_shirt: 0.02}
-    "pool:glacier": {fur_hood: 0.015, fur_coat: 0.01, snowshoes: 0.01}
-    "pool:snowpine": {fur_hood: 0.015, fur_coat: 0.01, snowshoes: 0.01}
-    "pool:dunesea": {linen_shirt: 0.015, waterskin: 0.015}
+    "pool:spring": {umbrella: 0.02, frost_cloth: 0.03, "template:bramble": 0.005}
+    "pool:summer": {straw_hat: 0.03, waterskin: 0.02, linen_shirt: 0.02, "template:ember": 0.004}
+    "pool:autumn": {almanac: 0.02, frost_cloth: 0.02, "template:scythe": 0.01, "template:vex": 0.004}
+    "pool:winter": {christmas_hat: 0.02, hand_warmer: 0.02, fur_hood: 0.02, "template:rime": 0.005}
+    "pool:solar_eclipse": {eclipse_shard: 0.06, "template:eye": 0.008, "template:shade": 0.005, "template:raiser": 0.003}
+    "pool:aurora": {aurora_shard: 0.06, "template:gust": 0.005, "template:raiser": 0.003}
+    "pool:meteor_shower": {meteoric_iron: 0.08, "template:flow": 0.015, "template:gust": 0.005}
+    "pool:volcanic_eruption": {pumice: 0.08, obsidian_glass: 0.05, "template:shaper": 0.015, "template:ember": 0.01, "template:wild": 0.008}
+    "pool:cold_snap": {fur_hood: 0.03, hand_warmer: 0.03, "template:rime": 0.01, "template:sentry": 0.005}
+    "pool:heat_wave": {straw_hat: 0.03, waterskin: 0.03, "template:shaper": 0.008, "template:ember": 0.006}
+    "pool:sandstorm": {waterskin: 0.03, linen_shirt: 0.02, "template:rib": 0.012, "template:recoil": 0.008, "template:volley": 0.005}
+    "pool:glacier": {fur_hood: 0.015, fur_coat: 0.01, snowshoes: 0.01, "template:dune": 0.004}
+    "pool:snowpine": {fur_hood: 0.015, fur_coat: 0.01, snowshoes: 0.01, "template:recoil": 0.004}
+    "pool:dunesea": {linen_shirt: 0.015, waterskin: 0.015, "template:rib": 0.004}
     "pool:stormcrown": {storm_glass: 0.01, weather_vane: 0.01}
+    # Runesmith templates: "template:<pattern>" drops a vanilla trim template or a Skills paper pattern.
+    # Where every enchantment comes from: ucucraft-skills/docs/enchantment-sources.md.
+    "pool:caves": {"template:anchor": 0.01, "template:snout": 0.01, "template:ward": 0.008, "template:eye": 0.004}
+    "pool:dripstone_caves": {"template:prospector": 0.012, "template:snout": 0.006}
+    "pool:lush_caves": {"template:vex": 0.012, "template:bramble": 0.006}
+    "pool:ice_caves": {"template:rime": 0.01, "template:silence": 0.002}
+    "pool:sulfur_caves": {"template:shaper": 0.012, "template:ember": 0.006}
+    "pool:the_deep": {"template:shade": 0.01, "template:wisp": 0.01, "template:silence": 0.004, "template:raiser": 0.002}
+    "pool:blood_moon": {"template:eye": 0.015, "template:host": 0.003}
+    "pool:tsunami": {"template:tide": 0.012, "template:current": 0.01, "template:diver": 0.008, "template:undertow": 0.006}
+    "pool:earthquake": {"template:wayfinder": 0.012, "template:ram": 0.01, "template:ward": 0.008}
+    "pool:heartland": {"template:scythe": 0.004}
+    "pool:open_sea": {"template:tether": 0.01, "template:gill": 0.006}
+    "pool:warm_sea": {"template:gill": 0.012, "template:diver": 0.008}
+    "pool:cold_sea": {"template:current": 0.012}
+    "pool:deep_sea": {"template:tide": 0.015}
+    "pool:storm_sea": {"template:tempest": 0.012, "template:undertow": 0.01, "template:gust": 0.004}
+    "pool:black_sails": {"template:latch": 0.01, "template:volley": 0.008, "template:salvager": 0.006}
     straw_hat_skeleton: {straw_hat: 0.10}
     harvest_warden: {straw_hat: 0.06, almanac: 0.03, frost_cloth: 0.05}
     blossom_gardener: {frost_cloth: 0.06, straw_hat: 0.04}
@@ -284,47 +302,101 @@ rewards:
           name: "<gradient:#3a7d34:#8fd14f>Hunter Scroll</gradient>"
           pdc-key: "ucucraftskills:scroll_class"
           pdc-value: hunter
-    rune-bolt:
+    rune-anchor:
       chance: 0.025
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<aqua>Anchor Template</aqua>"
+          pdc-key: "ucucraftskills:trim_pattern"
+          pdc-value: anchor
+    rune-spire:
+      chance: 0.02
+      items:
+        - material: SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+    rune-sentry:
+      chance: 0.02
+      items:
+        - material: SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+    rune-bolt:
+      chance: 0.02
       items:
         - material: BOLT_ARMOR_TRIM_SMITHING_TEMPLATE
           amount: 1
     rune-flow:
-      chance: 0.02
+      chance: 0.01
       items:
         - material: FLOW_ARMOR_TRIM_SMITHING_TEMPLATE
           amount: 1
-    rune-ward:
-      chance: 0.02
+    rune-wayfinder:
+      chance: 0.01
       items:
-        - material: WARD_ARMOR_TRIM_SMITHING_TEMPLATE
+        - material: WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+    rune-ram:
+      chance: 0.008
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<aqua>Ram Template</aqua>"
+          pdc-key: "ucucraftskills:trim_pattern"
+          pdc-value: ram
+    rune-lancer:
+      chance: 0.008
+      items:
+        - material: PAPER
+          amount: 1
+          glow: true
+          name: "<aqua>Lancer Template</aqua>"
+          pdc-key: "ucucraftskills:trim_pattern"
+          pdc-value: lancer
+    rune-raiser:
+      chance: 0.004
+      items:
+        - material: RAISER_ARMOR_TRIM_SMITHING_TEMPLATE
+          amount: 1
+    rune-host:
+      chance: 0.004
+      items:
+        - material: HOST_ARMOR_TRIM_SMITHING_TEMPLATE
           amount: 1
   # What a pirate coffer holds. A ship sunk by guns leaves about half of it afloat.
   pirate-cutter:
     purse: {items: [{material: GOLD_INGOT, amount: 3}, {material: COOKED_COD, amount: 4}]}
     shot: {chance: 0.6, items: [{material: ARROW, amount: 12}]}
     gems: {chance: 0.25, items: [{material: EMERALD, amount: 2}]}
+    coast: {chance: 0.1, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
   pirate-lugger:
     cargo: {items: [{material: GOLD_INGOT, amount: 10}, {material: EMERALD, amount: 8}, {material: GUNPOWDER, amount: 8}]}
     pearls: {chance: 0.65, items: [{material: ENDER_PEARL, amount: 4}]}
     silk: {chance: 0.5, items: [{material: DIAMOND, amount: 2}]}
+    volley: {chance: 0.15, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Volley Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: volley}]}
   pirate-ketch:
     stores: {items: [{material: GOLD_INGOT, amount: 8}, {material: GUNPOWDER, amount: 18}, {material: FIRE_CHARGE, amount: 6}]}
     spyglass: {chance: 0.6, items: [{material: SPYGLASS, amount: 1}]}
     gems: {chance: 0.55, items: [{material: EMERALD, amount: 6}]}
+    latch: {chance: 0.2, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Latch Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: latch}]}
   pirate-xebec:
     pay: {items: [{material: GOLD_INGOT, amount: 12}, {material: EMERALD, amount: 7}, {material: ARROW, amount: 32}]}
     gems: {chance: 0.55, items: [{material: DIAMOND, amount: 2}]}
     apples: {chance: 0.45, items: [{material: GOLDEN_APPLE, amount: 2}]}
+    salvager: {chance: 0.2, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Salvager Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: salvager}]}
   pirate-wraith:
     drowned: {items: [{material: GOLD_INGOT, amount: 9}, {material: NAUTILUS_SHELL, amount: 3}, {material: PRISMARINE_CRYSTALS, amount: 14}]}
     coast: {chance: 0.35, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
     heart: {chance: 0.15, items: [{material: HEART_OF_THE_SEA, amount: 1}]}
+    tide: {chance: 0.2, items: [{material: TIDE_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
   pirate-galleon:
     treasury: {items: [{material: GOLD_BLOCK, amount: 4}, {material: EMERALD, amount: 18}, {material: DIAMOND, amount: 3}]}
     stores: {items: [{material: GOLDEN_APPLE, amount: 3}, {material: GUNPOWDER, amount: 24}, {material: NAUTILUS_SHELL, amount: 4}]}
     coast: {chance: 0.5, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
     heart: {chance: 0.25, items: [{material: HEART_OF_THE_SEA, amount: 1}]}
+    volley: {chance: 0.25, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Volley Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: volley}]}
+    raiser: {chance: 0.08, items: [{material: RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
   pirate-flag:
     tribute: {items: [{material: GOLD_INGOT, amount: 6}, {material: EMERALD, amount: 4}]}
     diamond: {chance: 0.4, items: [{material: DIAMOND, amount: 1}]}
@@ -337,6 +409,7 @@ rewards:
     glass: {chance: 0.2, items: [{material: SPYGLASS, amount: 1}]}
     coast: {chance: 0.12, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
     apple: {chance: 0.12, items: [{material: GOLDEN_APPLE, amount: 1}]}
+    latch: {chance: 0.1, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Latch Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: latch}]}
   pirate-brig:
     gold: {chance: 1.0, items: [{material: GOLD_INGOT, amount: 14}, {material: GOLD_BLOCK, amount: 1}]}
     gems: {chance: 1.0, items: [{material: EMERALD, amount: 9}, {material: LAPIS_LAZULI, amount: 12}]}
@@ -346,6 +419,8 @@ rewards:
     apple: {chance: 0.5, items: [{material: GOLDEN_APPLE, amount: 2}]}
     coast: {chance: 0.4, items: [{material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
     heart: {chance: 0.15, items: [{material: HEART_OF_THE_SEA, amount: 1}]}
+    salvager: {chance: 0.25, items: [{material: PAPER, amount: 1, glow: true, name: "<aqua>Salvager Template</aqua>", pdc-key: "ucucraftskills:trim_pattern", pdc-value: salvager}]}
+    raiser: {chance: 0.05, items: [{material: RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, amount: 1}]}
     scroll:
       chance: 0.05
       items:

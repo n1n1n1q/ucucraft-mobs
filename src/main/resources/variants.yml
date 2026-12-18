@@ -15,17 +15,17 @@ silverbirch:
   biomes: [birch_forest, old_growth_birch_forest]
 stormcrown:
   supply: AMETHYST_SHARD
-  trim: EYE
+  trim: DUNE
   profession: warrior
   biomes: [windswept_hills, stony_peaks, jagged_peaks]
 blackmere:
   supply: LAPIS_LAZULI
-  trim: WILD
+  trim: VEX
   profession: thief
   biomes: [swamp, mangrove_swamp]
 glacier:
   supply: RAW_COPPER
-  trim: SPIRE
+  custom-pattern: rime
   profession: blacksmith
   biomes: [snowy_plains, ice_spikes, snowy_slopes]
 snowpine:
@@ -45,12 +45,12 @@ dunesea:
   biomes: [desert]
 aurum:
   supply: RAW_IRON
-  trim: SENTRY
+  custom-pattern: lancer
   profession: warrior
   biomes: [badlands, eroded_badlands, wooded_badlands]
 verdhollow:
   supply: AMETHYST_SHARD
-  trim: WILD
+  custom-pattern: bramble
   profession: hunter
   biomes: [jungle, sparse_jungle, bamboo_jungle]
 wreckers:
@@ -65,6 +65,6 @@ palehollow:
   biomes: [pale_garden]
 geodehaven:
   supply: RAW_IRON
-  trim: SHAPER
+  custom-pattern: prospector
   profession: runesmith
   biomes: [dripstone_caves, lush_caves]

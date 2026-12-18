@@ -30,7 +30,7 @@ import java.util.*;
 import java.util.random.RandomGenerator;
 
 public final class RegionalVariants implements Listener, Stage {
-    private record Find(Material supply, Material template, String customPattern, String profession) {}
+    private record Find(Material supply, String pattern, String profession) {}
     private final Map<String, Find> finds = new HashMap<>();
     private final MobTags tags;
     private final JavaPlugin plugin;
@@ -92,11 +92,12 @@ public final class RegionalVariants implements Listener, Stage {
             try {
                 for (String biome : yaml.getStringList(region + ".biomes")) roster.biome(biome, region);
                 String custom = yaml.getString(region + ".custom-pattern");
-                Material template = custom == null
-                        ? Material.valueOf(yaml.getString(region + ".trim") + "_ARMOR_TRIM_SMITHING_TEMPLATE") : Material.PAPER;
-                var find = new Find(Material.valueOf(yaml.getString(region + ".supply")), template, custom,
-                        yaml.getString(region + ".profession"));
                 if (custom != null && custom.isBlank()) throw new IllegalArgumentException("empty custom-pattern");
+                String pattern = custom != null ? custom
+                        : Material.valueOf(yaml.getString(region + ".trim") + "_ARMOR_TRIM_SMITHING_TEMPLATE").name()
+                                .replace("_ARMOR_TRIM_SMITHING_TEMPLATE", "").toLowerCase(java.util.Locale.ROOT);
+                var find = new Find(Material.valueOf(yaml.getString(region + ".supply")), pattern,
+                        yaml.getString(region + ".profession"));
                 if (find.profession() == null || find.profession().isBlank()) throw new IllegalArgumentException("missing profession");
                 for (Variant v : roster.byId.values()) if (v.pool().equals(region)) finds.put(v.slug(), find);
             } catch (RuntimeException invalid) {
@@ -303,10 +304,27 @@ public final class RegionalVariants implements Listener, Stage {
             if (table == null) continue;
             for (String id : table.getKeys(false)) {
                 if (random.nextDouble() >= Math.min(1, table.getDouble(id) * luck)) continue;
-                ItemStack item = WorldHooks.item(id);
+                ItemStack item = id.startsWith("template:") ? template(id.substring(9)) : WorldHooks.item(id);
                 if (item != null) drops.add(item);
             }
         }
+    }
+
+    /**
+     * A Runesmith template: the vanilla smithing template when the id names a vanilla trim
+     * pattern, otherwise glinting paper tagged ucucraftskills:trim_pattern for the Skills trim table.
+     */
+    static ItemStack template(String id) {
+        Material vanilla = Material.matchMaterial(id.toUpperCase(java.util.Locale.ROOT) + "_ARMOR_TRIM_SMITHING_TEMPLATE");
+        if (vanilla != null) return new ItemStack(vanilla);
+        var item = new ItemStack(Material.PAPER);
+        item.editMeta(meta -> {
+            meta.displayName(Component.text(Character.toUpperCase(id.charAt(0)) + id.substring(1) + " Template"));
+            meta.setEnchantmentGlintOverride(true);
+            meta.getPersistentDataContainer().set(new NamespacedKey("ucucraftskills", "trim_pattern"),
+                    PersistentDataType.STRING, id);
+        });
+        return item;
     }
 
     private Variant variant(Entity mob) {
@@ -481,17 +499,7 @@ public final class RegionalVariants implements Listener, Stage {
             });
             event.getDrops().add(item);
         } else if (roll < scroll + template) {
-            var item = new ItemStack(find.template());
-            if (find.customPattern() != null) {
-                item.editMeta(meta -> {
-                    String id = find.customPattern();
-                    meta.displayName(Component.text(Character.toUpperCase(id.charAt(0)) + id.substring(1) + " Template"));
-                    meta.setEnchantmentGlintOverride(true);
-                    meta.getPersistentDataContainer().set(new NamespacedKey("ucucraftskills", "trim_pattern"),
-                            PersistentDataType.STRING, id);
-                });
-            }
-            event.getDrops().add(item);
+            event.getDrops().add(template(find.pattern()));
         } else if (roll < scroll + template + config.getDouble("regional-finds.supply-chance", 0.12)) {
             event.getDrops().add(new ItemStack(find.supply(), random.nextInt(1, 4)));
         }

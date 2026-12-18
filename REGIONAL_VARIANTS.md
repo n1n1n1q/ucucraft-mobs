@@ -200,19 +200,21 @@ Change `mounts` in `config.yml` for the odds.
 
 ## Regional finds
 
-| Habitat | Supply | Trim | Profession scroll |
+| Habitat | Supply | Template | Profession scroll |
 |---|---|---|---|
-| Heartland | Lapis lazuli | Spire | Blacksmith |
-| Westwood | Gold nugget | Wild | Hunter |
-| Silverbirch | Lapis lazuli | Sentry | Runesmith |
-| Stormcrown | Amethyst shard | Eye | Warrior |
-| Blackmere | Lapis lazuli | Wild | Thief |
-| Glacier | Raw copper | Spire | Blacksmith |
-| Snowpine | Lapis lazuli | Bolt | Hunter |
-| Shiverfjord | Lapis lazuli | Coast | Hunter |
-| Dunesea | Raw iron | Snout | Blacksmith |
-| Aurum | Raw iron | Sentry | Warrior |
-| Verdhollow | Amethyst shard | Wild | Hunter |
+| Heartland | Lapis lazuli | Spire (Sharpness) | Blacksmith |
+| Westwood | Gold nugget | Wild (Fire Aspect) | Hunter |
+| Silverbirch | Lapis lazuli | Sentry (Protection) | Runesmith |
+| Stormcrown | Amethyst shard | Dune (Feather Falling) | Warrior |
+| Blackmere | Lapis lazuli | Vex (Bane of Arthropods) | Thief |
+| Glacier | Raw copper | Rime (Frost Walker) | Blacksmith |
+| Snowpine | Lapis lazuli | Bolt (Power) | Hunter |
+| Shiverfjord | Lapis lazuli | Coast (Projectile Protection) | Hunter |
+| Dunesea | Raw iron | Snout (Efficiency) | Blacksmith |
+| Aurum | Raw iron | Lancer (Lunge) | Warrior |
+| Verdhollow | Amethyst shard | Bramble (Thorns) | Hunter |
 | Wreckers | Lapis lazuli | Salvager (Looting) | Thief |
-| Palehollow | Gold nugget | Ward | Runesmith |
-| Geodehaven | Raw iron | Shaper | Runesmith |
+| Palehollow | Gold nugget | Ward (Blast Protection) | Runesmith |
+| Geodehaven | Raw iron | Prospector (Fortune) | Runesmith |
+
+Cave, event, season and sea pools also drop templates through `item-drops` entries named `"template:<pattern>"`, and swarms and pirate coffers carry them in `rewards`. A vanilla pattern drops as its smithing template, and a Skills paper pattern drops as glinting tagged paper. [Every enchantment's sources](../ucucraft-skills/docs/enchantment-sources.md)
