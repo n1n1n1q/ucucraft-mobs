@@ -549,6 +549,8 @@ def export(root):
         else:
             write(f'items/{id}.json', {'model': {'type': 'minecraft:model', 'model': f'{NS}:item/{id}'}})
         previews.append((id, m))
+    import sprites
+    sprites.export(write)   # the original items as flat pixel sprites: rose gold, hammer, lockpick, shimmer, ores
     (Path(root) / 'files.txt').write_text('\n'.join(files) + '\n')
     return previews
 
