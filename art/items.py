@@ -482,7 +482,7 @@ def export(root):
             els, sheet, low, high = elements(m, place)
             if (low < -16).any() or (high > 32).any():
                 raise ValueError(f'{id}: outside the -16..32 model box: {low} {high}')
-            display = head_display(low, high) if kind == 'head' else held_display(low, high, kind == 'gem')
+            display = head_display(low, high) if kind == 'head' else {} if kind == 'crop' else held_display(low, high, kind == 'gem')
             write(f'textures/item/{id}.png', png(sheet))
             write(f'models/item/{id}.json', {'textures': {'0': f'{NS}:item/{id}', 'particle': f'{NS}:item/{id}'},
                                              'elements': els, 'gui_light': 'side' if kind == 'head' else 'front', 'display': display})
@@ -497,9 +497,15 @@ def sheet(previews, path):
     contact([(id, m.bbmodel()) for id, m in previews], path, columns=6, cell=(180, 200), views=((30, 15),))
 
 
-if __name__ == '__main__':
+def main():
+    import farm  # noqa: F401  (registers the crops, seeds, produce and dishes)
     out = sys.argv[1]
     previews = export(out)
     if '--sheet' in sys.argv:
         sheet(previews, sys.argv[sys.argv.index('--sheet') + 1])
     print(len(previews), 'items written to', out)
+
+
+if __name__ == '__main__':
+    import items
+    items.main()
