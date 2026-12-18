@@ -19,6 +19,8 @@ Every mob starts from the proportions of its vanilla counterpart and gets its ow
 | `art/mobs_a.py` to `art/mobs_j.py` | One function per mob |
 | `art/sheet.py` | Contact sheets for checking models without the game |
 | `art/guide.html` | Template for the interactive field guide |
+| `art/items.py`, `art/farm.py` | Season and weather items, crops at four stages, seeds, harvests and dishes (exported into the UcucraftItems pack) |
+| `art/wiki.py` | The UCUCraft wiki at https://ucucraft.github.io: creatures, ships and items pages built on the field guide template |
 
 Clips are spawn, idle, walk, chase, aggro, carry, swim, attack, shoot, swell, leap, graze, hurt and death, where they apply, and one or two for each special move. Walk speed follows real ground speed. BetterModel plays the death clip and then removes the model. `Bodies.death` must clear every other clip first, because a clip with higher priority would hide it and leave the model standing.
 
@@ -74,6 +76,8 @@ Edit [roster.txt](roster.txt) for traits, weights and spawn pools. An asterisk m
 Pirate ships are drawn in [ships/sloop.txt](src/main/resources/ships/sloop.txt) and `ships/brig.txt` as stretched blocks, invisible colliders, guns and crew stations. The header of the sloop explains the format. A copy in `plugins/UcucraftMobs/ships/` overrides the bundled drawing and is read again for every raid, so a ship can be changed without a restart.
 
 `$ART_PYTHON art/build.py` redraws everything into `build/sea`, including `field-guide.html`. Copy `build/sea/BESTIARY.md` here and rebuild the plugin. The guide shows the real models, textures and clips and works offline.
+
+The [UCUCraft wiki](https://ucucraft.github.io) shows the same models online, with the items as well. The [ucucraft.github.io](https://github.com/ucucraft/ucucraft.github.io) workflow runs `art/wiki.py` against this repo, ucucraft-items, ucucraft-weather and ucucraft-farming. It checks hourly and rebuilds when one of them has moved. To publish at once after pushing a model change, run `gh workflow run wiki.yml -R ucucraft/ucucraft.github.io`. To preview locally, run `$ART_PYTHON art/wiki.py --out /tmp/wiki` and open `/tmp/wiki/index.html`.
 
 The generated YAML leaves `Model` explicitly empty. Omitting it defaults to the mob ID and BetterMob then attaches a second body. Deploy the plugin, YAML, models and new client pack together.
 

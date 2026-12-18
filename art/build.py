@@ -55,8 +55,8 @@ def light(model):
     return int(best) if best >= 5 else 0
 
 
-def guide_entry(mob, data):
-    """Keep only what the browser needs to draw and animate the same model."""
+def shape(data):
+    """Keep only what the browser needs to draw and animate a bbmodel: texture, bones, cubes and clips."""
     index = {b['uuid']: i for i, b in enumerate(data['groups'])}
     parents, owner = {}, {}
 
@@ -82,6 +82,14 @@ def guide_entry(mob, data):
                 channels.setdefault(k['channel'][0], []).append([k['time'], float(p['x']), float(p['y']), float(p['z'])])
             tracks.append([index[uid], channels])
         clips[a['name']] = [a['length'], a['loop'] == 'loop', tracks]
+    return dict(size=data['resolution']['width'], png=data['textures'][0]['source'].split(',')[1],
+                bones=[[g['origin'], g['rotation'], parents[i]] for i, g in enumerate(data['groups'])], cubes=cubes, clips=clips)
+
+
+def guide_entry(mob, data):
+    """A mob's card in the field guide: its model and what it does."""
+    model = shape(data)
+    clips = model['clips']
     place = {'*': 'Event', '-': 'Pirate ship' if mob.pool == 'black_sails' else 'Encounter'}.get(mob.regions[0], {'~': 'Open water', '^': 'Underground', '+': 'Everyday'}.get(mob.regions[0][0], 'Region'))
     if mob.role in ('fauna', 'mount'):
         place = 'Animals'
@@ -92,9 +100,7 @@ def guide_entry(mob, data):
         extra = dict(home=home, ride=ride, tack=[c for c in ('saddle', 'chest') if c in clips])
     return dict(extra, id=mob.key, name=re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mob.name), pool=pool, place=place,
                 base=build_pack.body(mob).lower(), trait=build_pack.TRAITS[mob.trait], light=mob.light, build=mob.build, span=mob.size, new=int(mob.role in NEW_ROLES or mob.slug in RIDES),
-                moves=[[x, build_pack.MOVES[x].label, build_pack.MOVES[x].text] for x in mob.moves],
-                size=data['resolution']['width'], png=data['textures'][0]['source'].split(',')[1],
-                bones=[[g['origin'], g['rotation'], parents[i]] for i, g in enumerate(data['groups'])], cubes=cubes, clips=clips)
+                moves=[[x, build_pack.MOVES[x].label, build_pack.MOVES[x].text] for x in mob.moves], **model)
 
 
 def build(out):
@@ -129,11 +135,28 @@ def build(out):
         write('BetterMob/mobs/sea.yml', (out / 'sea.yml').read_text())
     entries[:0] = ships.entries()
     entries.sort(key=lambda e: e['place'] != 'Mounts')
-    payload = base64.b64encode(zlib.compress(json.dumps(entries, separators=(',', ':')).encode(), 9)).decode()
-    page = (HERE / 'guide.html').read_text()
-    (out / 'field-guide.html').write_text(page.replace('__MODELS__', payload))
+    (out / 'field-guide.html').write_text(page(entries))
     print(f'{count} models drawn')
-    return wrong
+    return wrong, entries
+
+
+GUIDE = dict(title='Sundered Sea field guide', nav='',
+             intro='Every custom mob, mount and pirate ship. Pick a move under a mob to watch it, dress a mount in its saddle and chests, or see a ship under sail, with its crew, and rebuilt from blocks once you capture it. Not on the server yet: anything tagged New, the sea creatures\' new colours and sizes, and capturing ships.',
+             about='An interactive bestiary of every custom Minecraft mob and pirate ship on the Sundered Sea server. Pick a creature or ship, turn its 3D model, play spawn, chase, attack and death animations, put the crew on deck, and filter by region, cave, event, ocean or new arrivals. Pixel lettering over colored block dioramas. Also: mob viewer, ship viewer, model gallery, monster catalog.',
+             config=dict(search='mammoth, whale, galleon', place='Found in', body='Body', first='Moss Strider', copy='Copy spawn command'))
+
+
+def page(entries, **text):
+    """The viewer page around a list of entries. text overrides GUIDE: title, intro, about, nav and config."""
+    import html
+    text = {**GUIDE, **text}
+    payload = base64.b64encode(zlib.compress(json.dumps(entries, separators=(',', ':')).encode(), 9)).decode()
+    out = (HERE / 'guide.html').read_text()
+    text.setdefault('heading', text['title'])
+    for key in ('heading', 'title', 'intro', 'about'):
+        out = out.replace(f'__{key.upper()}__', html.escape(text[key]))
+    out = out.replace('__NAV__', text['nav']).replace('__CONFIG__', json.dumps(text['config']).replace('<', '\\u003c'))
+    return out.replace('__MODELS__', payload)
 
 
 def declare_light(wrong):
@@ -154,7 +177,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, default=build_pack.ROOT / 'build' / 'sea')
     folder = parser.parse_args().output
-    changed = build(folder)
+    changed, _ = build(folder)
     if changed:
         declare_light(changed)
         build_pack.build(folder)
