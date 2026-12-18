@@ -294,6 +294,21 @@ public final class RegionalVariants implements Listener, Stage {
         bodies.stop();
     }
 
+    /** Season and weather items from UcucraftItems: item-drops.drops.<mob slug or pool:<pool>>.<item id> = chance. */
+    private void itemDrops(Variant v, java.util.List<ItemStack> drops, double luck) {
+        var section = plugin.getConfig().getConfigurationSection("item-drops");
+        if (section == null || !section.getBoolean("enabled", true)) return;
+        for (String key : new String[]{v.slug(), "pool:" + v.pool()}) {
+            var table = section.getConfigurationSection("drops." + key);
+            if (table == null) continue;
+            for (String id : table.getKeys(false)) {
+                if (random.nextDouble() >= Math.min(1, table.getDouble(id) * luck)) continue;
+                ItemStack item = WorldHooks.item(id);
+                if (item != null) drops.add(item);
+            }
+        }
+    }
+
     private Variant variant(Entity mob) {
         String slug = mob.getPersistentDataContainer().get(identity, PersistentDataType.STRING);
         if (slug == null) return null;
@@ -446,6 +461,7 @@ public final class RegionalVariants implements Listener, Stage {
             }
         }
         if (entity.getKiller() == null || (origin != MobTags.Origin.NATURAL && origin != MobTags.Origin.VARIANT)) return;
+        if (v != null) itemDrops(v, event.getDrops(), 1.0 + Math.clamp(tags.difficulty(entity), 0, 100) / 100.0);
         var find = finds.get(entity.getPersistentDataContainer().get(identity, PersistentDataType.STRING));
         if (find == null) return;
         double multiplier = 1.0 + Math.clamp(tags.difficulty(entity), 0, 100) / 100.0;

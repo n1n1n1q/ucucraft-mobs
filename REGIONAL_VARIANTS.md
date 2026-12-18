@@ -48,6 +48,27 @@ UCUCraft Weather's calendar adds a fifth source. Each season has five kinds of i
 
 **Animals.** Every 30 seconds each player outdoors by day has a 20% chance that a small group of the season's animals arrives 24 to 48 blocks away, where the biome and ground suit them. Spring brings sheep, cows, pigs, chickens and rabbits, many of them young. Summer brings turtles to beaches, parrots, ocelots and pandas to jungles, bees to flowers and horses to plains. Autumn brings foxes, frogs, mooshrooms and forest pigs. Winter brings wolf packs, foxes, goats, snow rabbits and, below −2 °C, polar bears. Arrivals stop at six of a kind or 30 animals within 48 blocks. They are natural spawns, so they get their land's coat as usual. Out of season some natural spawns do not happen, for example 80% fewer bees and 70% fewer turtles in winter. Everything is under `seasons.animals`.
 
+## Item drops
+
+A player who kills a mob may also get a season or weather item from UCUCraft Items. `item-drops.drops` lists the chances per mob slug (`snowshoe_hunter`) and per pool (`pool:winter`); a mob rolls both. Higher difficulty raises every chance, up to double. Without Items nothing drops.
+
+| Item | Mainly from |
+|---|---|
+| Christmas Hat | Frostbitten Caroler, Yule Sentinel, Snowman Shambler, winter kinds |
+| Straw Hat | Straw Hat Skeleton, Sunburnt Beachcomber, Harvest Warden, summer kinds, heat waves |
+| Fur Hood, Fur Coat, Snowshoes | Snowshoe Hunter, Whiteout Watcher, Elkhide Walker, Pitchwood Trapper, Glacier and Snowpine |
+| Linen Shirt, Waterskin | Lost Caravaner, Sirocco Pilgrim, Thirstbound, Heatstroke Wanderer, Dunesea, sandstorms |
+| Hobnail Boots | Lost Miner, Frozen Miner, Calcite Delver, Cairn Keeper |
+| Ice Skates | Frostbitten Caroler, Ice Keel Diver, Frostglass Archer |
+| Hand Warmer | Charcoal Burner, Kiln Keeper, Rime Lantern, winter kinds, cold snaps |
+| Thermometer | Copper Assayer, Lichen Surveyor, Scholar Zombie |
+| Storm Glass, Weather Vane | Gale Herald, Floe Admiral, Barnacled Pilot, Sailor Zombie, Stormcrown |
+| Umbrella, Frost Cloth | Rainpool Wader, Blossom Gardener, Harvest Warden, spring kinds |
+| Farmer's Almanac | Scholar Zombie, Dune Scribe, Mesa Cartographer, autumn kinds |
+| Eclipse, Aurora Shard, Meteoric Iron, Pumice, Obsidian Glass | the eclipse, aurora, meteor shower and eruption pools |
+
+The items are drawn in `art/items.py` with the same parts as the mobs that drop them, and exported as vanilla item models for Items' pack: `python art/items.py ../ucucraft-items/src/main/resources/pack --sheet items.png`.
+
 ## Creatures with a body of their own
 
 35 creatures are not a vanilla mob in other clothes. They replace a share of the natural spawns in their pool and have their own drops and sounds.

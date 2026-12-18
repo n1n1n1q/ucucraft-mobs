@@ -191,6 +191,69 @@ seasons:
       spring: {POLAR_BEAR: 0.5}
       summer: {POLAR_BEAR: 0.7, WOLF: 0.3}
 
+# Season and weather items from UcucraftItems, dropped when a player kills the mob. Keys are mob slugs
+# (names in lower case with underscores, as in roster.tsv) or "pool:<pool>"; both can apply. Values are the
+# chance per item; tougher mobs (higher difficulty) roll up to twice as often. Needs UcucraftItems.
+item-drops:
+  enabled: true
+  drops:
+    "pool:spring": {umbrella: 0.02, frost_cloth: 0.03}
+    "pool:summer": {straw_hat: 0.03, waterskin: 0.02, linen_shirt: 0.02}
+    "pool:autumn": {almanac: 0.02, frost_cloth: 0.02}
+    "pool:winter": {christmas_hat: 0.02, hand_warmer: 0.02, fur_hood: 0.02}
+    "pool:solar_eclipse": {eclipse_shard: 0.06}
+    "pool:aurora": {aurora_shard: 0.06}
+    "pool:meteor_shower": {meteoric_iron: 0.08}
+    "pool:volcanic_eruption": {pumice: 0.08, obsidian_glass: 0.05}
+    "pool:cold_snap": {fur_hood: 0.03, hand_warmer: 0.03}
+    "pool:heat_wave": {straw_hat: 0.03, waterskin: 0.03}
+    "pool:sandstorm": {waterskin: 0.03, linen_shirt: 0.02}
+    "pool:glacier": {fur_hood: 0.015, fur_coat: 0.01, snowshoes: 0.01}
+    "pool:snowpine": {fur_hood: 0.015, fur_coat: 0.01, snowshoes: 0.01}
+    "pool:dunesea": {linen_shirt: 0.015, waterskin: 0.015}
+    "pool:stormcrown": {storm_glass: 0.01, weather_vane: 0.01}
+    straw_hat_skeleton: {straw_hat: 0.10}
+    harvest_warden: {straw_hat: 0.06, almanac: 0.03, frost_cloth: 0.05}
+    blossom_gardener: {frost_cloth: 0.06, straw_hat: 0.04}
+    scarecrow_drifter: {frost_cloth: 0.05}
+    chanterelle_picker: {almanac: 0.03}
+    sunburnt_beachcomber: {straw_hat: 0.08, linen_shirt: 0.04}
+    heatstroke_wanderer: {waterskin: 0.08}
+    rainpool_wader: {umbrella: 0.06}
+    frostbitten_caroler: {christmas_hat: 0.08, hand_warmer: 0.04, ice_skates: 0.04}
+    yule_sentinel: {christmas_hat: 0.08}
+    snowman_shambler: {christmas_hat: 0.04}
+    snowshoe_hunter: {snowshoes: 0.10, fur_hood: 0.04}
+    whiteout_watcher: {fur_hood: 0.06, snowshoes: 0.04}
+    snowbound_porter: {fur_coat: 0.05, hand_warmer: 0.03}
+    elkhide_walker: {fur_coat: 0.06}
+    pitchwood_trapper: {fur_coat: 0.05, fur_hood: 0.04}
+    charcoal_burner: {hand_warmer: 0.06}
+    kiln_keeper: {hand_warmer: 0.05}
+    rime_lantern: {hand_warmer: 0.04}
+    ice_keel_diver: {ice_skates: 0.04}
+    frostglass_archer: {ice_skates: 0.04}
+    lost_miner: {hobnail_boots: 0.06}
+    frozen_miner: {hobnail_boots: 0.08}
+    calcite_delver: {hobnail_boots: 0.05}
+    cairn_keeper: {hobnail_boots: 0.04}
+    lichen_surveyor: {thermometer: 0.05, hobnail_boots: 0.04}
+    copper_assayer: {thermometer: 0.06}
+    gale_herald: {weather_vane: 0.06, storm_glass: 0.04}
+    floe_admiral: {storm_glass: 0.06}
+    barnacled_pilot: {storm_glass: 0.04}
+    bilge_keeper: {weather_vane: 0.04}
+    sailor_zombie: {storm_glass: 0.03, weather_vane: 0.02}
+    fisher_drowned: {weather_vane: 0.02}
+    scholar_zombie: {almanac: 0.05, thermometer: 0.02}
+    dune_scribe: {almanac: 0.05, waterskin: 0.04}
+    mesa_cartographer: {almanac: 0.04, straw_hat: 0.04}
+    sunspot_observer: {eclipse_shard: 0.08}
+    lost_caravaner: {waterskin: 0.06, linen_shirt: 0.04}
+    sirocco_pilgrim: {linen_shirt: 0.06}
+    thirstbound: {waterskin: 0.06}
+    saltpan_tracker: {straw_hat: 0.04}
+
 # ---------------------------------------------------------------------------
 # Reward tables. Each entry rolls independently by "chance". On a hit it drops
 # its items at the death location (and may also run commands).
