@@ -44,6 +44,7 @@ public final class RegionalVariants implements Listener, Stage {
     private final Moves moves;
     private final Fauna fauna;
     private final Harness harness;
+    private final Seasons seasons;
     private Stables stables;
     private Roster roster;
 
@@ -58,6 +59,8 @@ public final class RegionalVariants implements Listener, Stage {
         voyages = new Voyages(plugin, random, engine, guard, bodies);
         fauna = new Fauna(plugin, bodies, engine, random, identity);
         moves = new Moves(plugin, random, bodies);
+        seasons = new Seasons(plugin, random);
+        new SeasonAnimals(plugin, random, seasons);
         harness = new Harness(bodies, id -> roster.byId.get(id), this::variant, this::land, at -> underground(at, at.getBlock().getBiome().getKey().toString()));
         bodies.lamps(harness::lamps);
         Bukkit.getScheduler().runTaskTimer(plugin, harness, 2, 2);
@@ -141,6 +144,11 @@ public final class RegionalVariants implements Listener, Stage {
                 : roster.event(WorldHooks.events(at), Roster.bloodMoon(mob.getWorld().getFullTime(),
                         config.getInt("blood-moon-every", 3)), type);
         double chance = config.getDouble("event-variant-chance", 0.65);
+        // The season comes after events and before the land: its own roll already decided it.
+        if (options.isEmpty() && !eclipse && !below) {
+            options = seasons.pool(roster, at, type);
+            if (!options.isEmpty()) chance = 1;
+        }
         if (options.isEmpty() && !eclipse) {
             String region = WorldHooks.region(at);
             options = below ? roster.underground(region, biome, at.getBlockY(), type) : roster.regional(region, biome, type);
@@ -150,7 +158,13 @@ public final class RegionalVariants implements Listener, Stage {
         boolean themed = !options.isEmpty() && random.nextDouble() < chance;
         if (!themed) {
             options = eclipse || random.nextDouble() >= config.getDouble("everyday-variant-chance", 0.35) ? List.of() : roster.everyday(type);
-            if (options.isEmpty()) return;
+            if (options.isEmpty()) {
+                // Still an ordinary mob: it may wear something for the season.
+                if (!eclipse) Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (untouched(mob)) seasons.headwear(mob);
+                });
+                return;
+            }
         }
         Variant selected = Roster.pick(options, random);
         // Wait until the original spawn is accepted. Do not cancel natural spawn attempts or retry failed ones.

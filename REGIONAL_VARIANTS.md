@@ -33,6 +33,21 @@ The blood moon is a spawn schedule. It leaves the sky unchanged. By default it r
 
 The 43 themed creepers keep their normal blast damage. Their burst clears the block damage list and adds a short effect only to visible players within four blocks. Other attack traits trigger on damaging hits, including projectiles. The four remaining models serve difficulty extras and swarms. Swarm drops use their own reward table.
 
+## Seasons
+
+UCUCraft Weather's calendar adds a fifth source. Each season has five kinds of its own, drawn like the regional variants. A natural spawn that no event takes rolls `seasons.variant-chance` (12%) for its season's kinds before it rolls for its land. Summer kinds stay where it is at least 10 °C and winter kinds where it is at most 8 °C, so a tropical winter has no snowmen. Change the bands under `seasons.pools`. Caves are never seasonal.
+
+| Season | Kinds |
+|---|---|
+| Spring | Blossom Gardener, Petal Archer, Bloom Creeper, Dew Weaver, Rainpool Wader |
+| Summer | Sunburnt Beachcomber, Sunbleached Archer, Melon Creeper, Firefly Weaver, Heatstroke Wanderer |
+| Autumn | Leafpile Shambler, Jack Lantern Archer, Gourd Creeper, Leaf Litter Spider, Chanterelle Picker |
+| Winter | Snowman Shambler, Frostbitten Caroler, Tinsel Creeper, Frost Lace Spider, Yule Sentinel |
+
+**Headwear.** An ordinary zombie, skeleton, husk, stray, drowned, bogged or zombie villager that keeps its vanilla look may wear something for the season. In autumn 20% wear a carved pumpkin, which never drops. In winter 10% wear a Christmas hat from UCUCraft Items, which drops a quarter of the time. Like any helmet, both keep the undead from burning in daylight. Mobs that already wear a helmet keep it. Without Items there are no hats. Set the item, chance, drop chance and kinds under `seasons.headwear`.
+
+**Animals.** Every 30 seconds each player outdoors by day has a 20% chance that a small group of the season's animals arrives 24 to 48 blocks away, where the biome and ground suit them. Spring brings sheep, cows, pigs, chickens and rabbits, many of them young. Summer brings turtles to beaches, parrots, ocelots and pandas to jungles, bees to flowers and horses to plains. Autumn brings foxes, frogs, mooshrooms and forest pigs. Winter brings wolf packs, foxes, goats, snow rabbits and, below −2 °C, polar bears. Arrivals stop at six of a kind or 30 animals within 48 blocks. They are natural spawns, so they get their land's coat as usual. Out of season some natural spawns do not happen, for example 80% fewer bees and 70% fewer turtles in winter. Everything is under `seasons.animals`.
+
 ## Creatures with a body of their own
 
 35 creatures are not a vanilla mob in other clothes. They replace a share of the natural spawns in their pool and have their own drops and sounds.

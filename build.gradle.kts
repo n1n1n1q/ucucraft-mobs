@@ -26,6 +26,11 @@ dependencies {
     } else {
         compileOnly(files("libs/ucucraft-natural-resources-0.9.0.jar"))
     }
+    if (file("../ucucraft-items").isDirectory) {
+        compileOnly("net.ucucraft:ucucraft-items:0.9.0")
+    } else {
+        compileOnly(files("libs/ucucraft-items-0.9.0.jar"))
+    }
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     // Vectors, for the ship and cannonball arithmetic.
     testImplementation("io.papermc.paper:paper-api:26.4.build.61-alpha")

@@ -34,16 +34,27 @@ class RosterTest {
             assertFalse(roster.options("solar_eclipse",type).isEmpty());
     }
 
+    @Test void seasons() {
+        for (String season : Roster.SEASONS) {
+            for (String type : List.of("ZOMBIE", "SKELETON", "CREEPER", "SPIDER"))
+                assertFalse(roster.season(season, type).isEmpty(), season + " " + type);
+            // A season is chosen by the calendar, never by a running event of the same name.
+            assertTrue(roster.event(List.of(season), false, "ZOMBIE").isEmpty(), season);
+        }
+        assertTrue(roster.season(null, "ZOMBIE").isEmpty());
+        assertTrue(roster.season("winter", "STRAY").stream().anyMatch(v -> v.slug().equals("yule_sentinel")));
+    }
+
     @Test void completeness() {
-        assertEquals(353, roster.byId.size());
+        assertEquals(373, roster.byId.size());
         assertEquals(9, roster.byId.values().stream().filter(Roster.Variant::elemental).count());
         assertEquals(14, roster.byId.values().stream().filter(Roster.Variant::sea).count());
-        assertEquals(48, roster.byId.values().stream().filter(v -> v.species().equals("CREEPER")).count());
+        assertEquals(52, roster.byId.values().stream().filter(v -> v.species().equals("CREEPER")).count());
         for (String pool : List.of("blood_moon","sandstorm","solar_eclipse"))
             assertEquals(pool.equals("blood_moon") ? 17 : 16, roster.byId.values().stream().filter(v -> v.pool().equals(pool) && v.kin() == null).count());
         for (String key : List.of("SkeletalMinion", "SwarmWraith", "InfernalArcher", "VoidStalker"))
             assertTrue(roster.byId.containsKey(key));
-        assertEquals(353, roster.byId.values().stream().map(Roster.Variant::slug).distinct().count());
+        assertEquals(373, roster.byId.values().stream().map(Roster.Variant::slug).distinct().count());
     }
 
     @Test void caves() {

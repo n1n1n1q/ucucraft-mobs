@@ -353,6 +353,35 @@ enderman horns hush Sculk Strider | weight=7 light=10 move=blink
 zombie none hush Gloomgill Newt | role=newt from=zombie,skeleton weight=6 move=pounce,hide light=9
 silverfish none spore Glowcap Sporeling | role=sporeling from=spider,creeper weight=6 move=breath light=11
 
+# Seasons. Weather's calendar picks the pool, and a spawn rolls for it after events and before its land.
+[spring 7ea05a dd7d9a fbe7a0 *]
+zombie brim root Blossom Gardener | move=mend build=stout
+skeleton sprout mark Petal Archer | move=volley build=thin
+creeper sprout spore Bloom Creeper
+spider wings slow Dew Weaver | move=web
+drowned brim slow Rainpool Wader | build=plain
+
+[summer e0b04a 3f8fb5 fff0a0 *]
+zombie brim ember Sunburnt Beachcomber | move=lunge
+skeleton hood dust Sunbleached Archer | move=volley build=thin
+creeper none bulky Melon Creeper
+spider honey mark Firefly Weaver | light=9 move=pounce
+husk hood drain Heatstroke Wanderer | build=gaunt
+
+[autumn c45a22 6a3c1c f2b14a *]
+zombie sprout root Leafpile Shambler | move=spin build=broad
+skeleton lantern mark Jack Lantern Archer | light=12 move=volley
+creeper none bulky Gourd Creeper
+spider wings hush Leaf Litter Spider | move=pounce
+skeleton hood spore Chanterelle Picker | build=thin
+
+[winter 2a623b a52626 f2f7fb *]
+zombie none frost Snowman Shambler | move=hurl build=stout
+skeleton lantern frost Frostbitten Caroler | build=thin light=11
+creeper crown mark Tinsel Creeper | light=8 flare=12
+spider crystal slow Frost Lace Spider | move=web
+stray hood frost Yule Sentinel | move=volley
+
 # Ordinary mobs in different clothes. They keep the health, damage, drops and habits of the mob they replace.
 [everyday 43468f 2f9391 e8dfc6 +any]
 zombie none plain Plaid Zombie | role=plain build=broad

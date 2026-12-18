@@ -28,6 +28,9 @@ dependencies:
     Countries:
       required: false
       load: BEFORE
+    UcucraftItems:
+      required: false
+      load: BEFORE
 
 permissions:
   ucucraft.mobs.admin:

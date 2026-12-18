@@ -1,6 +1,6 @@
 # Sundered Sea bestiary
 
-353 mobs and 405 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/mobs test <ID>` to inspect one in game and `/mobs test act` to play its clips.
+373 mobs and 425 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/mobs test <ID>` to inspect one in game and `/mobs test act` to play its clips.
 
 Land pools use map regions and fall back to local biomes. Event pools take priority. Effects trigger on a successful hit against a player, including arrows. Creepers affect players within four blocks when they burst. Their bursts leave terrain intact.
 
@@ -540,6 +540,54 @@ Below Y 0
 | Sculk Strider | Enderman | Darkness for 3s | Appears behind its target | 10 | `sea_sculk_strider` |
 | Gloomgill Newt | Newtfolk (zombie, skeleton spawns) | Darkness for 3s | Crouches and leaps. Waits without moving until someone comes close | 9 | `sea_gloomgill_newt` |
 | Glowcap Sporeling | Sporeling (spider, creeper spawns) | Poison for 3s | Breathes out a cloud in front of it | 11 | `sea_glowcap_sporeling` |
+
+## Spring
+
+Event
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Blossom Gardener | Zombie | Slowness III for 1s | Heals nearby monsters |  | `sea_blossom_gardener` |
+| Petal Archer | Skeleton | Glowing for 6s | Looses a fan of shots |  | `sea_petal_archer` |
+| Bloom Creeper | Creeper | Poison for 3s |  |  | `sea_bloom_creeper` |
+| Dew Weaver | Spider | Slowness for 3s | Shoots a web that holds its target in place |  | `sea_dew_weaver` |
+| Rainpool Wader | Drowned | Slowness for 3s |  |  | `sea_rainpool_wader` |
+
+## Summer
+
+Event
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Sunburnt Beachcomber | Zombie | Burns for 2s | Thrusts forward and reaches four blocks |  | `sea_sunburnt_beachcomber` |
+| Sunbleached Archer | Skeleton | Blindness for 2s | Looses a fan of shots |  | `sea_sunbleached_archer` |
+| Melon Creeper | Creeper | 35% more health, 12% slower |  |  | `sea_melon_creeper` |
+| Firefly Weaver | Spider | Glowing for 6s | Crouches and leaps | 9 | `sea_firefly_weaver` |
+| Heatstroke Wanderer | Husk | Weakness for 4s |  |  | `sea_heatstroke_wanderer` |
+
+## Autumn
+
+Event
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Leafpile Shambler | Zombie | Slowness III for 1s | Spins with its arms out |  | `sea_leafpile_shambler` |
+| Jack Lantern Archer | Skeleton | Glowing for 6s | Looses a fan of shots | 12 | `sea_jack_lantern_archer` |
+| Gourd Creeper | Creeper | 35% more health, 12% slower |  |  | `sea_gourd_creeper` |
+| Leaf Litter Spider | Spider | Darkness for 3s | Crouches and leaps |  | `sea_leaf_litter_spider` |
+| Chanterelle Picker | Skeleton | Poison for 3s |  |  | `sea_chanterelle_picker` |
+
+## Winter
+
+Event
+
+| Mob | Body | Trait | Special moves | Light | BetterMob ID |
+|---|---|---|---|---|---|
+| Snowman Shambler | Zombie | Freezing and a 2s chill | Throws a heavy block |  | `sea_snowman_shambler` |
+| Frostbitten Caroler | Skeleton | Freezing and a 2s chill |  | 11 | `sea_frostbitten_caroler` |
+| Tinsel Creeper | Creeper | Glowing for 6s |  | 8 | `sea_tinsel_creeper` |
+| Frost Lace Spider | Spider | Slowness for 3s | Shoots a web that holds its target in place |  | `sea_frost_lace_spider` |
+| Yule Sentinel | Stray | Freezing and a 2s chill | Looses a fan of shots |  | `sea_yule_sentinel` |
 
 ## Everyday
 

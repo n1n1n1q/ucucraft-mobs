@@ -1,6 +1,6 @@
 # UCUCraft Mobs
 
-[Browse the 353 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
+[Browse the 373 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
 
 Targets Paper 26.4 build 61 and Java 25. BetterMob manages the native Minecraft mobs. UCUCraft puts a full animated BetterModel body over each one, hides the vanilla body, selects pools, applies combat traits, steers sea creatures, sends pirate ships, scales difficulty and runs swarms.
 
@@ -62,14 +62,14 @@ root=$PWD
 ## Install on a staging server
 
 1. With Paper stopped, back up existing plugin data. Install `libs/bettermob-1.3.0.jar`, `libs/bettermodel-3.9.0-paper.jar` and `build/libs/ucucraft-mobs-0.9.0.jar` in `plugins/`. Replace any older UCUCraft Mobs jar. MythicMobs is no longer required. Other plugins may still depend on it.
-2. Extract `build/sea/sea-content.zip` **inside** `plugins/`. This provides `BetterMob/mobs/sea.yml` and `BetterModel/models/sea_*.bbmodel`. Install Weather for local events, Natural Resources for the authored map and Countries for the era metric.
+2. Extract `build/sea/sea-content.zip` **inside** `plugins/`. This provides `BetterMob/mobs/sea.yml` and `BetterModel/models/sea_*.bbmodel`. Install Weather for local events and seasons, Natural Resources for the authored map, Countries for the era metric and Items for the Christmas hat.
 3. Start Paper. Check model loading and run `/bmob validate`. Distribute BetterModel's generated client pack (default `plugins/BetterModel/build.zip`) alongside the existing Items and Weather packs. The server content archive contains editable model sources and YAML. Clients need the generated resource pack.
 4. Check `/bmob spawn sea_thistle_creeper`, `/bmob spawn sea_corona_witness` and `/bmob spawn sea_orbit_weaver` on a test world. Verify movement, despawning, normal loot, and model restoration after unloading a chunk. Run `/climate event start sandstorm` and compare players inside and outside its radius. Test eclipse mobs at totality. The blood moon fallback is active at full time 589000 with the defaults.
 5. Existing `config.yml` and `variants.yml` files are preserved. Set new chances and the calendar interval as needed. The old mask rows and swarm level are unused. The four stock encounter IDs still work. Port any additional custom encounter IDs to BetterMob before switching. Previously saved mask mobs retain their loot tags and lose their cosmetic helmets.
 
 ## Authoring
 
-Edit [roster.txt](roster.txt) for traits, weights and spawn pools. An asterisk marks an event pool, a tilde marks open water, a caret marks caves, `+any` marks everyday clothes, and a dash marks encounter-only definitions. Add a drawing function with the same slug in `art/`. [MOB_DESIGN.md](MOB_DESIGN.md) has the requirements and the steps. [variants.yml](src/main/resources/variants.yml) controls biome fallbacks and regional finds.
+Edit [roster.txt](roster.txt) for traits, weights and spawn pools. An asterisk marks an event pool (the pools named `spring`, `summer`, `autumn` and `winter` follow Weather's calendar instead), a tilde marks open water, a caret marks caves, `+any` marks everyday clothes, and a dash marks encounter-only definitions. Add a drawing function with the same slug in `art/`. [MOB_DESIGN.md](MOB_DESIGN.md) has the requirements and the steps. [variants.yml](src/main/resources/variants.yml) controls biome fallbacks and regional finds.
 
 Pirate ships are drawn in [ships/sloop.txt](src/main/resources/ships/sloop.txt) and `ships/brig.txt` as stretched blocks, invisible colliders, guns and crew stations. The header of the sloop explains the format. A copy in `plugins/UcucraftMobs/ships/` overrides the bundled drawing and is read again for every raid, so a ship can be changed without a restart.
 

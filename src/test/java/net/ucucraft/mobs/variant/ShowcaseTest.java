@@ -9,9 +9,9 @@ class ShowcaseTest {
             getClass().getResourceAsStream("/head-profiles.tsv"));
 
     @Test void navigation() {
-        assertEquals(353, index.models.size());
+        assertEquals(373, index.models.size());
         assertEquals(89, index.heads.size());
-        assertEquals(353, index.models.stream().map(ShowcaseIndex.Entry::model).distinct().count());
+        assertEquals(373, index.models.stream().map(ShowcaseIndex.Entry::model).distinct().count());
         assertTrue(index.models.stream().allMatch(e -> e.model().startsWith("sea_")));
         assertTrue(index.heads.stream().allMatch(e -> e.model() == null));
         for (var pool : List.of(index.models, index.heads)) {

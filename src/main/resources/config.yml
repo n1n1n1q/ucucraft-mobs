@@ -126,6 +126,71 @@ events:
     reward-table: swarm
     announce: true
 
+# Seasons, from UCUCraft Weather's calendar. Without Weather nothing here happens.
+seasons:
+  enabled: true
+  # A natural spawn not taken by an event rolls this for its season's own kinds, before its land's.
+  variant-chance: 0.12
+  # Where a season's kinds appear: felt temperature in °C, so a tropical winter has no snowmen.
+  pools:
+    summer: {min-temperature: 10}
+    winter: {max-temperature: 8}
+  # Ordinary zombies and skeletons that stay in vanilla clothes may wear something for the season.
+  # item is a vanilla material or a UCUCraft Items id; drop-chance is the vanilla helmet drop chance.
+  headwear:
+    autumn:
+      item: carved_pumpkin
+      chance: 0.2
+      drop-chance: 0.0
+      types: [ZOMBIE, SKELETON, HUSK, STRAY, DROWNED, BOGGED, ZOMBIE_VILLAGER]
+    winter:
+      item: christmas_hat
+      chance: 0.1
+      drop-chance: 0.25
+      types: [ZOMBIE, SKELETON, HUSK, STRAY, DROWNED, BOGGED, ZOMBIE_VILLAGER]
+  # Animals of the season arrive in small groups near players outdoors. biomes match parts of the
+  # biome name; ground is grass, sand or any; babies is the share born this year.
+  animals:
+    enabled: true
+    interval-seconds: 30
+    chance: 0.2            # per player per interval
+    distance: [24, 48]     # blocks from the player
+    daylight-only: true
+    count-radius: 48
+    max-nearby: 6          # of the same kind within count-radius
+    max-animals: 30        # of any kind within count-radius
+    spring:
+      - {type: SHEEP, weight: 3, group: [2, 4], babies: 0.4, ground: grass, biomes: [plains, meadow, forest, taiga, savanna]}
+      - {type: COW, weight: 2, group: [2, 3], babies: 0.4, ground: grass, biomes: [plains, meadow, forest, taiga, savanna]}
+      - {type: PIG, weight: 2, group: [2, 3], babies: 0.4, ground: grass, biomes: [plains, meadow, forest]}
+      - {type: CHICKEN, weight: 2, group: [2, 4], babies: 0.5, ground: grass, biomes: [plains, meadow, forest, jungle]}
+      - {type: RABBIT, weight: 3, group: [2, 4], babies: 0.5, biomes: [plains, meadow, forest, desert, snowy, taiga, grove]}
+    summer:
+      - {type: TURTLE, weight: 3, group: [1, 3], ground: sand, biomes: [beach]}
+      - {type: PARROT, weight: 2, group: [1, 3], biomes: [jungle]}
+      - {type: OCELOT, weight: 1, group: [1, 1], ground: grass, biomes: [jungle]}
+      - {type: PANDA, weight: 1, group: [1, 2], ground: grass, biomes: [bamboo, jungle]}
+      - {type: BEE, weight: 2, group: [1, 3], biomes: [flower, meadow, plains, sunflower]}
+      - {type: HORSE, weight: 1, group: [2, 4], babies: 0.3, ground: grass, biomes: [plains, savanna]}
+    autumn:
+      - {type: FOX, weight: 3, group: [1, 2], biomes: [taiga, grove, forest]}
+      - {type: FROG, weight: 2, group: [2, 4], biomes: [swamp, mangrove]}
+      - {type: MOOSHROOM, weight: 2, group: [2, 3], biomes: [mushroom]}
+      - {type: PIG, weight: 1, group: [2, 3], ground: grass, biomes: [forest, dark_forest]}
+      - {type: RABBIT, weight: 1, group: [1, 3], biomes: [forest, taiga, meadow]}
+    winter:
+      - {type: WOLF, weight: 3, group: [2, 4], biomes: [taiga, snowy, grove, forest]}
+      - {type: FOX, weight: 2, group: [1, 2], biomes: [snowy, taiga, grove]}
+      - {type: POLAR_BEAR, weight: 1, group: [1, 2], max-temperature: -2, biomes: [frozen, ice, snowy]}
+      - {type: GOAT, weight: 1, group: [1, 3], biomes: [slopes, peaks, grove]}
+      - {type: RABBIT, weight: 1, group: [1, 3], biomes: [snowy, grove]}
+    # Out of season some natural spawns do not happen: share of NATURAL spawns cancelled.
+    fewer:
+      winter: {BEE: 0.8, TURTLE: 0.7, FROG: 0.7, PARROT: 0.5, OCELOT: 0.5, PANDA: 0.5}
+      autumn: {TURTLE: 0.4, BEE: 0.3}
+      spring: {POLAR_BEAR: 0.5}
+      summer: {POLAR_BEAR: 0.7, WOLF: 0.3}
+
 # ---------------------------------------------------------------------------
 # Reward tables. Each entry rolls independently by "chance". On a hit it drops
 # its items at the death location (and may also run commands).

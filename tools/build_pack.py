@@ -131,12 +131,14 @@ PEOPLE = dict(
     # Events call up all sorts.
     solar_eclipse=(.98, 1.08), blood_moon=(.94, 1.09), volcanic_eruption=(.95, 1.04), meteor_shower=(.94, 1.04), earthquake=(.95, 1.06),
     everyday=(.94, 1.06), encounters=(1., 1.),
+    spring=(.95, 1.05), summer=(.96, 1.06), autumn=(.95, 1.06), winter=(1., 1.09),
 )
 # Cold-blooded crawlers go the other way: warm damp air grows giants, and frost keeps them small.
 CRAWLERS = dict(
     verdhollow=(1.02, 1.18), blackmere=(.98, 1.12), lush_caves=(.98, 1.1), westwood=(.98, 1.1), wreckers=(.94, 1.1), dunesea=(.94, 1.06), sandstorm=(.94, 1.08), aurum=(.96, 1.1),
     glacier=(.82, .92), snowpine=(.82, .93), stormcrown=(.84, .95), ice_caves=(.84, .94), caves=(.86, 1.02), the_deep=(.96, 1.12), dripstone_caves=(.88, 1.), sulfur_caves=(.86, .98),
     earthquake=(.98, 1.12), everyday=(.82, 1.06), black_sails=(.92, 1.06),
+    spring=(.9, 1.04), summer=(.94, 1.08), autumn=(.92, 1.06), winter=(.84, .96),
 )
 ONES = dict(captain_blacktide=(1.16, 1.16), broadside_hermit=(1., 1.), boulder_golem=(1., 1.1), crystal_golem=(.97, 1.06), magma_golem=(1., 1.1), cave_golem=(.94, 1.04))
 
@@ -157,7 +159,7 @@ def stature(pool, species, role, slug):
     return (min(low, .98), min(high, 1.06)) if species == 'enderman' else (low, high)
 
 
-COLD = {'glacier', 'snowpine', 'shiverfjord', 'cold_snap', 'aurora', 'ice_caves'}
+COLD = {'glacier', 'snowpine', 'shiverfjord', 'cold_snap', 'aurora', 'ice_caves', 'winter'}
 LEAN = {'dunesea', 'sandstorm', 'heat_wave', 'solar_eclipse'}
 BUILDS = dict(zombie=('stout', 'broad', 'gaunt'), skeleton=('heavy', 'thin'))
 

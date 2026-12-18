@@ -52,6 +52,8 @@ final class Roster {
         boolean plain() { return role.equals("plain"); }
         boolean voiced() { return kin() != null; }
     }
+    /** Pools that Weather's calendar selects rather than a running event. */
+    static final Set<String> SEASONS = Set.of("spring", "summer", "autumn", "winter");
     private record Key(String pool, String species) {}
     private final Map<Key, List<Variant>> pools = new HashMap<>();
     private final Map<String, String> regions = new HashMap<>();
@@ -96,7 +98,7 @@ final class Roster {
                     species.add(replaced);
                     pools.computeIfAbsent(new Key(v.pool(), replaced), k -> new ArrayList<>()).add(v);
                 }
-                if (row[2].equals("*")) events.add(v.pool());
+                if (row[2].equals("*")) { if (!SEASONS.contains(v.pool())) events.add(v.pool()); }
                 else if (row[2].startsWith("^")) caves.put(row[2].substring(1), v.pool());
                 else for (String region : row[2].split(",")) regions.put(region, v.pool());
             }
@@ -165,6 +167,11 @@ final class Roster {
         int roll = random.nextInt(options.stream().mapToInt(Variant::weight).sum());
         for (Variant v : options) if ((roll -= v.weight()) < 0) return v;
         throw new IllegalStateException("empty weights");
+    }
+
+    /** The season's own kinds for this species, empty when the season has no pool. */
+    List<Variant> season(String season, String type) {
+        return season == null ? List.of() : options(season, type);
     }
 
     List<Variant> event(Collection<String> active, boolean moon, String type) {
