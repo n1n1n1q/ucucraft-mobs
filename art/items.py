@@ -432,6 +432,9 @@ def held_display(low, high, gem=False):
     }
 
 
+HAT_SCALE = 1.15
+
+
 def head_display(low, high, sink=0.):
     """sink: how far the hat is pulled down over a player's head, in model units (1.6 per head pixel)."""
     return {
@@ -442,7 +445,9 @@ def head_display(low, high, sink=0.):
         'thirdperson_lefthand': dict(rotation=[0, 0, 0], translation=[0, 0, 0], scale=[.4] * 3),
         'firstperson_righthand': dict(rotation=[0, -30, 0], translation=[0, 0, 0], scale=[.35] * 3),
         'firstperson_lefthand': dict(rotation=[0, 30, 0], translation=[0, 0, 0], scale=[.35] * 3),
-        'head': dict(translation=[0, -sink, 0]),
+        # Scaled about the head's centre to clear the skin's outer layer, which is the head grown
+        # half a pixel on every side (9/8), with a little to spare so the hair never shows through.
+        'head': dict(translation=[0, -sink, 0], scale=[HAT_SCALE] * 3),
     }
 
 
