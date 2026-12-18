@@ -55,6 +55,8 @@ public final class MobTags {
     /** How a scaled mob came to exist, so cascading extra-spawns stay bounded. */
     public enum Origin {
         NATURAL,
+        VARIANT,
+        TEST,
         EXTRA,
         SWARM
     }

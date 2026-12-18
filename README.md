@@ -1,7 +1,140 @@
 # UCUCraft Mobs
 
-Biome-specific mob variants, regional loot, and MythicMobs encounters scaled to country era and equipped gear.
+[Browse the 353 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
 
-Targets Paper 26.4 and Java 25. Build from this checkout with `sh gradlew build`.
+Targets Paper 26.4 build 61 and Java 25. BetterMob manages the native Minecraft mobs. UCUCraft puts a full animated BetterModel body over each one, hides the vanilla body, selects pools, applies combat traits, steers sea creatures, sends pirate ships, scales difficulty and runs swarms.
 
-[Regional variants and field guide](REGIONAL_VARIANTS.md)
+## Visual design
+
+Every mob starts from the proportions of its vanilla counterpart and gets its own opaque, hand-shaded texture, in the way a husk differs from a zombie. Regional materials, headwear, tools and growths then change the outline. The [Creeper Overhaul gallery](https://modrinth.com/mod/creeper-overhaul/gallery) was the quality reference. All geometry and pixels here are original and drawn by the code in [art](art). No mod or Minecraft assets are included.
+
+| File | Contents |
+|---|---|
+| `art/paint.py`, `art/kit.py`, `art/parts.py` | Palettes, materials, shading and reusable props |
+| `art/rigs.py`, `art/creatures.py` | Skeletons and animations for land mobs, elementals and sea life |
+| `art/bodies.py` | Crab, enderman and salamander |
+| `art/beasts.py`, `art/beasts2.py` | 12 bodies that follow no vanilla mob |
+| `art/moves.py`, `art/poses.py` | Special moves for every body |
+| `art/arrivals.py` | Spawn and chase clips |
+| `art/mobs_a.py` to `art/mobs_j.py` | One function per mob |
+| `art/sheet.py` | Contact sheets for checking models without the game |
+| `art/guide.html` | Template for the interactive field guide |
+
+Clips are spawn, idle, walk, chase, aggro, carry, swim, attack, shoot, swell, leap, graze, hurt and death, where they apply, and one or two for each special move. Walk speed follows real ground speed. BetterModel plays the death clip and then removes the model. `Bodies.death` must clear every other clip first, because a clip with higher priority would hide it and leave the model standing.
+
+Mobs with lanterns, flames or crystals light up their surroundings. Each player with the pack is sent invisible light blocks that follow the mob. The world itself does not change, so light levels for spawning stay the same. Set `mob-light` to false to turn this off.
+
+A player who has not loaded the client pack sees the vanilla mob. This needs `model-pack.url` to be set, because it is how the plugin knows that a pack exists.
+
+### Hidden mobs
+
+The client still draws some parts of an invisible mob, so a few species stand in for others.
+
+- Spiders are scaled to 0.86 of their model so their glowing eyes sit inside the new head.
+- Endermen are scaled to 0.96 of it for the same reason.
+- Crabs replace spiders but run on a silverfish, which has no glowing eyes.
+- Elementals run on a stray. Its arrows become thrown sand, ice, embers and so on.
+- Salamanders, the Bilge Rat and the hermit crabs also run on a silverfish.
+- Newts and golems run on a zombie, borers, harpies, imps and snappers on a husk, and the other creatures with a body of their own on a silverfish. `Kin.java` has the list.
+- Sea creatures run on a dolphin, cod, turtle or parrot with its AI off. `Voyages.java` steers them.
+
+## Build
+
+Use Python 3.10+ and JDK 25. Drawing the models also needs numpy and Pillow. From this checkout run the following commands.
+
+```sh
+python3 -m venv build/art-python && build/art-python/bin/pip install -r art/requirements.txt
+export ART_PYTHON="$PWD/build/art-python/bin/python"
+sh tools/build_engines.sh
+sh gradlew build
+python3 tools/test_content.py
+```
+
+The engine script checks out [BetterMob d92cdd6](https://github.com/HyperGaming99/bettermob/tree/d92cdd670c5302db770e5b4f011e904461d143a9) and [BetterModel ef208f2](https://github.com/toxicity188/BetterModel/tree/ef208f2025e3d0ebf0277e9b4369fb8bedf977b6) under `build/upstream`. The included Paper 26.4 patch uses Cloud's asynchronous completion fallback when the legacy argument registry is absent. Gradle resolves JDK 21 for older Paper remappers. The BetterMob compiler targets Java 21 using JDK 25. Keep the resulting two jars in `libs/`. The project uses sibling Countries, Weather and Natural Resources builds or the matching compile-only jars named in [build.gradle.kts](build.gradle.kts). Pirate ships also need `BlockShips-0.0.19-ucucraft.1.jar` and `defCoreLib-0.5.0.jar` in `libs/` to compile. On the server both are optional. Without them no pirate ships sail and everything else works.
+
+To verify geometry, head rotation tags and required clips in BetterModel's strict parser with a stub platform, run this after building both repositories.
+
+```sh
+root=$PWD
+(cd build/upstream/BetterModel && sh gradlew --no-configuration-cache -I "$root/tools/check.gradle" -PseaRoot="$root" :bettermodel-api:verifySea)
+```
+
+## Install on a staging server
+
+1. With Paper stopped, back up existing plugin data. Install `libs/bettermob-1.3.0.jar`, `libs/bettermodel-3.9.0-paper.jar` and `build/libs/ucucraft-mobs-0.9.0.jar` in `plugins/`. Replace any older UCUCraft Mobs jar. MythicMobs is no longer required. Other plugins may still depend on it.
+2. Extract `build/sea/sea-content.zip` **inside** `plugins/`. This provides `BetterMob/mobs/sea.yml` and `BetterModel/models/sea_*.bbmodel`. Install Weather for local events, Natural Resources for the authored map and Countries for the era metric.
+3. Start Paper. Check model loading and run `/bmob validate`. Distribute BetterModel's generated client pack (default `plugins/BetterModel/build.zip`) alongside the existing Items and Weather packs. The server content archive contains editable model sources and YAML. Clients need the generated resource pack.
+4. Check `/bmob spawn sea_thistle_creeper`, `/bmob spawn sea_corona_witness` and `/bmob spawn sea_orbit_weaver` on a test world. Verify movement, despawning, normal loot, and model restoration after unloading a chunk. Run `/climate event start sandstorm` and compare players inside and outside its radius. Test eclipse mobs at totality. The blood moon fallback is active at full time 589000 with the defaults.
+5. Existing `config.yml` and `variants.yml` files are preserved. Set new chances and the calendar interval as needed. The old mask rows and swarm level are unused. The four stock encounter IDs still work. Port any additional custom encounter IDs to BetterMob before switching. Previously saved mask mobs retain their loot tags and lose their cosmetic helmets.
+
+## Authoring
+
+Edit [roster.txt](roster.txt) for traits, weights and spawn pools. An asterisk marks an event pool, a tilde marks open water, a caret marks caves, `+any` marks everyday clothes, and a dash marks encounter-only definitions. Add a drawing function with the same slug in `art/`. [MOB_DESIGN.md](MOB_DESIGN.md) has the requirements and the steps. [variants.yml](src/main/resources/variants.yml) controls biome fallbacks and regional finds.
+
+Pirate ships are drawn in [ships/sloop.txt](src/main/resources/ships/sloop.txt) and `ships/brig.txt` as stretched blocks, invisible colliders, guns and crew stations. The header of the sloop explains the format. A copy in `plugins/UcucraftMobs/ships/` overrides the bundled drawing and is read again for every raid, so a ship can be changed without a restart.
+
+`$ART_PYTHON art/build.py` redraws everything into `build/sea`, including `field-guide.html`. Copy `build/sea/BESTIARY.md` here and rebuild the plugin. The guide shows the real models, textures and clips and works offline.
+
+The generated YAML leaves `Model` explicitly empty. Omitting it defaults to the mob ID and BetterMob then attaches a second body. Deploy the plugin, YAML, models and new client pack together.
+
+### Skin research and import
+
+[Tschipcraft's More Mobs](https://github.com/Tschipcraft/more_mobs/tree/99d37989006c9cfed3f3bf0efb113e3ca6d6b540) uses texture properties on player heads. Scanning all function trees and deduplicating by texture hash found 89 skins. They comprise 27 skeletons, 16 zombies, 14 drowned, 13 wither skeletons, seven husks, three strays, three evokers, two piglins, two pillagers and two vindicators. The source comments link to Minecraft Heads where available. The [pack license](https://github.com/Tschipcraft/more_mobs/blob/99d37989006c9cfed3f3bf0efb113e3ca6d6b540/LICENSE) calls for permission for reuse in another project. No third-party skin pixels are bundled.
+
+```sh
+python3 tools/skins.py /path/to/more_mobs build/skin-index.csv
+python3 tools/skins.py /path/to/more_mobs /path/to/authorized-pngs build/profile-models.zip
+```
+
+The first command indexes the function path, source credit and texture URL, without downloading any skins. The second takes supplied 64×64 PNGs named by texture hash and makes separate models with inner and outer head layers. It requires the full set and leaves live pools untouched.
+
+## Testing in game
+
+Operators, or players with `ucucraft.mobs.admin.test`, can stand on flat ground and use `/mobs test`. Each tester gets one temporary mob at a time.
+
+| Command | Action |
+|---|---|
+| `/mobs test auto` | Show all 347 in order for six seconds each. Stay facing an open spot. |
+| `/mobs test 87` | Jump to a number from 1 to 347. |
+| `/mobs test sea_totality_creeper` | View an ID directly. Use Tab for suggestions. |
+| `/mobs test next` or `/mobs test prev` | Step through the current models or heads. |
+| `/mobs test live` | Replace the current model with an active version seven blocks ahead. Use an isolated test area. |
+| `/mobs test skin 1` | Browse 89 head references using vanilla player profiles on invisible stands. Clients fetch the textures from Mojang. |
+| `/mobs test act attack` | Play one clip on your exhibit. Use Tab for the clips. |
+| `/mobs test clear` | Stop the cycle and remove your exhibit. |
+| `/mobs test check` | Count loaded definitions with available models. Works from console. |
+| `mobs test verify` | Empty server console only. Briefly spawn and remove one test mob per tick above world spawn. Check the server log for the visibility result. |
+| `/mobs test pack` | Request the configured client pack again. |
+| `/mobs pirates <ship or fleet>` | Call pirates while you stand on or sit in a BlockShips vessel at sea. Tab lists the names. |
+| `/mobs mounts <animal>` | Spawn a wild animal to ride. `tame`, `saddle` and `chest` act on the nearest one, `clear` removes wild ones. |
+| `/mobs pirates info` or `/mobs pirates clear` | List or remove pirate ships. Both work from console. |
+
+Single previews expire after two minutes. Leaving or changing worlds clears your test. Test mobs cannot drop loot or roll difficulty companions. Live mobs can damage players. The 89 player heads are preview-only, separate from the 347 models.
+
+To send the BetterModel pack on join, publish the generated client ZIP and set `model-pack.url` and `model-pack.sha1` in UcucraftMobs/config.yml. Run `/mobs reload` after updating them. Use a new URL and SHA-1 whenever the generated pack changes.
+
+## Commands
+
+`/mobs` is admin only. With no arguments it shows the help.
+
+| Command | Effect |
+|---|---|
+| `/mobs help` | List the commands |
+| `/mobs info` | Local difficulty, tier and your score where you stand |
+| `/mobs swarm` | Force a swarm on your player cluster |
+| `/mobs test …`, `/mobs pirates …`, `/mobs mounts …` | Test tools, see [Testing in game](#testing-in-game) |
+| `/mobs reload` | Reload the configuration and language |
+
+## Permissions
+
+| Permission | Default | Grants |
+|---|---|---|
+| `ucucraft.mobs.admin` | op | Every `/mobs` command (parent of the nodes below) |
+| `ucucraft.mobs.admin.info` | op | `/mobs info` |
+| `ucucraft.mobs.admin.swarm` | op | `/mobs swarm` |
+| `ucucraft.mobs.admin.test` | op | `/mobs test`, `/mobs pirates`, `/mobs mounts` |
+| `ucucraft.mobs.admin.reload` | op | `/mobs reload` |
+
+## Messages
+
+Chat messages use the `[Mobs]` prefix in red (`[Моби]` in Ukrainian); swarm and pirate news is broadcast in chat. A pirate raid shows a boss bar to players near it, which the [plugin conventions](https://github.com/n1n1n1q/ucucraft-map/blob/main/CONVENTIONS.md) reserve for raids. The model showcase under `/mobs test` prints English-only diagnostics, the conventions' exception for admin tools. `lang/en.yml` and `lang/uk.yml` hold the rest; pick one with `language` in `config.yml`. New keys are added to an existing file on startup and edited values are kept.

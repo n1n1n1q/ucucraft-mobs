@@ -7,16 +7,19 @@ import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.ucucraft.mobs.companion.Stables;
 import net.ucucraft.mobs.difficulty.DifficultyService;
 import net.ucucraft.mobs.difficulty.DifficultyTier;
 import net.ucucraft.mobs.lang.LangManager;
 import net.ucucraft.mobs.lang.Msg;
+import net.ucucraft.mobs.pirate.Pirates;
 import net.ucucraft.mobs.swarm.SwarmService;
+import net.ucucraft.mobs.variant.MobShowcase;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /ucmobs reload|info|swarm}. */
+/** {@code /mobs reload|info|swarm|test|pirates|mounts}. */
 @SuppressWarnings("UnstableApiUsage")
 public final class MobsCommand implements BasicCommand {
 
@@ -24,22 +27,43 @@ public final class MobsCommand implements BasicCommand {
     private final DifficultyService difficulty;
     private final SwarmService swarm;
     private final Runnable reload;
+    private final MobShowcase showcase;
+    /** Null without BlockShips. */
+    private final Pirates pirates;
+    private final Stables stables;
 
-    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, Runnable reload) {
+    public MobsCommand(LangManager lang, DifficultyService difficulty, SwarmService swarm, MobShowcase showcase, Pirates pirates, Stables stables, Runnable reload) {
         this.lang = lang;
         this.difficulty = difficulty;
         this.swarm = swarm;
         this.reload = reload;
+        this.showcase = showcase;
+        this.pirates = pirates;
+        this.stables = stables;
     }
 
     @Override
     public void execute(@NotNull CommandSourceStack source, @NotNull String[] args) {
         CommandSender sender = source.getSender();
-        String sub = args.length == 0 ? "" : args[0].toLowerCase();
+        String sub = args.length == 0 ? "help" : args[0].toLowerCase();
         switch (sub) {
+            case "help" -> help(sender);
             case "reload" -> reload(sender);
             case "info" -> info(sender);
             case "swarm" -> swarm(sender);
+            case "test" -> {
+                if (sender.hasPermission("ucucraft.mobs.admin.test")) showcase.execute(sender, args, lang);
+                else lang.send(sender, Msg.NO_PERMISSION);
+            }
+            case "pirates" -> {
+                if (!sender.hasPermission("ucucraft.mobs.admin.test")) lang.send(sender, Msg.NO_PERMISSION);
+                else if (pirates == null) lang.send(sender, Msg.PIRATES_OFF);
+                else pirates.command(sender, args);
+            }
+            case "mounts" -> {
+                if (sender.hasPermission("ucucraft.mobs.admin.test")) stables.command(sender, args);
+                else lang.send(sender, Msg.NO_PERMISSION);
+            }
             default -> lang.send(sender, Msg.UNKNOWN_COMMAND);
         }
     }
@@ -48,18 +72,41 @@ public final class MobsCommand implements BasicCommand {
     public @NotNull java.util.Collection<String> suggest(@NotNull CommandSourceStack source, @NotNull String[] args) {
         if (args.length <= 1) {
             String prefix = args.length == 0 ? "" : args[0].toLowerCase();
-            return Stream.of("reload", "info", "swarm").filter(s -> s.startsWith(prefix)).toList();
+            return Stream.of("help", "info", "swarm", "test", "pirates", "mounts", "reload")
+                    .filter(s -> !List.of("test", "pirates", "mounts").contains(s) || source.getSender().hasPermission("ucucraft.mobs.admin.test"))
+                    .filter(s -> s.startsWith(prefix)).toList();
+        }
+        if (args[0].equalsIgnoreCase("test") && source.getSender().hasPermission("ucucraft.mobs.admin.test")) {
+            return showcase.suggest(args);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("pirates") && source.getSender().hasPermission("ucucraft.mobs.admin.test")) {
+            return Stream.concat(Pirates.KINDS.stream(), source.getSender().isOp() ? Stream.of("info", "clear", "win") : Stream.of("info", "clear")).filter(s -> s.startsWith(args[1].toLowerCase())).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("mounts") && source.getSender().hasPermission("ucucraft.mobs.admin.test")) {
+            return Stream.concat(stables.kinds().stream(), Stables.ORDERS.stream()).filter(s -> s.startsWith(args[1].toLowerCase())).toList();
         }
         return List.of();
     }
 
     @Override
     public boolean canUse(@NotNull CommandSender sender) {
-        return sender.hasPermission("mobs.command");
+        return sender.hasPermission("ucucraft.mobs.admin");
+    }
+
+    private void help(CommandSender sender) {
+        lang.send(sender, Msg.HELP_HEADER);
+        lang.sendRaw(sender, Msg.HELP_INFO);
+        lang.sendRaw(sender, Msg.HELP_SWARM);
+        if (sender.hasPermission("ucucraft.mobs.admin.test")) {
+            lang.sendRaw(sender, Msg.HELP_TEST);
+            lang.sendRaw(sender, Msg.HELP_PIRATES);
+            lang.sendRaw(sender, Msg.HELP_MOUNTS);
+        }
+        lang.sendRaw(sender, Msg.HELP_RELOAD);
     }
 
     private void reload(CommandSender sender) {
-        if (!sender.hasPermission("mobs.command.reload")) {
+        if (!sender.hasPermission("ucucraft.mobs.admin.reload")) {
             lang.send(sender, Msg.NO_PERMISSION);
             return;
         }
@@ -72,7 +119,7 @@ public final class MobsCommand implements BasicCommand {
     }
 
     private void info(CommandSender sender) {
-        if (!sender.hasPermission("mobs.command.info")) {
+        if (!sender.hasPermission("ucucraft.mobs.admin.info")) {
             lang.send(sender, Msg.NO_PERMISSION);
             return;
         }
@@ -88,7 +135,7 @@ public final class MobsCommand implements BasicCommand {
     }
 
     private void swarm(CommandSender sender) {
-        if (!sender.hasPermission("mobs.command.swarm")) {
+        if (!sender.hasPermission("ucucraft.mobs.admin.swarm")) {
             lang.send(sender, Msg.NO_PERMISSION);
             return;
         }

@@ -1,0 +1,195 @@
+# A Black Sail sloop. Units are blocks. +z is the bow, y 0 is the waterline and x is mirrored for lines starting with "m".
+# Boards stretch a block's texture along their length, so logs read as long planks.
+#   box   x y z  w h l  block            centre x and z, bottom y
+#   board x y z  x y z  w h  block       a beam between two points
+#   tile  x z  x z  y h  tw tl  block [block]   a floor of boards, alternating two blocks
+#   item  x y z  scale yaw  item         an item, a jolly roger is "jolly_roger"
+#   solid x y z  size                    an invisible collider, centre x and z, bottom y
+#   gun, post, coffer                    where the crew stands and what it guards
+# A trailing "glow" lights a part as if it carried its own lamp.
+hull 3.6 9.6 1.5
+
+# ---- hull
+mbox 2.5 -1 -6.25  .5 .95 3.5  stripped_dark_oak_log[axis=z]
+mbox 2.5 -1 -2.75  .5 .95 3.5  stripped_dark_oak_log[axis=z]
+mbox 2.5 -1 .75  .5 .95 3.5  stripped_dark_oak_log[axis=z]
+mbox 2.5 -1 4.25  .5 .95 3.5  stripped_dark_oak_log[axis=z]
+mboard 2.5 -.52 6  .15 -.52 9.2  .5 .95  stripped_dark_oak_log[axis=z]
+mbox 3 -.1 -6.25  .5 .75 3.5  dark_oak_log[axis=z]
+mbox 3 -.1 -2.75  .5 .75 3.5  dark_oak_log[axis=z]
+mbox 3 -.1 .75  .5 .75 3.5  dark_oak_log[axis=z]
+mbox 3 -.1 4.25  .5 .75 3.5  dark_oak_log[axis=z]
+mboard 3 .28 6  .15 .28 9.9  .5 .75  dark_oak_log[axis=z]
+mbox 3.3 .6 -6.25  .5 .7 3.5  stripped_dark_oak_log[axis=z]
+mbox 3.3 .6 -2.75  .5 .7 3.5  stripped_dark_oak_log[axis=z]
+mbox 3.3 .6 .75  .5 .7 3.5  stripped_dark_oak_log[axis=z]
+mbox 3.3 .6 4.25  .5 .7 3.5  stripped_dark_oak_log[axis=z]
+mboard 3.3 .95 6  .15 .95 10.4  .5 .7  stripped_dark_oak_log[axis=z]
+mbox 3.42 1.25 -4.5  .5 .32 7  stripped_mangrove_log[axis=z]
+mbox 3.42 1.25 2.5  .5 .32 7  stripped_mangrove_log[axis=z]
+mboard 3.42 1.41 6  .15 1.41 10.7  .5 .32  stripped_mangrove_log[axis=z]
+# bulwarks, with a gap at each gun port
+mbox 3.4 1.55 -3.2  .3 .8 2.1  dark_oak_planks
+mbox 3.4 1.55 .5  .3 .8 2.7  dark_oak_planks
+mbox 3.4 1.55 4.6  .3 .8 2.9  dark_oak_planks
+mboard 3.4 1.95 6  .15 1.95 10.7  .3 .8  dark_oak_planks
+mbox 3.4 2.35 -1  .52 .2 6.5  stripped_spruce_log[axis=z]
+mbox 3.4 2.35 4.1  .52 .2 3.8  stripped_spruce_log[axis=z]
+mboard 3.4 2.45 6  .15 2.45 10.9  .52 .2  stripped_spruce_log[axis=z]
+box 0 -1.1 10.5  .6 4.3 .6  dark_oak_log[axis=y]
+
+# ---- stern and quarterdeck
+mbox 3.4 1.55 -6.1  .4 1.4 3.8  dark_oak_planks
+mbox 3.4 2.9 -6.1  .3 .75 3.8  dark_oak_planks
+mbox 3.4 3.65 -6.1  .52 .2 4.2  stripped_spruce_log[axis=z]
+mbox 1.75 -.8 -8.1  3.5 1.9 .4  dark_oak_planks
+mbox 1.75 1.1 -8.1  3.5 1.8 .4  dark_oak_planks
+mbox 1.75 2.9 -8.1  3.5 .75 .3  dark_oak_planks
+box 0 3.65 -8.1  7.3 .22 .5  stripped_mangrove_log[axis=x]
+box 0 1.3 -8.35  6.9 .18 .3  stripped_mangrove_log[axis=x]
+box 0 2.6 -8.35  6.9 .18 .3  stripped_mangrove_log[axis=x]
+box 0 1.62 -8.3  1.2 .85 .3  ochre_froglight glow
+mbox 2.1 1.62 -8.3  1.2 .85 .3  ochre_froglight glow
+mbox 1.05 1.48 -8.34  .2 1.12 .34  dark_oak_planks
+mbox 2.85 1.48 -8.34  .2 1.12 .34  dark_oak_planks
+tile -3.2 -8 3.2 -4.2 2.62 .28 .8 3.8 stripped_spruce_log[axis=z] stripped_dark_oak_log[axis=z]
+mbox 2.2 1.5 -4.25  2 1.15 .25  dark_oak_planks
+box 0 1.5 -4.25  2.4 1.15 .2  spruce_planks
+box 0 1.55 -4.12  1 1.05 .1  spruce_trapdoor[facing=south,half=bottom,open=true]
+mbox 2.2 1.5 -3.75  1.5 .7 .75  spruce_planks
+mbox 3.35 3.8 -8.1  .3 1 .3  dark_oak_log[axis=y]
+mbox 3.35 4.8 -8.1  1 1 1  soul_lantern glow
+box 0 2.9 -5.2  .35 1 .3  dark_oak_log[axis=y]
+board -.75 4 -5  .75 4 -5  .12 .12  stripped_spruce_log[axis=z]
+board 0 3.25 -5  0 4.75 -5  .12 .12  stripped_spruce_log[axis=z]
+board -.53 3.47 -5  .53 4.53 -5  .12 .12  stripped_spruce_log[axis=z]
+board -.53 4.53 -5  .53 3.47 -5  .12 .12  stripped_spruce_log[axis=z]
+box 0 3.85 -4.95  .3 .3 .2  gold_block
+
+# ---- deck
+tile -3.2 -4.2 3.2 6.2 1.22 .28 .8 3.47 stripped_spruce_log[axis=z] stripped_oak_log[axis=z]
+tile -2.4 6.2 2.4 7.6 1.22 .28 .8 1.4 stripped_spruce_log[axis=z] stripped_oak_log[axis=z]
+tile -1.2 7.6 1.2 9.2 1.22 .28 .8 1.6 stripped_oak_log[axis=z] stripped_spruce_log[axis=z]
+box 0 1.22 9.7  .9 .28 1  stripped_spruce_log[axis=z]
+box 0 1.5 4.4  2 .25 1.6  dark_oak_planks
+box 0 1.72 4.4  1.7 .08 1.3  dark_oak_trapdoor[facing=south,half=bottom,open=false]
+box 2.45 1.5 5.4  .9 1 .9  barrel[facing=up]
+box 1.6 1.5 5.9  .8 .9 .8  barrel[facing=up]
+box -2.4 1.5 5.5  1 .9 1  spruce_planks
+box -2.3 2.4 5.4  .7 .7 .7  barrel[facing=south]
+box 2.6 1.5 .5  .7 .7 .7  tnt
+mbox 1.1 1.5 -1.9  .3 .3 .3  black_concrete
+mbox 1.1 1.5 -1.5  .3 .3 .3  black_concrete
+mbox 1.1 1.8 -1.7  .3 .3 .3  black_concrete
+
+# ---- guns
+mbox 2.35 1.5 -1.5  1.3 .42 .8  dark_oak_planks
+mbox 2.9 1.9 -1.5  2.4 .6 .6  polished_deepslate
+mbox 4.1 1.84 -1.5  .35 .74 .74  polished_blackstone
+mbox 4.2 1.98 -1.5  .2 .44 .44  black_concrete
+mbox 1.6 1.98 -1.5  .3 .44 .44  gold_block
+mbox 2.35 1.5 2.5  1.3 .42 .8  dark_oak_planks
+mbox 2.9 1.9 2.5  2.4 .6 .6  polished_deepslate
+mbox 4.1 1.84 2.5  .35 .74 .74  polished_blackstone
+mbox 4.2 1.98 2.5  .2 .44 .44  black_concrete
+mbox 1.6 1.98 2.5  .3 .44 .44  gold_block
+
+# ---- mast, yards and sail
+box 0 1.3 1  .75 4 .75  dark_oak_log[axis=y]
+box 0 5.3 1  .7 4 .7  dark_oak_log[axis=y]
+box 0 9.3 1  .65 4 .65  dark_oak_log[axis=y]
+box 0 13.3 1.75  .4 4.4 .4  stripped_dark_oak_log[axis=y]
+box 0 4.5 1.55  8.6 .36 .36  stripped_dark_oak_log[axis=x]
+box 0 12.1 1.55  7.6 .36 .36  stripped_dark_oak_log[axis=x]
+mbox 1 10.3 2.35  2 1.85 .14  black_wool
+mbox 1 8.5 2.6  2 1.85 .14  black_wool
+mbox 1 6.7 2.6  2 1.85 .14  black_wool
+mbox 1 4.9 2.35  2 1.85 .14  black_wool
+mboard 1.95 11.22 2.35  3.75 11.22 1.75  .14 1.85  black_wool
+mboard 1.95 9.42 2.6  3.8 9.42 1.9  .14 1.85  black_wool
+mboard 1.95 7.62 2.6  3.8 7.62 1.9  .14 1.85  black_wool
+mboard 1.95 5.82 2.35  3.75 5.82 1.75  .14 1.85  black_wool
+box 2.9 6.2 2.4  .9 .9 .12  gray_wool
+box -1.4 10.9 2.45  .7 .8 .12  gray_wool
+item 0 8.2 2.8  5.2 0  jolly_roger
+item 0 8.2 2.4  5.2 180  jolly_roger
+item 0 16.6 2.05  1.7 0  jolly_roger
+box 0 13.1 .5  2 .22 2  dark_oak_planks
+mbox .95 13.3 .5  .14 .75 2  spruce_planks
+box 0 13.3 1.45  1.8 .75 .14  spruce_planks
+box 0 13.3 -.45  1.8 .75 .14  spruce_planks
+mboard 3.4 2.5 -.4  .35 12.9 1  .09 .09  brown_wool
+mboard 3.4 2.5 .9  .35 12.9 1  .09 .09  brown_wool
+mboard 3.4 2.5 2.2  .35 12.9 1  .09 .09  brown_wool
+mboard 2.75 4.7 -.05  2.75 4.7 1.95  .07 .07  brown_wool
+mboard 2.1 6.9 .2  2.1 6.9 1.7  .07 .07  brown_wool
+mboard 1.45 9.1 .5  1.45 9.1 1.45  .07 .07  brown_wool
+board 0 3.6 -8  0 13 1  .09 .09  brown_wool
+
+# ---- bowsprit, jib and figurehead
+board 0 2.3 9.6  0 4.8 14.6  .42 .42  stripped_dark_oak_log[axis=z]
+board 0 4.7 14.4  0 13.6 1.6  .09 .09  brown_wool
+box 0 4.6 7.9  .12 1.5 8.6  black_wool
+box 0 6.1 6.8  .12 1.5 6.4  black_wool
+box 0 7.6 5.7  .12 1.5 4.2  black_wool
+box 0 9.1 4.6  .12 1.5 2  black_wool
+box 0 1.4 11.3  1.5 1.5 1.5  skeleton_skull[rotation=0]
+mboard .6 2.2 10.9  1.5 3 12.4  .18 .18  bone_block[axis=z]
+# anchor on the cathead
+mbox 2.75 .2 7.9  .22 1.5 .22  polished_deepslate
+mboard 2.75 .3 7.2  2.75 .3 8.6  .22 .22  polished_deepslate
+
+# ---- what stops a shot, a swimmer or a boot
+msolid .82 -.5 -3.3  2
+msolid 2.45 -.5 -3.3  2
+msolid .82 -.5 -1.65  2
+msolid 2.45 -.5 -1.65  2
+msolid .82 -.5 0  2
+msolid 2.45 -.5 0  2
+msolid .82 -.5 1.65  2
+msolid 2.45 -.5 1.65  2
+msolid .82 -.5 3.3  2
+msolid 2.45 -.5 3.3  2
+msolid .82 -.5 4.95  2
+msolid 2.45 -.5 4.95  2
+msolid 1.3 -.5 6.6  2
+solid 0 -.5 6.6  2
+solid 0 -.5 8  2
+solid 0 .5 9.4  1
+msolid 2.1 -.1 -5.7  3
+msolid 2.1 -.1 -6.6  3
+solid 0 -.1 -5.7  3
+solid 0 -.1 -6.6  3
+msolid 1.9 1.5 -3.75  .7
+msolid 2.6 1.5 -3.75  .7
+msolid 3.45 1.5 -2.9  1
+msolid 3.45 1.5 -1.5  1
+msolid 3.45 1.5 -.1  1
+msolid 3.45 1.5 1.3  1
+msolid 3.45 1.5 2.7  1
+msolid 3.45 1.5 4.1  1
+msolid 3.45 1.5 5.5  1
+msolid 2.6 1.5 6.8  1
+msolid 1.6 1.5 8.2  1
+msolid .6 1.5 9.6  1
+msolid 3.45 2.9 -5  1
+msolid 3.45 2.9 -6.4  1
+msolid 3.45 2.9 -7.8  1
+msolid 2.1 2.9 -8.1  1
+msolid .75 2.9 -8.1  1
+solid 0 1.5 1  .8
+solid 0 2.3 1  .8
+solid 0 11.3 .5  2
+
+gun 4.4 2.2 -1.5
+gun 4.4 2.2 2.5
+post gunner 1.1 1.5 -1.2
+post gunner -1.1 1.5 2.8
+post deck 1.8 1.5 4.2
+post deck -1.8 1.5 .5
+post deck .9 1.5 -2.9
+post deck -1 1.5 -3
+post deck 0 1.5 6.8
+post helm 0 2.9 -6.2
+post nest 0 13.32 .4
+coffer 0 2.9 -7.3

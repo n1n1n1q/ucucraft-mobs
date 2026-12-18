@@ -1,0 +1,6 @@
+// Use the local JDK 25 compiler. BetterMob still targets release 21.
+gradle.afterProject { p ->
+    if (p.name in ['bettermob-api', 'bettermob-core', 'bettermob-paper']) {
+        p.java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+    }
+}

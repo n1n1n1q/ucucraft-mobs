@@ -6,7 +6,7 @@ import org.bukkit.configuration.ConfigurationSection;
 
 /**
  * One difficulty band. {@code threshold} is the minimum local difficulty at which the tier applies;
- * the multipliers scale spawned mobs and {@code extraMobs} are additional MythicMob types that may
+ * the multipliers scale spawned mobs and {@code extraMobs} are additional BetterMob types that may
  * spawn alongside them once this tier is reached.
  */
 public record DifficultyTier(

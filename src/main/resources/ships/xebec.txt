@@ -1,0 +1,250 @@
+# Saffron Wind, a fine run and a long beak. See sloop.txt for the format.
+hull 4.5 14.5 2
+mboard 0.6 -0.33 -13.35 2.03 -0.33 -10.41 0.62 1.64 stripped_mangrove_log[axis=z]
+mboard 2.03 -0.33 -10.41 3.59 -0.33 -5.61 0.62 1.64 stripped_mangrove_log[axis=z]
+mboard 3.59 -0.33 -5.61 3.59 -0.33 4.3 0.62 1.64 stripped_mangrove_log[axis=z]
+mboard 3.59 -0.33 4.3 2 -0.33 9.62 0.62 1.64 stripped_mangrove_log[axis=z]
+mboard 2 -0.33 9.62 0.12 -0.33 13.15 0.62 1.64 stripped_mangrove_log[axis=z]
+box 0 -1.15 -13.35 1.32 1.64 0.62 stripped_mangrove_log[axis=z]
+box 0 -1.15 13.15 0.36 1.64 0.62 stripped_mangrove_log[axis=z]
+mboard 1.12 1.005 -14.1 2.55 1.005 -10.41 0.53 1.61 acacia_planks
+mboard 2.55 1.005 -10.41 4.11 1.005 -5.61 0.53 1.61 acacia_planks
+mboard 4.11 1.005 -5.61 4.11 1.005 4.3 0.53 1.61 acacia_planks
+mboard 4.11 1.005 4.3 2.52 1.005 9.62 0.53 1.61 acacia_planks
+mboard 2.52 1.005 9.62 0.1 1.005 14.1 0.53 1.61 acacia_planks
+box 0 0.2 -14.1 2.36 1.61 0.53 acacia_planks
+box 0 0.2 14.1 0.32 1.61 0.53 acacia_planks
+mboard 1.12 1.9 -14.1 2.55 1.9 -10.41 0.64 0.28 white_terracotta
+mboard 2.55 1.9 -10.41 4.11 1.9 -5.61 0.64 0.28 white_terracotta
+mboard 4.11 1.9 -5.61 4.11 1.9 4.3 0.64 0.28 white_terracotta
+mboard 4.11 1.9 4.3 2.52 1.9 9.62 0.64 0.28 white_terracotta
+mboard 2.52 1.9 9.62 0.1 1.9 14.1 0.64 0.28 white_terracotta
+box 0 1.76 -14.1 2.36 0.28 0.64 white_terracotta
+box 0 1.76 14.1 0.32 0.28 0.64 white_terracotta
+board 0 -1.15 -13.2 0 -1.15 13.2 0.6 0.5 stripped_dark_oak_log[axis=z]
+box 0 -1.15 -11.88 2.63 0.23 2.94 stripped_dark_oak_log[axis=z]
+box 0 -1.15 -8.01 5.62 0.23 4.8 stripped_dark_oak_log[axis=z]
+box 0 -1.15 -0.655 7.18 0.23 9.91 stripped_dark_oak_log[axis=z]
+box 0 -1.15 6.96 5.59 0.23 5.32 stripped_dark_oak_log[axis=z]
+box 0 -1.15 11.385 2.12 0.23 3.53 stripped_dark_oak_log[axis=z]
+mboard 1.12 2.4 -14.1 2.55 2.4 -10.41 0.28 0.8 red_terracotta
+mboard 1.12 2.89 -14.1 2.55 2.89 -10.41 0.42 0.19 stripped_oak_log[axis=z]
+mboard 2.55 2.4 -10.41 4.11 2.4 -5.61 0.28 0.8 red_terracotta
+mboard 2.55 2.89 -10.41 4.11 2.89 -5.61 0.42 0.19 stripped_oak_log[axis=z]
+mboard 4.11 2.4 -5.61 4.11 2.4 4.3 0.28 0.8 red_terracotta
+mboard 4.11 2.89 -5.61 4.11 2.89 4.3 0.42 0.19 stripped_oak_log[axis=z]
+mboard 4.11 2.4 4.3 2.52 2.4 9.62 0.28 0.8 red_terracotta
+mboard 4.11 2.89 4.3 2.52 2.89 9.62 0.42 0.19 stripped_oak_log[axis=z]
+mboard 2.52 2.4 9.62 0.1 2.4 14.1 0.28 0.8 red_terracotta
+mboard 2.52 2.89 9.62 0.1 2.89 14.1 0.42 0.19 stripped_oak_log[axis=z]
+box 0 2 -14.1 2.24 0.81 0.3 red_terracotta
+box 0 2.81 -14.1 2.57 0.2 0.45 stripped_oak_log[axis=z]
+box 0 2 14.1 0.2 0.81 0.3 red_terracotta
+box 0 2.81 14.1 0.53 0.2 0.45 stripped_oak_log[axis=z]
+mbox 2.55 1.75 -10.41 0.44 1.33 0.44 stripped_oak_log[axis=z]
+mbox 4.11 1.75 -5.61 0.44 1.33 0.44 stripped_oak_log[axis=z]
+mbox 4.11 1.75 4.3 0.44 1.33 0.44 stripped_oak_log[axis=z]
+mbox 2.52 1.75 9.62 0.44 1.33 0.44 stripped_oak_log[axis=z]
+tile -1.47 -14 1.47 -11.6 1.72 0.28 1.45 2.4 stripped_oak_log[axis=z] stripped_spruce_log[axis=z]
+tile -2.42 -11.6 2.42 -8.6 1.72 0.28 1.45 3 stripped_oak_log[axis=z] stripped_spruce_log[axis=z]
+tile -3.26 -8.6 3.26 -5.61 1.72 0.28 1.45 2.99 stripped_oak_log[axis=z] stripped_spruce_log[axis=z]
+tile -3.93 -5.61 3.93 5.7 1.72 0.28 1.45 6 stripped_oak_log[axis=z] stripped_spruce_log[axis=z]
+tile -3 5.7 3 8.7 1.72 0.28 1.45 3 stripped_oak_log[axis=z] stripped_spruce_log[axis=z]
+tile -1.96 8.7 1.96 11.6 1.72 0.28 1.45 2.9 stripped_oak_log[axis=z] stripped_spruce_log[axis=z]
+tile -0.9 11.6 0.9 13.6 1.72 0.28 1.45 2 stripped_oak_log[axis=z] stripped_spruce_log[axis=z]
+
+# ---- swept counter, beak and ferrule
+mboard 2.94 2.97 -9.5 0.46 4.64 -15.43 0.41 0.38 stripped_oak_log[axis=z]
+mboard 2.94 0.31 -9.5 0.34 4.12 -15.43 0.45 0.64 mangrove_planks
+mbox 2.442 2.84 -10.686 0.22 0.508 0.22 stripped_spruce_log[axis=z]
+mbox 1.944 2.84 -11.872 0.22 0.836 0.22 stripped_spruce_log[axis=z]
+mbox 1.446 2.84 -13.058 0.22 1.164 0.22 stripped_spruce_log[axis=z]
+mbox 0.948 2.84 -14.244 0.22 1.492 0.22 stripped_spruce_log[axis=z]
+mboard 2.88 2.97 8.4 0.46 3.92 15.52 0.41 0.38 stripped_oak_log[axis=z]
+mboard 2.88 0.31 8.4 0.34 3.4 15.52 0.45 0.64 mangrove_planks
+mbox 2.394 2.84 9.824 0.22 0.364 0.22 stripped_spruce_log[axis=z]
+mbox 1.908 2.84 11.248 0.22 0.548 0.22 stripped_spruce_log[axis=z]
+mbox 1.422 2.84 12.672 0.22 0.732 0.22 stripped_spruce_log[axis=z]
+mbox 0.936 2.84 14.096 0.22 0.916 0.22 stripped_spruce_log[axis=z]
+board 0 1 12.86 0 1.91 16.97 0.77 0.79 polished_deepslate
+board 0 1.84 16.76 0 2.38 18 0.4 0.41 iron_block
+box 0 2.43 14.87 0.69 1.08 0.83 gold_block
+mbox 2.5 3 -10.64 0.22 0.91 0.22 stripped_dark_oak_log[axis=z]
+mbox 2.5 3.87 -10.64 1.12 1.25 1.12 lantern glow
+mbox 2.66 3 9.13 0.22 0.91 0.22 stripped_dark_oak_log[axis=z]
+mbox 2.66 3.87 9.13 1.12 1.25 1.12 lantern glow
+box 0 2 -9.82 0.28 1.13 0.3 stripped_dark_oak_log[axis=z]
+board -0.77 3 -9.72 0.77 3 -9.72 0.115 0.115 stripped_oak_log[axis=z]
+board -0.544 2.456 -9.72 0.544 3.544 -9.72 0.115 0.115 stripped_oak_log[axis=z]
+board 0 2.23 -9.72 0 3.77 -9.72 0.115 0.115 stripped_oak_log[axis=z]
+board 0.544 2.456 -9.72 -0.544 3.544 -9.72 0.115 0.115 stripped_oak_log[axis=z]
+box 0 2.82 -9.72 0.36 0.36 0.29 yellow_terracotta
+mbox 3.34 2 -5.25 1.4 0.35 0.91 stripped_dark_oak_log[axis=z]
+mbox 3.94 2.35 -5.25 2.27 0.5 0.54 polished_deepslate
+mbox 4.94 2.29 -5.25 0.29 0.62 0.66 polished_blackstone
+mbox 5.07 2.39 -5.25 0.13 0.42 0.42 black_concrete
+mbox 3.34 2 -2.35 1.4 0.35 0.91 stripped_dark_oak_log[axis=z]
+mbox 3.94 2.35 -2.35 2.27 0.5 0.54 polished_deepslate
+mbox 4.94 2.29 -2.35 0.29 0.62 0.66 polished_blackstone
+mbox 5.07 2.39 -2.35 0.13 0.42 0.42 black_concrete
+mbox 3.34 2 1.74 1.4 0.35 0.91 stripped_dark_oak_log[axis=z]
+mbox 3.94 2.35 1.74 2.27 0.5 0.54 polished_deepslate
+mbox 4.94 2.29 1.74 0.29 0.62 0.66 polished_blackstone
+mbox 5.07 2.39 1.74 0.13 0.42 0.42 black_concrete
+mbox 3.34 2 4.4 1.4 0.35 0.91 stripped_dark_oak_log[axis=z]
+mbox 3.94 2.35 4.4 2.27 0.5 0.54 polished_deepslate
+mbox 4.94 2.29 4.4 0.29 0.62 0.66 polished_blackstone
+mbox 5.07 2.39 4.4 0.13 0.42 0.42 black_concrete
+
+# ---- three striped lateens
+board 0 2 -8 0 10.1 -6.85 0.62 0.62 stripped_dark_oak_log[axis=z]
+box 0 2.25 -7.965 0.7 0.25 0.72 polished_deepslate
+box 0 9.45 -6.942 0.7 0.25 0.72 polished_deepslate
+mboard 3.6 2.94 -9.4 0.18 9.8 -6.95 0.082 0.082 brown_wool
+mboard 3.6 2.94 -6.6 0.18 9.8 -6.95 0.082 0.082 brown_wool
+board 2.413 12.86 -12.14 -0.343 4.43 -4.486 0.27 0.27 stripped_dark_oak_log[axis=z]
+board 2.295 5.312 -11.814 -0.077 5.312 -5.225 0.18 0.635 red_wool
+board 2.295 5.938 -11.814 0.127 5.938 -5.792 0.18 0.635 red_wool
+board 2.295 6.562 -11.814 0.332 6.562 -6.36 0.18 0.635 white_wool
+board 2.295 7.188 -11.814 0.536 7.188 -6.927 0.18 0.635 white_wool
+board 2.295 7.812 -11.814 0.74 7.812 -7.495 0.18 0.635 red_wool
+board 2.295 8.438 -11.814 0.944 8.438 -8.062 0.18 0.635 red_wool
+board 2.295 9.062 -11.814 1.149 9.062 -8.63 0.18 0.635 white_wool
+board 2.295 9.688 -11.814 1.353 9.688 -9.197 0.18 0.635 white_wool
+board 2.295 10.312 -11.814 1.557 10.312 -9.765 0.18 0.635 red_wool
+board 2.295 10.938 -11.814 1.762 10.938 -10.332 0.18 0.635 red_wool
+board 2.295 11.562 -11.814 1.966 11.562 -10.9 0.18 0.635 white_wool
+board 2.295 12.188 -11.814 2.17 12.188 -11.467 0.18 0.635 white_wool
+board 2.295 12.5 -11.814 2.295 5 -11.814 0.12 0.12 brown_wool
+board 2.295 5 -11.814 0 2.93 -11.201 0.105 0.105 brown_wool
+board 0 9.875 -6.9 1.314 9.5 -9.09 0.16 0.16 brown_wool
+board 0 9.575 -6.9 0.652 7.475 -7.251 0.15 0.15 brown_wool
+board 0 9.5 -6.9 2.393 12.8 -12.086 0.09 0.09 brown_wool
+board 0 2 0 0 12.71 1.15 0.62 0.62 stripped_dark_oak_log[axis=z]
+box 0 2.25 0.027 0.7 0.25 0.72 polished_deepslate
+box 0 12.06 1.08 0.7 0.25 0.72 polished_deepslate
+mboard 4.1 2.94 -1.4 0.18 12.23 1.05 0.082 0.082 brown_wool
+mboard 4.1 2.94 1.4 0.18 12.23 1.05 0.082 0.082 brown_wool
+board -0.753 17.126 -5.423 2.756 3.638 4.603 0.27 0.27 stripped_dark_oak_log[axis=z]
+board -0.603 5.05 -4.995 2.417 5.05 3.635 0.18 1.01 red_wool
+board -0.603 6.05 -4.995 2.157 6.05 2.892 0.18 1.01 red_wool
+board -0.603 7.05 -4.995 1.897 7.05 2.148 0.18 1.01 white_wool
+board -0.603 8.05 -4.995 1.637 8.05 1.405 0.18 1.01 white_wool
+board -0.603 9.05 -4.995 1.376 9.05 0.662 0.18 1.01 red_wool
+board -0.603 10.05 -4.995 1.116 10.05 -0.082 0.18 1.01 red_wool
+board -0.603 11.05 -4.995 0.856 11.05 -0.825 0.18 1.01 white_wool
+board -0.603 12.05 -4.995 0.596 12.05 -1.568 0.18 1.01 white_wool
+board -0.603 13.05 -4.995 0.336 13.05 -2.312 0.18 1.01 red_wool
+board -0.603 14.05 -4.995 0.076 14.05 -3.055 0.18 1.01 red_wool
+board -0.603 15.05 -4.995 -0.185 15.05 -3.798 0.18 1.01 white_wool
+board -0.603 16.05 -4.995 -0.445 16.05 -4.542 0.18 1.01 white_wool
+board -0.603 16.55 -4.995 -0.603 4.55 -4.995 0.12 0.12 brown_wool
+board -0.603 4.55 -4.995 0 2.93 -4.192 0.105 0.105 brown_wool
+board 0 12.35 1.1 0.645 11.75 -1.427 0.16 0.16 brown_wool
+board 0 11.87 1.1 1.488 8.51 0.981 0.15 0.15 brown_wool
+board 0 11.75 1.1 -0.728 17.03 -5.352 0.09 0.09 brown_wool
+board 0 2 8.92 0 11.638 10.07 0.62 0.62 stripped_dark_oak_log[axis=z]
+box 0 2.25 8.95 0.7 0.25 0.72 polished_deepslate
+box 0 10.988 9.992 0.7 0.25 0.72 polished_deepslate
+mboard 3.6 2.94 7.52 0.18 11.244 9.97 0.082 0.082 brown_wool
+mboard 3.6 2.94 10.32 0.18 11.244 9.97 0.082 0.082 brown_wool
+board 2.829 15.263 3.825 -0.751 4.191 13.244 0.27 0.27 stripped_dark_oak_log[axis=z]
+board 2.676 5.35 4.227 -0.405 5.35 12.335 0.18 0.831 red_wool
+board 2.676 6.171 4.227 -0.14 6.171 11.637 0.18 0.831 red_wool
+board 2.676 6.992 4.227 0.126 6.992 10.938 0.18 0.831 white_wool
+board 2.676 7.813 4.227 0.391 7.813 10.24 0.18 0.831 white_wool
+board 2.676 8.634 4.227 0.656 8.634 9.542 0.18 0.831 red_wool
+board 2.676 9.455 4.227 0.922 9.455 8.843 0.18 0.831 red_wool
+board 2.676 10.275 4.227 1.187 10.275 8.145 0.18 0.831 white_wool
+board 2.676 11.096 4.227 1.453 11.096 7.447 0.18 0.831 white_wool
+board 2.676 11.917 4.227 1.718 11.917 6.748 0.18 0.831 red_wool
+board 2.676 12.738 4.227 1.983 12.738 6.05 0.18 0.831 red_wool
+board 2.676 13.559 4.227 2.249 13.559 5.352 0.18 0.831 white_wool
+board 2.676 14.38 4.227 2.514 14.38 4.653 0.18 0.831 white_wool
+board 2.676 14.79 4.227 2.676 4.94 4.227 0.12 0.12 brown_wool
+board 2.676 4.94 4.227 0 2.93 4.981 0.105 0.105 brown_wool
+board 0 11.343 10.02 1.402 10.85 7.579 0.16 0.16 brown_wool
+board 0 10.948 10.02 0.542 8.191 9.842 0.15 0.15 brown_wool
+board 0 10.85 10.02 2.803 15.184 3.892 0.09 0.09 brown_wool
+box 0 13.18 0.45 2.35 0.25 2.25 stripped_dark_oak_log[axis=z]
+mbox 1.05 13.43 0.45 0.17 0.7 2.25 stripped_spruce_log[axis=z]
+box 0 13.43 -0.55 2.1 0.7 0.18 stripped_spruce_log[axis=z]
+box 0 13.43 1.45 2.1 0.7 0.18 stripped_spruce_log[axis=z]
+box 0 12.32 0.25 0.15 1.08 1.8 black_wool
+board 0 12.82 -0.65 0.44 12.62 -1.85 0.15 0.9 black_wool
+
+# ---- colliders
+msolid 1.12 2 -14.1 1
+msolid 1.478 2 -13.178 1
+msolid 1.835 2 -12.255 1
+msolid 2.192 2 -11.332 1
+msolid 2.55 2 -10.41 1
+msolid 2.94 2 -9.21 1
+msolid 3.33 2 -8.01 1
+msolid 3.72 2 -6.81 1
+msolid 4.11 2 -5.61 1
+msolid 4.11 2 -4.371 1
+msolid 4.11 2 -3.133 1
+msolid 4.11 2 -1.894 1
+msolid 4.11 2 -0.655 1
+msolid 4.11 2 0.584 1
+msolid 4.11 2 1.822 1
+msolid 4.11 2 3.061 1
+msolid 4.11 2 4.3 1
+msolid 3.792 2 5.364 1
+msolid 3.474 2 6.428 1
+msolid 3.156 2 7.492 1
+msolid 2.838 2 8.556 1
+msolid 2.52 2 9.62 1
+msolid 1.915 2 10.74 1
+msolid 1.31 2 11.86 1
+msolid 0.705 2 12.98 1
+msolid 0.347 2 -14.1 1.16
+solid 0 2 14.1 1.16
+msolid 0.27 -0.4 -12.8 2.4
+msolid 0.92 -1 -10.1 3
+solid 0 -0.99 -7.105 2.99
+msolid 1.765 -0.99 -7.105 2.99
+solid 0 -1 -4.11 3
+solid 0 -1 -2.033 3
+solid 0 -1 0.045 3
+solid 0 -1 2.122 3
+solid 0 -1 4.2 3
+msolid 2.43 -1 -4.11 3
+msolid 2.43 -1 -2.033 3
+msolid 2.43 -1 0.045 3
+msolid 2.43 -1 2.122 3
+msolid 2.43 -1 4.2 3
+solid 0 -1 7.2 3
+msolid 1.5 -1 7.2 3
+msolid 0.51 -0.9 10.15 2.9
+solid 0 0.2 12.5 1.8
+solid 0 0.2 12.7 1.8
+solid 0 2 -9.72 0.8
+solid 0 2 -8 0.82
+solid 0 2.82 -8 0.82
+solid 0 2 0 0.82
+solid 0 2.82 0 0.82
+solid 0 2 8.92 0.82
+solid 0 2.82 8.92 0.82
+solid 0 11.43 0.45 2
+
+post helm 0 2 -10.84
+coffer 0 2 -12.34
+gun 5.17 2.6 -5.25
+gun 5.17 2.6 -2.35
+gun 5.17 2.6 1.74
+gun 5.17 2.6 4.4
+post gunner 2.17 2 -4.88
+post gunner -2.07 2 -2.52
+post gunner 2.22 2 1.53
+post deck -1.23 2 -8.08
+post deck 1.43 2 -7.49
+post deck -1.75 2 -4.5
+post deck 1.53 2 -0.79
+post deck -1.54 2 1.44
+post deck 1.71 2 3.55
+post deck -1.56 2 6.19
+post deck 1.06 2 8.36
+post hermit 0 2 10.01
+post nest 0 13.43 -0.04

@@ -1,13 +1,28 @@
-name: UCUCraftMobs
+name: UcucraftMobs
 version: '${version}'
 main: net.ucucraft.mobs.MobsPlugin
-description: Biome-specific mob variants, regional loot, and MythicMobs encounters scaled to country era and equipped gear.
-author: UCUCraft
+description: Biome-specific mob variants, regional loot, and BetterMob encounters scaled to country era and equipped gear.
+author: Ucucraft
 api-version: '26.4'
 
 dependencies:
   server:
-    MythicMobs:
+    BetterModel:
+      required: true
+      load: BEFORE
+    UcucraftWeather:
+      required: false
+      load: BEFORE
+    UcucraftNaturalResources:
+      required: false
+      load: BEFORE
+    BlockShips:
+      required: false
+      load: BEFORE
+    DefCoreLib:
+      required: false
+      load: BEFORE
+    BetterMob:
       required: true
       load: BEFORE
     Countries:
@@ -15,16 +30,23 @@ dependencies:
       load: BEFORE
 
 permissions:
-  mobs.command:
-    description: Access to the /ucmobs command.
+  ucucraft.mobs.admin:
+    description: Every /mobs command.
     default: op
     children:
-      mobs.command.reload: true
-      mobs.command.info: true
-      mobs.command.swarm: true
-  mobs.command.reload:
+      ucucraft.mobs.admin.info: true
+      ucucraft.mobs.admin.swarm: true
+      ucucraft.mobs.admin.test: true
+      ucucraft.mobs.admin.reload: true
+  ucucraft.mobs.admin.info:
+    description: /mobs info, the local difficulty where you stand.
     default: op
-  mobs.command.info:
+  ucucraft.mobs.admin.swarm:
+    description: /mobs swarm, force a swarm at your cluster.
     default: op
-  mobs.command.swarm:
+  ucucraft.mobs.admin.test:
+    description: /mobs test, pirates and mounts, the model showcase and test spawns.
+    default: op
+  ucucraft.mobs.admin.reload:
+    description: /mobs reload.
     default: op

@@ -1,0 +1,122 @@
+diff --git a/api/src/main/java/kr/toxicity/model/api/tracker/EntityProperty.java b/api/src/main/java/kr/toxicity/model/api/tracker/EntityProperty.java
+index ba07eb0..142e591 100644
+--- a/api/src/main/java/kr/toxicity/model/api/tracker/EntityProperty.java
++++ b/api/src/main/java/kr/toxicity/model/api/tracker/EntityProperty.java
+@@ -39,7 +39,8 @@ final class EntityProperty {
+     }
+ 
+     static @NotNull EntityProperty of(@NotNull BaseEntity entity) {
+-        return CACHE.get(entity.uuid(), _ -> new EntityProperty(entity));
++        // Someone who reconnects, or a mob whose chunk reloads, keeps the id but is another entity with another location.
++        return CACHE.asMap().compute(entity.uuid(), (_, known) -> known != null && known.entity.handle() == entity.handle() ? known : new EntityProperty(entity));
+     }
+ 
+     @NotNull PlatformLocation location() {
+diff --git a/api/src/main/java/kr/toxicity/model/api/tracker/EntityTracker.java b/api/src/main/java/kr/toxicity/model/api/tracker/EntityTracker.java
+index 521a6b8..50d26f3 100644
+--- a/api/src/main/java/kr/toxicity/model/api/tracker/EntityTracker.java
++++ b/api/src/main/java/kr/toxicity/model/api/tracker/EntityTracker.java
+@@ -128,7 +128,11 @@ public sealed class EntityTracker extends Tracker permits PlayerTracker {
+             });
+ 
+         //Animation
+-        pipeline.defaultPosition(vec -> entity.passengerPosition(vec).mul(-1));
++        // The client turns this translation together with the display, so it is undone in the space of the display.
++        pipeline.defaultPosition(vec -> {
++            var turn = rotation();
++            return entity.passengerPosition(vec).mul(-1).rotateY(turn.radianY()).rotateX(-turn.radianX());
++        });
+         pipeline.scale(scale);
+         Function<Quaternionf, Quaternionf> headRotator = r -> r.mul(bodyRotator.headRotation());
+ 
+diff --git a/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt b/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt
+index ea990de..e0a9e19 100644
+--- a/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt
++++ b/core/bukkit-core/src/main/kotlin/kr/toxicity/model/bukkit/command/Commands.kt
+@@ -49,6 +49,14 @@ import org.incendo.cloud.suggestion.SuggestionProvider.blockingStrings
+ private val MODEL_SUGGESTION = blockingStrings<Audience> { _, _ -> BetterModel.modelKeys() }
+ private val LIMB_SUGGESTION = blockingStrings<Audience> { _, _ -> BetterModel.limbKeys() }
+ 
++// Cloud 2.0.1 still needs this legacy argument registry for its native UUID mapper.
++private fun hasArgumentRegistry(): Boolean = try {
++    Class.forName("net.minecraft.commands.synchronization.ArgumentTypeInfos", false, PLUGIN.javaClass.classLoader)
++    true
++} catch (_: ClassNotFoundException) {
++    false
++}
++
+ fun startBukkitCommand() {
+     LegacyPaperCommandManager(
+         PLUGIN,
+@@ -58,7 +66,7 @@ fun startBukkitCommand() {
+             { audience -> (audience as BukkitAudience).sender }
+         )
+     ).apply {
+-        if (hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
++        if (hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER) && hasArgumentRegistry()) {
+             registerBrigadier()
+             brigadierManager().setNativeNumberSuggestions(true)
+         } else if (hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) registerAsynchronousCompletions()
+diff --git a/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/Functions.kt b/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/Functions.kt
+index 3096fda..bd500f0 100644
+--- a/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/Functions.kt
++++ b/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/Functions.kt
+@@ -191,6 +191,20 @@ internal inline fun LivingEntity.toEquipmentPacket(mapper: (EquipmentSlot) -> It
+ }
+ internal fun LivingEntity.toEmptyEquipmentPacket() = toEquipmentPacket { ItemStack.EMPTY }
+ 
++/**
++ * A client steers only what it sees saddled, but it would draw that saddle on the hidden animal as well.
++ * It gets the same items without a picture. The real ones are not touched.
++ */
++internal fun ClientboundSetEquipmentPacket.plain(entity: Entity?): ClientboundSetEquipmentPacket {
++    if (entity !is net.minecraft.world.entity.animal.equine.AbstractHorse && entity !is net.minecraft.world.entity.animal.nautilus.AbstractNautilus) return this
++    return ClientboundSetEquipmentPacket(this.entity, slots.map { worn ->
++        val look = worn.second.get(net.minecraft.core.component.DataComponents.EQUIPPABLE) ?: return@map worn
++        com.mojang.datafixers.util.Pair.of(worn.first, worn.second.copy().apply {
++            set(net.minecraft.core.component.DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(look.slot()).build())
++        })
++    })
++}
++
+ internal val Player.hotbarSlot get() = inventory.selectedSlot + 36
+ internal val PLAYER_EQUIPMENT_SLOT = IntSet.of(45, 5, 6, 7, 8)
+ internal fun ClientboundContainerSetSlotPacket.isEquipment(player: Player) = containerId == 0 && (PLAYER_EQUIPMENT_SLOT.contains(slot) || slot == player.hotbarSlot)
+diff --git a/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/NMSImpl.kt b/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/NMSImpl.kt
+index f3c8870..888f4c9 100644
+--- a/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/NMSImpl.kt
++++ b/nms/v26_R4/src/main/kotlin/kr/toxicity/model/bukkit/nms/v26_R4/NMSImpl.kt
+@@ -115,7 +115,7 @@ class NMSImpl : NMS {
+             list += ClientboundSetEntityDataPacket(target.id, it).toRegistryDataPacket(channel.uuid(), registry)
+         }
+         if (target is LivingEntity) {
+-            val packet = if (registry.hideOption(channel.uuid()).equipment) target.toEmptyEquipmentPacket() else target.toEquipmentPacket()
++            val packet = if (registry.hideOption(channel.uuid()).equipment) target.toEmptyEquipmentPacket() else target.toEquipmentPacket()?.plain(target)
+             packet?.let { list += it }
+         }
+         list.send(channel)
+@@ -226,6 +226,7 @@ class NMSImpl : NMS {
+                         if (it.hideOption(uuid).equipment()) (it.entity().handle() as? LivingEntity)?.toEmptyEquipmentPacket()?.let { packet ->
+                             return packet
+                         }
++                        return plain(it.entity().handle() as? Entity)
+                     }
+                 }
+                 is ClientboundRespawnPacket -> {
+@@ -307,12 +308,14 @@ class NMSImpl : NMS {
+     }.map {
+         it.id
+     }.toIntArray()): ClientboundSetPassengersPacket {
++        // The client steers a mount only while its first passenger is the player.
++        val driver = (entity.firstPassenger as? net.minecraft.server.level.ServerPlayer)?.id?.takeIf { array.contains(it) }
+         return useByteBuf { buffer ->
+             buffer.writeVarInt(entity.id)
+-            buffer.writeVarIntArray(displays()
++            buffer.writeVarIntArray(listOfNotNull(driver).toIntArray() + displays()
+                 .mapToInt {
+                     (it as ModelDisplayImpl).display.id
+-                }.toArray() + array)
++                }.toArray() + array.filter { it != driver }.toIntArray())
+             ClientboundSetPassengersPacket.STREAM_CODEC.decode(buffer)
+         }
+     }

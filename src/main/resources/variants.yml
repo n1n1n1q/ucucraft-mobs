@@ -1,120 +1,70 @@
-# Map region names describe the design inspiration. Matching uses the actual spawn biome.
-# Each row is display name, entity type, cosmetic head item. No equipment is given to the mob.
 heartland:
   supply: LAPIS_LAZULI
   trim: SPIRE
   profession: blacksmith
   biomes: [plains, meadow, sunflower_plains]
-  variants:
-    - [Harvest Warden, ZOMBIE, HAY_BLOCK]
-    - [Apiary Lookout, SKELETON, BEE_NEST]
-    - [Scarecrow Drifter, ZOMBIE, CARVED_PUMPKIN]
 westwood:
   supply: GOLD_NUGGET
   trim: WILD
   profession: hunter
   biomes: [forest, dark_forest]
-  variants:
-    - [Hollow Oak, ZOMBIE, STRIPPED_OAK_LOG]
-    - [Bracket Cap, SKELETON, BROWN_MUSHROOM_BLOCK]
-    - [Leafblind Scout, SKELETON, DARK_OAK_LEAVES]
 silverbirch:
   supply: LAPIS_LAZULI
   trim: SENTRY
   profession: runesmith
   biomes: [birch_forest, old_growth_birch_forest]
-  variants:
-    - [Paperbark Walker, ZOMBIE, BIRCH_LOG]
-    - [Catkin Watcher, SKELETON, BIRCH_LEAVES]
 stormcrown:
   supply: AMETHYST_SHARD
   trim: EYE
   profession: warrior
   biomes: [windswept_hills, stony_peaks, jagged_peaks]
-  variants:
-    - [Cairn Keeper, SKELETON, CHISELED_STONE_BRICKS]
-    - [Lichen Surveyor, ZOMBIE, MOSSY_COBBLESTONE]
 blackmere:
   supply: LAPIS_LAZULI
   trim: WILD
   profession: thief
   biomes: [swamp, mangrove_swamp]
-  variants:
-    - [Peat Cutter, ZOMBIE, PACKED_MUD]
-    - [Rootblind Archer, BOGGED, MANGROVE_ROOTS]
-    - [Siltmask Diver, DROWNED, MUDDY_MANGROVE_ROOTS]
 glacier:
   supply: RAW_COPPER
   trim: SPIRE
   profession: blacksmith
   biomes: [snowy_plains, ice_spikes, snowy_slopes]
-  variants:
-    - [Rime Lantern, STRAY, BLUE_ICE]
-    - [Snowbound Porter, ZOMBIE, SNOW_BLOCK]
-    - [Frostglass Archer, STRAY, PACKED_ICE]
 snowpine:
   supply: LAPIS_LAZULI
   trim: BOLT
   profession: hunter
   biomes: [snowy_taiga, taiga, old_growth_pine_taiga]
-  variants:
-    - [Pinecone Sentry, SKELETON, SPRUCE_LEAVES]
-    - [Pitchwood Trapper, ZOMBIE, STRIPPED_SPRUCE_LOG]
 shiverfjord:
   supply: LAPIS_LAZULI
   trim: COAST
   profession: hunter
   biomes: [cold_ocean, deep_cold_ocean, frozen_ocean, deep_frozen_ocean]
-  variants:
-    - [Ice Keel Diver, DROWNED, ICE]
-    - [Barnacled Pilot, DROWNED, DEAD_BRAIN_CORAL_BLOCK]
 dunesea:
   supply: RAW_IRON
   trim: SNOUT
   profession: blacksmith
   biomes: [desert]
-  variants:
-    - [Dune Scribe, HUSK, CHISELED_SANDSTONE]
-    - [Kiln Keeper, HUSK, TERRACOTTA]
-    - [Cactus Sentinel, SKELETON, CACTUS]
 aurum:
   supply: RAW_IRON
   trim: SENTRY
   profession: warrior
   biomes: [badlands, eroded_badlands, wooded_badlands]
-  variants:
-    - [Ochre Prospector, ZOMBIE, RED_TERRACOTTA]
-    - [Mesa Cartographer, SKELETON, CHISELED_RED_SANDSTONE]
 verdhollow:
   supply: AMETHYST_SHARD
   trim: WILD
   profession: hunter
   biomes: [jungle, sparse_jungle, bamboo_jungle]
-  variants:
-    - [Canopy Runner, ZOMBIE, JUNGLE_LEAVES]
-    - [Bamboo Surveyor, SKELETON, BAMBOO_MOSAIC]
-    - [Melon Thief, ZOMBIE, MELON]
 wreckers:
   supply: LAPIS_LAZULI
   custom-pattern: salvager
   profession: thief
   biomes: [ocean, deep_ocean, lukewarm_ocean, deep_lukewarm_ocean]
-  variants:
-    - [Bilge Keeper, DROWNED, BARREL]
-    - [Ballast Diver, DROWNED, DARK_PRISMARINE]
 palehollow:
   supply: GOLD_NUGGET
   trim: WARD
   profession: runesmith
   biomes: [pale_garden]
-  variants:
-    - [Ashen Ranger, SKELETON, PALE_OAK_LEAVES]
-    - [Resin Gatherer, ZOMBIE, RESIN_BLOCK]
 geodehaven:
   supply: RAW_IRON
   trim: SHAPER
   profession: runesmith
   biomes: [dripstone_caves, lush_caves]
-  variants:
-    - [Geode Listener, SKELETON, AMETHYST_BLOCK]
-    - [Calcite Delver, ZOMBIE, CALCITE]

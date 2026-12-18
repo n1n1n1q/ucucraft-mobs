@@ -6,14 +6,17 @@ import java.util.random.RandomGenerator;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.ucucraft.mobs.cluster.ClusterFinder;
 import net.ucucraft.mobs.command.MobsCommand;
+import net.ucucraft.mobs.companion.Stables;
 import net.ucucraft.mobs.config.ConfigManager;
 import net.ucucraft.mobs.difficulty.DifficultyService;
 import net.ucucraft.mobs.hook.CountriesHook;
-import net.ucucraft.mobs.hook.MythicHook;
+import eu.northsoft.bettermob.api.BetterMobAPI;
 import net.ucucraft.mobs.lang.LangManager;
 import net.ucucraft.mobs.metric.MetricService;
 import net.ucucraft.mobs.mob.MobTags;
 import net.ucucraft.mobs.variant.RegionalVariants;
+import net.ucucraft.mobs.variant.MobShowcase;
+import net.ucucraft.mobs.pirate.Pirates;
 import net.ucucraft.mobs.reward.RewardService;
 import net.ucucraft.mobs.scaling.IgnoreTargetListener;
 import net.ucucraft.mobs.scaling.ScalingService;
@@ -34,8 +37,11 @@ public final class MobsPlugin extends JavaPlugin {
     private DifficultyService difficulty;
     private SpawnScalingListener spawnScaling;
     private RegionalVariants variants;
+    private MobShowcase showcase;
     private RewardService rewards;
     private SwarmService swarm;
+    private Pirates pirates;
+    private Stables stables;
 
     @Override
     public void onEnable() {
@@ -43,19 +49,27 @@ public final class MobsPlugin extends JavaPlugin {
         lang = new LangManager(this);
 
         CountriesHook countries = new CountriesHook();
-        MythicHook mythic = new MythicHook();
+        BetterMobAPI engine = BetterMobAPI.get();
         MobTags tags = new MobTags(this);
         SpawnGuard guard = new SpawnGuard();
 
         metrics = new MetricService(countries);
         difficulty = new DifficultyService(metrics);
         ScalingService scaling = new ScalingService(tags);
-        spawnScaling = new SpawnScalingListener(difficulty, scaling, mythic, tags, guard, random);
+        spawnScaling = new SpawnScalingListener(difficulty, scaling, engine, tags, guard, random);
         rewards = new RewardService(random);
-        swarm = new SwarmService(this, new ClusterFinder(), mythic, tags, guard, lang, random);
+        swarm = new SwarmService(this, new ClusterFinder(), engine, tags, guard, lang, random);
 
-        variants = new RegionalVariants(this, random, tags);
+        variants = new RegionalVariants(this, random, tags, engine, guard);
+        showcase = new MobShowcase(this, engine, guard, tags, variants);
+        getServer().getPluginManager().registerEvents(showcase, this);
         reloadAll();
+        stables = new Stables(this, variants.wardrobe(), lang, random);
+        variants.stables(stables);
+        if (Pirates.possible()) pirates = new Pirates(this, variants, lang, rewards, difficulty, random);
+        else getLogger().info("BlockShips is not installed, so no pirate ships will sail.");
+        getServer().getScheduler().runTaskTimer(this, variants::patrols, 600, 600);
+        getServer().getScheduler().runTaskTimer(this, variants::voyages, 400, 400);
 
         getServer().getPluginManager().registerEvents(variants, this);
         getServer().getPluginManager().registerEvents(swarm, this);
@@ -64,12 +78,16 @@ public final class MobsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new SwarmDeathListener(tags, rewards), this);
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar()
-                .register("ucmobs", "UCUCraft mobs", List.of("ucm"),
-                        new MobsCommand(lang, difficulty, swarm, this::reloadAll)));
+                .register("mobs", "UCUCraft mobs", List.of(),
+                        new MobsCommand(lang, difficulty, swarm, showcase, pirates, stables, this::reloadAll)));
     }
 
     @Override
     public void onDisable() {
+        if (pirates != null) pirates.stop();
+        if (stables != null) stables.stop();
+        if (showcase != null) showcase.stop();
+        if (variants != null) variants.stop();
         if (swarm != null) {
             swarm.stop();
         }

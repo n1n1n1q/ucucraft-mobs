@@ -1,0 +1,472 @@
+# Pool, accessory colour, trim, accent, map regions (or * for an event, ~ for open water)
+# Species, headdress, trait, name. New mobs add | role=elemental|sea from=SPAWNS,IT,REPLACES weight=N
+# Optional: build=stout|broad|gaunt|heavy|thin|plain  size=LOW-HIGH  flare=LIGHT OF THE BURNING FUSE
+[heartland 9e663d ebbe59 fff5aa heartland]
+zombie brim bulky Harvest Warden | move=hurl
+skeleton honey scout Apiary Lookout | light=11 build=plain
+zombie stitch swift Scarecrow Drifter | move=spin
+spider honey drain Orchard Skitter | move=pounce
+creeper sprout root Thistle Creeper
+creeper brim mark Firefly Creeper | light=11 flare=15
+silverfish none spore Amber Wasp | role=wasp from=spider,zombie weight=2 move=dive
+
+[westwood 53402d 7b9a4b dcf071 westwood mirewood]
+zombie antlers bulky Hollow Oak | move=charge,quake build=broad
+skeleton cap root Bracket Cap | build=heavy
+skeleton hood scout Leafblind Scout
+spider sprout swift Mossback Weaver | move=web
+creeper cap spore Puffball Creeper
+zombie crown drain Briar Regent | move=rally
+enderman sprout root Moss Strider | move=blink
+silverfish none spore Puffcap Sporeling | role=sporeling from=spider,creeper weight=3 move=breath
+
+[silverbirch e2dbc4 53554b ffb940 silverbirch]
+zombie stitch swift Paperbark Walker
+skeleton sprout mark Catkin Watcher
+skeleton antlers scout Whitehart Ranger | move=volley
+spider wings slow Birch Moth
+creeper crown root Sapwell Creeper | light=8 flare=11
+zombie hood sturdy Charcoal Burner | light=8 move=bomb
+
+[stormcrown 596478 a6b2bb b4faff stormcrown breezespire kharadun]
+skeleton cairn sturdy Cairn Keeper
+zombie visor scout Lichen Surveyor
+spider horns swift Crag Leaper | move=pounce
+creeper fins gust Squall Creeper | light=15
+creeper cairn slow Hailstone Creeper
+skeleton wings gust Gale Herald | move=rally
+stray wind gust Gale Sprite | role=elemental from=zombie,skeleton weight=1 light=15
+zombie none sturdy Boulder Golem | role=golem weight=3 move=hurl,quake
+husk none gust Cliff Harpy | role=harpy from=skeleton,stray weight=3 move=volley,dive light=8
+
+[blackmere 504c32 819345 c4f397 blackmere]
+zombie hood sturdy Peat Cutter | move=slam build=broad
+bogged antlers root Rootblind Archer | move=volley build=heavy
+drowned visor slow Siltmask Diver | build=plain
+spider cap spore Lily Pad Lurker | move=hook
+creeper honey drain Leech Creeper
+bogged lantern mark Fen Lamplighter | light=13
+zombie none spore Marsh Newt | role=newt from=zombie,skeleton weight=3 move=hook light=12
+
+[glacier 5584af c1edfc e7ffff glacier]
+stray lantern mark Rime Lantern | light=13
+zombie pack bulky Snowbound Porter | move=hurl
+stray crystal slow Frostglass Archer | move=volley build=thin
+spider crystal swift Blue Ice Scuttler | light=5 move=pounce
+creeper horns frost Hoarfrost Creeper
+skeleton hood scout Whiteout Watcher | build=plain
+stray wind frost Rime Sprite | role=elemental from=stray,skeleton,zombie weight=1 light=6
+enderman crystal frost Frost Strider | light=5 move=blink
+silverfish none frost Frostshell Tortoise | role=tortoise from=spider,creeper weight=3 move=guard,roll light=5
+
+[snowpine 253f40 86a895 ffac53 snowpine]
+skeleton crown scout Pinecone Sentry
+zombie brim root Pitchwood Trapper | move=hook
+spider antlers swift Needleglen Tick | move=pounce
+creeper sprout slow Pitch Creeper | flare=13
+zombie antlers sturdy Elkhide Walker | move=charge build=broad
+skeleton visor frost Snowshoe Hunter | build=plain
+
+[shiverfjord 244565 61baba d9fbff shiverfjord floes skerry]
+drowned crystal frost Ice Keel Diver | move=spikes
+drowned honey bulky Barnacled Pilot
+drowned fins swift Tuskfin | move=charge
+drowned crown gust Floe Admiral | move=rally
+drowned pack sturdy Anchor Bearer | move=slam
+drowned lantern mark Deepwater Flare | light=15 build=plain
+
+[dunesea c38340 f3cf83 76ffe7 dunesea sunscar]
+husk hood scout Dune Scribe
+husk lantern ember Kiln Keeper | move=breath build=broad light=14
+skeleton sprout sturdy Cactus Sentinel | move=spikes
+spider visor swift Sandglass Scarab | light=8 move=burrow
+creeper crown dust Sandveil Creeper
+husk stitch drain Salt Mummy | move=hook
+stray wind gust Dune Zephyr | role=elemental from=husk,zombie,skeleton weight=1
+enderman hood dust Dune Strider | move=blink
+silverfish none dust Pitjaw Antlion | role=antlion from=spider,creeper weight=3 move=burrow,spit
+
+[aurum 8d3528 e59947 fff47a aurum rustreach pyre]
+zombie lantern sturdy Ochre Prospector | light=13 move=slam
+skeleton brim scout Mesa Cartographer | build=thin
+creeper crystal ember Cinder Creeper | light=14 flare=15
+silverfish cairn bulky Terracotta Crab | from=spider move=guard
+skeleton visor mark Copper Assayer | light=10 build=heavy
+zombie horns gust Bullhide Drifter | move=charge build=broad
+
+[verdhollow 22604c 85bf49 ffea6f verdhollow emberleaf]
+zombie wings swift Canopy Runner | move=pounce
+skeleton pack scout Bamboo Surveyor
+zombie stitch drain Melon Thief | move=hurl
+creeper wings spore Orchid Creeper | light=8 flare=12
+spider honey root Silkfruit Weaver | move=web
+skeleton crown slow Parrot Mask
+stray wind spore Petal Zephyr | role=elemental from=zombie,skeleton weight=1
+enderman sprout spore Orchid Strider | move=blink
+silverfish none sturdy Mossback Tortoise | role=tortoise from=spider,creeper weight=3 move=roll
+husk none root Snapjaw Vine | role=snapper from=zombie,creeper weight=3 move=lunge,hook
+silverfish none spore Orchid Hornet | role=wasp from=spider,zombie weight=2 move=dive,spit
+
+[wreckers 22586a b08549 87ffe5 wreckers coralmere lanternport]
+drowned brim scout Bilge Keeper
+drowned cairn bulky Ballast Diver | move=quake build=broad
+drowned horns gust Reef Breaker | move=charge,quake build=broad
+drowned visor sturdy Bell Diver | light=9 move=guard
+drowned sprout root Kelp Entangler | move=hook
+drowned fins drain Moray Corsair | move=lunge
+silverfish shell sturdy Cask Hermit | from=spider move=guard
+enderman coral slow Salt Strider | move=blink
+silverfish none drain Sunken Coffer | role=mimic from=spider,creeper weight=2 move=pounce,hide
+
+[palehollow 858187 d5d2cd ff9e3d palehollow whisperdeep]
+skeleton hood mark Ashen Ranger | light=8 build=thin
+zombie honey bulky Resin Gatherer | light=8 move=mend
+spider wings swift Ghost Moth
+creeper antlers hush Hushwood Creeper | light=11 flare=14
+zombie lantern slow Wax Mourner | light=14 move=breath build=stout
+skeleton stitch root Knotted Archer
+enderman antlers hush Pale Strider | move=blink
+
+[geodehaven 524571 b792e1 fff2ca geodehaven deepeye beryl marblehold verdigris starfall]
+skeleton crystal scout Geode Listener | light=8 build=thin
+zombie pack sturdy Calcite Delver | light=10 move=slam
+spider lantern mark Glowmite | light=12 move=spit
+creeper crystal gust Shard Creeper | light=8 flare=14
+zombie cairn bulky Basalt Mason | move=slam build=broad
+skeleton horns hush Echo Singer | move=roar build=thin
+enderman crystal mark Geode Strider | light=8 move=blink
+silverfish none mark Geode Tortoise | role=tortoise from=spider,creeper weight=3 move=guard,roll light=8
+zombie none mark Crystal Golem | role=golem weight=3 move=spikes,quake light=9
+
+[mooshroom 952f45 f1d4ac ffdf7c mooshroom]
+mooshroom cap gentle Spotted Puffcap
+mooshroom sprout gentle Mycelium Grazer
+
+[sandstorm b46025 f1ba50 bffff1 *]
+husk visor swift Glasswind Courier | light=6 move=spin
+husk crown sturdy Buried Vizier | move=rally
+husk stitch drain Thirstbound | move=hook
+husk hood dust Mirage Walker | light=10
+skeleton horns gust Dune Horncaller | move=rally build=thin
+skeleton lantern mark Amber Signal | light=15 move=rally
+skeleton brim slow Saltpan Tracker
+spider wings swift Sailback Scarab | move=burrow
+spider cairn bulky Shale Crawler | move=burrow
+spider fins root Sand Skimmer | move=burrow
+zombie pack sturdy Lost Caravaner | move=lunge
+zombie hood slow Sirocco Pilgrim | light=9 build=stout
+creeper visor gust Bellows Creeper
+creeper honey dust Hourglass Creeper | light=5 flare=11
+creeper horns root Quicksand Creeper
+creeper lantern ember Sun Kiln Creeper | light=15
+stray wind dust Simoom | role=elemental from=husk,skeleton,stray weight=3 light=12
+silverfish none dust Glass Antlion | role=antlion from=spider,creeper weight=3 move=burrow,spit
+husk none dust Dune Borer | role=borer from=husk,zombie weight=2 move=burrow,spit
+
+[solar_eclipse 292442 efac46 fff9cf *]
+zombie halo mark Corona Witness | light=15 move=roar build=plain
+zombie hood drain Umbra Pilgrim | light=11 move=spit build=gaunt
+zombie crown bulky Black Sun Regent | light=15 move=rally build=broad
+skeleton halo ember Zenith Archer | light=15 move=volley build=plain
+skeleton visor scout Sunspot Observer
+skeleton wings hush Dusk Harrier
+stray crystal frost Cold Ray | light=13
+stray lantern mark Last Light | light=15
+husk brim slow Shadow Sundial | move=lunge
+spider halo swift Orbit Weaver | light=14 move=web
+spider wings drain Velvet Occultor
+creeper halo hush Totality Creeper | light=15
+creeper wings gust Solar Wind Creeper | light=13 flare=15
+creeper crystal mark Diamond Ring Creeper | light=14 flare=15
+creeper lantern ember Flare Creeper | light=15
+enderman halo hush Eclipse Strider | light=14 move=blink
+husk none hush Umbral Imp | role=imp from=skeleton,creeper weight=3 move=spit,blink light=15
+
+[blood_moon 501b34 c73543 ffb482 *]
+zombie antlers drain Red Hart | move=charge build=broad
+zombie hood swift Crimson Courier | move=pounce
+zombie stitch sturdy Marrow Stitcher | move=mend
+skeleton crown mark Scarlet Herald | move=rally build=heavy
+skeleton horns drain Sanguine Piper
+skeleton hood scout Rust Moon Ranger | move=volley build=thin
+stray antlers frost Garnet Widow | light=8
+bogged cap spore Red Rot | move=breath build=heavy
+drowned lantern drain Crimson Angler | light=12 move=hook build=gaunt
+husk visor slow Moonblind Nomad | light=12 move=lunge build=gaunt
+spider horns swift Vein Runner | light=9 move=pounce
+spider wings root Shroud Weaver | move=web
+creeper honey drain Leechheart Creeper | light=10 flare=13
+creeper halo mark Red Moon Creeper | light=13 flare=15
+creeper hood hush Nightfall Creeper
+creeper antlers root Thornheart Creeper
+enderman horns drain Crimson Strider | light=8 move=blink
+silverfish none drain Grave Coffer | role=mimic from=spider,creeper weight=2 move=pounce,hide
+husk none drain Bloodthorn | role=snapper from=zombie,creeper weight=3 move=lunge,hook
+
+[volcanic_eruption 382f32 a34028 ffe250 *]
+zombie cairn bulky Lava Crust | light=14 move=hurl build=broad
+skeleton crystal ember Obsidian Caller | light=12 move=spikes build=heavy
+creeper horns ember Magma Vent Creeper | light=14 flare=15
+stray wind ember Cinder Wraith | role=elemental from=zombie,skeleton,husk weight=3 light=15
+enderman crown ember Ember Strider | light=15 move=blink
+zombie none ember Magma Golem | role=golem from=zombie,husk weight=3 move=hurl,quake light=15
+husk none ember Cinder Imp | role=imp from=skeleton,creeper weight=3 move=spit,blink light=15
+
+[tsunami 1c4866 54cacc f7ffd6 *]
+drowned fins gust Riptide Herald | move=rally
+silverfish visor slow Foam Crab | from=spider move=spit
+creeper fins gust Undertow Creeper
+stray wind gust Spindrift | role=elemental from=drowned,zombie,skeleton weight=3
+
+[heat_wave ae5033 ffce59 fffff1 *]
+husk brim drain Salt Harvester | move=slam
+zombie lantern ember Fever Bearer | light=13 move=breath
+creeper sprout dust Drought Creeper
+stray wind ember Mirage Flame | role=elemental from=husk,zombie,skeleton weight=3 light=15
+
+[cold_snap 3b5d8c 9dd4f7 f6fbff *]
+skeleton visor frost Ice Needle | move=volley build=thin
+zombie pack slow Drifting Snow | move=hurl
+creeper cairn frost Black Ice Creeper
+
+[aurora 214665 37e0a5 ffaafa *]
+stray wings mark Ribbon Dancer | light=13 move=spin
+zombie halo scout Polar Surveyor | light=12
+creeper antlers mark Prism Creeper | light=10 flare=14
+stray wind mark Aurora Veil | role=elemental from=stray,skeleton,zombie weight=3 light=14
+
+[meteor_shower 3e345a b380cf ffbd4c *]
+spider crystal swift Comet Tail | light=14 move=pounce
+skeleton visor mark Falling Star | light=15 move=volley build=heavy
+creeper cairn gust Crater Creeper | light=14 flare=15
+
+[earthquake 493830 b29770 ffb941 *]
+zombie horns gust Fault Walker | light=12 move=charge,spikes build=broad
+spider pack sturdy Rubble Hauler
+creeper stitch slow Aftershock Creeper | light=13 flare=15
+silverfish none root Faultline Antlion | role=antlion from=spider,creeper weight=4 move=burrow,spit light=14
+
+# Open water. Voyages.java brings these to players at sea. Weights are relative within the waters that apply.
+[open_sea 2c85a8 c4d6f7 fff4cf ~open]
+parrot none calm Harbor Gull | role=sea weight=5 morphs=mantled,sable,albino
+cod none slow Moon Jelly | role=sea weight=5 light=12 morphs=lagoon,orchid,gilded
+dolphin none drain Wreckmaw Shark | role=sea weight=4 morphs=tiger,slate,albino
+
+[warm_sea 2c85b5 ffc95c fffbe0 ~warm]
+cod none calm Sunscale Flyingfish | role=sea weight=5 morphs=coral,azure,gilded
+dolphin none calm Sailwing Manta | role=sea weight=4 morphs=lagoon,midnight,albino
+cod none spore Stormcap Jelly | role=sea weight=3 light=12 morphs=ember,midnight,gilded
+turtle none fortune Isleback Turtle | role=sea weight=1 morphs=reef,hawksbill,albino
+
+[cold_sea 6f92b5 c2dbec 7fe0ff ~cold]
+dolphin none frost Frostfin Shark | role=sea weight=4 light=5 morphs=rime,glacier,melanistic
+dolphin none fortune Floeback Whale | role=sea weight=2 light=14 morphs=slate,glacier,gilded
+
+[deep_sea 213d5c 74457c ffb13d ~deep]
+dolphin none fortune Lantern Whale | role=sea weight=2 light=14 morphs=reef,midnight,albino
+dolphin none hush Gulper Angler | role=sea weight=2 light=12 morphs=ember,abyss,albino
+
+[storm_sea 17565c d45a38 ffe24a ~storm]
+parrot none gust Squall Petrel | role=sea weight=5 morphs=mantled,azure,melanistic
+dolphin none gust Tidecoil Serpent | role=sea weight=1 light=13 morphs=coral,abyss,gilded
+
+# Black Sail crews. The pirate package puts these aboard ships; they never spawn on their own.
+[black_sails 2c2a38 a23b35 e6b53c -]
+zombie bandana swift Deckhand
+creeper keg ember Powder Monkey | light=15 flare=15
+skeleton tricorn mark Crowsnest Marksman | build=thin
+husk kerchief ember Sooty Gunner | light=9 build=stout
+husk hook bulky Chainhook Boatswain
+husk tricorn bulky Captain Blacktide | light=14 build=broad
+drowned chains root Keelhauled | build=gaunt
+silverfish none spore Bilge Rat
+silverfish cannon sturdy Broadside Hermit | light=8
+parrot none mark Plunder Macaw | role=sea morphs=reef,azure,gilded
+
+# Underground. ^any applies in every cave. The others add their own kinds to it. ^deep is below Y 0.
+[caves 5a5a60 8b8b90 ffd76a ^any]
+zombie helmet scout Lost Miner | light=10 move=slam build=gaunt
+zombie cairn sturdy Rubble Sleeper | move=hurl
+zombie cap ember Coal Hauler | light=9 build=broad
+zombie cap spore Mushroom Forager | move=mend build=stout
+zombie helmet bulky Rail Layer | move=slam build=broad
+skeleton horns sturdy Fossil Archer | move=volley
+skeleton hood mark Tunnel Torchbearer | light=15 build=plain
+skeleton helmet sturdy Buried Sentinel | move=guard
+skeleton helmet scout Ore Picker | build=thin
+spider none swift Blind Weaver | move=web
+spider cairn sturdy Oreback Spider
+spider none scout Tunnel Huntsman | move=pounce
+creeper cairn ember Coal Seam Creeper | light=12 flare=15
+creeper cairn slow Gravel Creeper
+creeper helmet gust Blasting Creeper | light=10 move=bomb flare=14
+creeper crystal dust Gilded Creeper | flare=9
+silverfish none drain Cave Salamander | role=salamander from=spider,creeper weight=3 move=pounce
+silverfish none ember Ember Salamander | role=salamander from=spider,creeper weight=2 light=15 move=breath
+silverfish none slow Blind Olm | role=salamander from=spider,creeper weight=3 move=burrow
+silverfish shell sturdy Stone Pillbug | from=spider move=roll
+enderman lantern mark Lamplight Strider | light=14 move=blink
+zombie none spore Newt Stalker | role=newt from=zombie,skeleton weight=3 move=spit,hide
+zombie none drain Newt Spearfisher | role=newt from=zombie,skeleton weight=3 move=lunge
+zombie none slow Newt Mystic | role=newt from=zombie,skeleton weight=2 move=mend,spit light=13
+silverfish none sturdy Boulderback Tortoise | role=tortoise from=spider,creeper weight=2 move=roll
+zombie none sturdy Cave Golem | role=golem weight=2 move=hurl,slam light=14
+silverfish none spore Redcap Sporeling | role=sporeling from=spider,zombie weight=3 move=breath
+silverfish none drain Hungry Chest | role=mimic from=spider,creeper weight=1 move=pounce,hide
+
+[dripstone_caves 7a5c4a b29279 ffe0b0 ^dripstone_caves]
+zombie cairn bulky Stalagmite Walker | weight=10 move=spikes build=broad
+skeleton cairn scout Dripstone Archer | weight=10 move=volley build=heavy
+spider cairn sturdy Stalactite Spider | weight=10 move=pounce
+creeper cairn gust Dripstone Creeper | weight=10
+
+[lush_caves 577d2e f5aed4 ffc04a ^lush_caves]
+zombie sprout mark Glowberry Gatherer | weight=10 light=14 move=mend
+skeleton sprout root Azalea Archer | weight=10
+creeper sprout spore Sporebloom Creeper | weight=10 light=8 flare=12
+silverfish sprout root Moss Salamander | role=salamander from=spider,creeper weight=10 move=pounce
+zombie none root Mossgill Newt | role=newt from=zombie,skeleton weight=10 move=spit,hide
+husk none root Glowmaw Lily | role=snapper from=zombie,creeper weight=8 move=lunge,spit light=13
+
+[ice_caves 5c90ca e4f5fd d6f4ff ^ice_caves]
+zombie helmet frost Frozen Miner | from=zombie,frostbite weight=10 light=10 move=slam build=broad
+skeleton crystal frost Icicle Archer | from=skeleton,stray weight=10 move=spikes
+creeper crystal frost Icefall Creeper | weight=10 light=5 flare=9
+silverfish crystal frost Frost Salamander | role=salamander from=spider,creeper weight=10 light=5 move=breath
+zombie none frost Rimegill Newt | role=newt from=zombie,skeleton,stray,frostbite weight=8 move=breath
+silverfish none frost Frozen Strongbox | role=mimic from=spider,creeper weight=3 move=pounce,hide
+
+[sulfur_caves b99a2a ab4a3c eaff7a ^sulfur_caves]
+zombie visor spore Sulfur Digger | weight=10 move=slam
+creeper crystal spore Brimstone Creeper | weight=10 light=9 flare=13
+spider cairn dust Vent Spider | weight=10 light=10 move=breath
+silverfish none spore Brine Salamander | role=salamander from=spider,creeper weight=10 move=spit
+zombie none spore Brinegill Newt | role=newt from=zombie,skeleton weight=10 move=spit,roar light=7
+
+[the_deep 163648 4b4b54 5ff2ee ^deep]
+zombie sprout hush Sculk Host | weight=7 light=11 move=roar build=gaunt
+skeleton hood hush Warden Cultist | weight=7 light=12 move=roar build=heavy
+creeper horns hush Shrieker Creeper | weight=7 light=12 flare=15
+spider cairn hush Deepslate Crawler | weight=7 light=11
+silverfish lantern hush Abyss Salamander | role=salamander from=spider,creeper weight=7 light=11 move=roar
+enderman horns hush Sculk Strider | weight=7 light=10 move=blink
+zombie none hush Gloomgill Newt | role=newt from=zombie,skeleton weight=6 move=pounce,hide light=9
+silverfish none spore Glowcap Sporeling | role=sporeling from=spider,creeper weight=6 move=breath light=11
+
+# Ordinary mobs in different clothes. They keep the health, damage, drops and habits of the mob they replace.
+[everyday 43468f 2f9391 e8dfc6 +any]
+zombie none plain Plaid Zombie | role=plain build=broad
+zombie none plain Farmhand Zombie | role=plain build=stout
+zombie none plain Baker Zombie | role=plain build=stout
+zombie none plain Sailor Zombie | role=plain
+zombie none plain Smith Zombie | role=plain build=broad
+zombie none plain Hooded Zombie | role=plain build=gaunt
+zombie none plain Raincoat Zombie | role=plain
+zombie none plain Scholar Zombie | role=plain build=gaunt
+skeleton none plain Feather Cap Skeleton | role=plain build=thin
+skeleton none plain Scarf Skeleton | role=plain
+skeleton none plain Vest Skeleton | role=plain build=heavy
+skeleton none plain Straw Hat Skeleton | role=plain
+skeleton none plain Nightcap Skeleton | role=plain build=thin
+skeleton none plain Mossy Skeleton | role=plain build=heavy
+creeper none plain Scarf Creeper | role=plain
+creeper none plain Jumper Creeper | role=plain
+creeper none plain Flower Creeper | role=plain
+creeper none plain Capped Creeper | role=plain
+creeper none plain Mottled Creeper | role=plain
+drowned none plain Fisher Drowned | role=plain build=stout
+drowned none plain Swimmer Drowned | role=plain build=gaunt
+husk none plain Turbaned Husk | role=plain build=gaunt
+husk none plain Digger Husk | role=plain build=broad
+stray none plain Muffled Stray | role=plain build=heavy
+bogged none plain Wader Bogged | role=plain build=thin
+enderman none plain Courier Enderman | role=plain
+enderman none plain Gardener Enderman | role=plain
+enderman none plain Dapper Enderman | role=plain
+spider none plain Garden Spider | role=plain
+spider none plain Redback Spider | role=plain
+spider none plain Brown Wolf Spider | role=plain
+spider none plain Grey Cellar Spider | role=plain
+
+# Existing configured encounter IDs remain valid.
+[encounters 39274f 736ca4 e77cff -]
+skeleton stitch swift SkeletalMinion
+skeleton horns ember InfernalArcher | light=15 move=volley
+zombie hood hush VoidStalker | light=13
+zombie wings drain SwarmWraith
+
+# Keep the land's palette and habitat, with a separate roll for the animal itself.
+[fauna heartland]
+pig belt gentle Orchard Saddleback
+cow wreath gentle Buttercup Dairy
+
+[fauna westwood]
+pig tusks bristle Bristle Boar
+rabbit brush gentle Bramble Lop
+wolf ruff plain Oakmane Wolf
+
+[fauna silverbirch]
+sheep bark gentle Birch Fleece
+rabbit leaf gentle Catkin Hare
+
+[fauna stormcrown]
+cow fringe gentle Highland Cow
+sheep curl butt Crag Ram
+goat swept gentle Storm Ibex
+
+[fauna blackmere]
+pig reeds gentle Reedbed Mudhog
+chicken shield gentle Moorhen
+
+[fauna glacier]
+cow mantle gentle Glacier Musk Ox
+rabbit mittens gentle Snowshoe Hare
+goat frost gentle Rime Goat
+
+[fauna snowpine]
+pig curls gentle Woolly Hog
+chicken spats gentle Pine Ptarmigan
+
+[fauna shiverfjord]
+sheep kelp gentle Saltlock Sheep
+goat beard gentle Skerry Buck
+
+[fauna dunesea]
+pig warts gentle Dune Warthog
+cow hump gentle Sand Zebu
+sheep fat gentle Fat Tail Sheep
+rabbit sails gentle Fan Ear Jackrabbit
+
+[fauna aurum]
+cow paint gentle Painted Longhorn
+chicken crest dash Rust Roadrunner
+rabbit bands gentle Mesa Cottontail
+
+[fauna verdhollow]
+pig beard gentle Fig Beard Pig
+chicken train gentle Canopy Junglefowl
+
+[fauna wreckers]
+chicken comb gentle Tidepool Hen
+rabbit shell gentle Driftwood Lop
+
+[fauna palehollow]
+sheep veil gentle Lantern Veil Sheep
+chicken mantle gentle Raven Hen
+
+[fauna geodehaven]
+cow quartz gentle Amethyst Ox
+goat facets gentle Beryl Ibex
+
+[fauna mooshroom]
+chicken gills gentle Inkcap Hen
+rabbit cap gentle Puffball Bunny
+
+# Animals to tame and ride. Their coats are drawings of their own in art/mobs_k.py.
+[companions 6a5a44 c9b48a ffe0a0 -]
+horse none steed Verdant Elephant | role=mount morphs=ivory
+horse none steed Woolly Mammoth | role=mount morphs=cinder
+horse none steed Bristleback Warboar | role=mount morphs=ashen,cinder
+horse none steed Sandrunner | role=mount morphs=dusk,blossom
+horse none steed Cragleap Ram | role=mount morphs=slate,russet
+horse none steed Great Salamander | role=mount morphs=ember,frost light=10

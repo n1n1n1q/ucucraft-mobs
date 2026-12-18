@@ -1,58 +1,93 @@
 package net.ucucraft.mobs.variant;
 
-import net.ucucraft.mobs.mob.MobTags;
+import eu.northsoft.bettermob.api.BetterMobAPI;
+import eu.northsoft.bettermob.api.event.mob.BetterMobSpawnEvent;
+import eu.northsoft.bettermob.api.event.mob.BetterMobLoadEvent;
+import kr.toxicity.model.api.BetterModel;
 import net.kyori.adventure.text.Component;
-import org.bukkit.event.entity.EntityDeathEvent;
-import io.papermc.paper.event.player.PlayerTrackEntityEvent;
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
+import net.ucucraft.mobs.companion.Stables;
+import net.ucucraft.mobs.mob.MobTags;
+import net.ucucraft.mobs.pirate.Stage;
+import net.ucucraft.mobs.scaling.SpawnGuard;
+import net.ucucraft.mobs.variant.Roster.Variant;
+import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.EntityType;
-import org.bukkit.entity.Mob;
+import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.CreatureSpawnEvent;
-import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.event.entity.*;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.event.player.PlayerBucketEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.random.RandomGenerator;
 
-public final class RegionalVariants implements Listener {
-    private record Habitat(String biome, EntityType species) {}
-    private final Map<Habitat, List<String>> pools = new HashMap<>();
-    private final Map<String, Material> icons = new HashMap<>();
+public final class RegionalVariants implements Listener, Stage {
     private record Find(Material supply, Material template, String customPattern, String profession) {}
     private final Map<String, Find> finds = new HashMap<>();
     private final MobTags tags;
     private final JavaPlugin plugin;
     private final NamespacedKey identity;
+    private static final NamespacedKey ECLIPSE = new NamespacedKey("ucucraftweather", "eclipse_mob");
     private final RandomGenerator random;
+    private final BetterMobAPI engine;
+    private final SpawnGuard guard;
+    private final Bodies bodies;
+    private final Voyages voyages;
+    private final Moves moves;
+    private final Fauna fauna;
+    private final Harness harness;
+    private Stables stables;
+    private Roster roster;
 
-    public RegionalVariants(JavaPlugin plugin, RandomGenerator random, MobTags tags) {
+    public RegionalVariants(JavaPlugin plugin, RandomGenerator random, MobTags tags, BetterMobAPI engine, SpawnGuard guard) {
         this.tags = tags;
         this.plugin = plugin;
         this.random = random;
+        this.engine = engine;
+        this.guard = guard;
         identity = new NamespacedKey(plugin, "regional_variant");
+        bodies = new Bodies(plugin);
+        voyages = new Voyages(plugin, random, engine, guard, bodies);
+        fauna = new Fauna(plugin, bodies, engine, random, identity);
+        moves = new Moves(plugin, random, bodies);
+        harness = new Harness(bodies, id -> roster.byId.get(id), this::variant, this::land, at -> underground(at, at.getBlock().getBiome().getKey().toString()));
+        bodies.lamps(harness::lamps);
+        Bukkit.getScheduler().runTaskTimer(plugin, harness, 2, 2);
+        Bukkit.getPluginManager().registerEvents(new Throws(), plugin);
+    }
+
+    public net.ucucraft.mobs.companion.Wardrobe wardrobe() { return harness; }
+    /** Wild and tame mounts live there. This class only passes them on. */
+    public void stables(Stables stables) { this.stables = stables; }
+
+    private String land(Location at) {
+        return roster.land(WorldHooks.region(at), at.getBlock().getBiome().getKey().toString());
     }
 
     public void reload() {
         File file = new File(plugin.getDataFolder(), "variants.yml");
         if (!file.exists()) plugin.saveResource("variants.yml", false);
         var yaml = YamlConfiguration.loadConfiguration(file);
-        pools.clear();
-        icons.clear();
+        roster = new Roster(Objects.requireNonNull(plugin.getResource("roster.tsv")));
+        fauna.reload(roster);
+        roster.biome("mushroom_fields", "mooshroom");
+        // Without a configured pack the server must supply the models some other way, so show them to everyone.
+        bodies.packRequired(packConfigured(plugin.getConfig().getString("model-pack.url", ""),
+                plugin.getConfig().getString("model-pack.sha1", "")));
+        bodies.glowing(plugin.getConfig().getBoolean("mob-light", true));
+        moves.enabled(plugin.getConfig().getBoolean("special-moves", true));
         finds.clear();
         for (String region : yaml.getKeys(false)) {
             try {
+                for (String biome : yaml.getStringList(region + ".biomes")) roster.biome(biome, region);
                 String custom = yaml.getString(region + ".custom-pattern");
                 Material template = custom == null
                         ? Material.valueOf(yaml.getString(region + ".trim") + "_ARMOR_TRIM_SMITHING_TEMPLATE") : Material.PAPER;
@@ -60,34 +95,343 @@ public final class RegionalVariants implements Listener {
                         yaml.getString(region + ".profession"));
                 if (custom != null && custom.isBlank()) throw new IllegalArgumentException("empty custom-pattern");
                 if (find.profession() == null || find.profession().isBlank()) throw new IllegalArgumentException("missing profession");
-                for (var entry : yaml.getList(region + ".variants", List.of())) {
-                    List<?> row = (List<?>) entry;
-                    String id = row.get(0).toString().toLowerCase(Locale.ROOT).replace(' ', '_');
-                    EntityType species = EntityType.valueOf(row.get(1).toString());
-                    finds.put(id, find);
-                    icons.put(id, Material.valueOf(row.get(2).toString()));
-                    for (String biome : yaml.getStringList(region + ".biomes")) {
-                        pools.computeIfAbsent(new Habitat("minecraft:" + biome, species), k -> new ArrayList<>()).add(id);
-                    }
-                }
+                for (Variant v : roster.byId.values()) if (v.pool().equals(region)) finds.put(v.slug(), find);
             } catch (RuntimeException invalid) {
                 plugin.getLogger().warning("Invalid mob habitat " + region + " in variants.yml: " + invalid.getMessage());
             }
         }
+        var missing = roster.byId.values().stream().filter(v -> !defined(v)).map(Variant::id).toList();
+        if (!missing.isEmpty()) plugin.getLogger().warning("Missing or mismatched BetterMob definitions: "
+                + missing.size() + " (first: " + missing.getFirst() + "). Check BetterMob/mobs/sea.yml.");
+    }
+
+    static boolean packConfigured(String url, String sha1) {
+        return url.matches("https?://[^\\s]+") && sha1.matches("[a-f0-9]{40}");
+    }
+
+    private boolean installed(Variant v) {
+        return defined(v) && BetterModel.modelOrNull(v.model()) != null;
+    }
+
+    private boolean defined(Variant v) {
+        return engine.getMob(v.id()).filter(info -> info.type().name().equals(v.species())
+                && info.modelId().isEmpty()).isPresent();
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSpawn(CreatureSpawnEvent event) {
-        if (event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL || !(event.getEntity() instanceof Mob mob)) return;
-        var options = pools.get(new Habitat(mob.getLocation().getBlock().getBiome().getKey().toString(), mob.getType()));
-        if (options == null || random.nextDouble() >= plugin.getConfig().getDouble("regional-variant-chance", 0.18)) return;
-        mob.getPersistentDataContainer().set(identity, PersistentDataType.STRING, options.get(random.nextInt(options.size())));
+        if (!(event.getEntity() instanceof Mob mob)) return;
+        if (mob instanceof Animals animal && roster.animal(mob.getType().name())) {
+            fauna.spawn(animal, event.getSpawnReason());
+            return;
+        }
+        boolean eclipse = event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM
+                && mob.getPersistentDataContainer().has(ECLIPSE, PersistentDataType.BYTE);
+        if (!eclipse && event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL) return;
+        String type = mob.getType().name();
+        if (!roster.eligible(type) || mob.getWorld().getEnvironment() != World.Environment.NORMAL) return;
+        Location at = mob.getLocation();
+        var config = plugin.getConfig();
+        var block = at.getBlock();
+        String biome = block.getBiome().getKey().toString();
+        boolean below = !eclipse && underground(at, biome);
+        var options = eclipse ? roster.options("solar_eclipse", type)
+                // Storms and eclipses stay above ground.
+                : below ? roster.event(WorldHooks.events(at).stream().filter(BURIED::contains).toList(), false, type)
+                : roster.event(WorldHooks.events(at), Roster.bloodMoon(mob.getWorld().getFullTime(),
+                        config.getInt("blood-moon-every", 3)), type);
+        double chance = config.getDouble("event-variant-chance", 0.65);
+        if (options.isEmpty() && !eclipse) {
+            String region = WorldHooks.region(at);
+            options = below ? roster.underground(region, biome, at.getBlockY(), type) : roster.regional(region, biome, type);
+            chance = type.equals("ENDERMAN") ? config.getDouble("enderman-variant-chance", 0.5)
+                    : below ? config.getDouble("cave-variant-chance", 0.3) : config.getDouble("regional-variant-chance", 0.18);
+        }
+        boolean themed = !options.isEmpty() && random.nextDouble() < chance;
+        if (!themed) {
+            options = eclipse || random.nextDouble() >= config.getDouble("everyday-variant-chance", 0.35) ? List.of() : roster.everyday(type);
+            if (options.isEmpty()) return;
+        }
+        Variant selected = Roster.pick(options, random);
+        // Wait until the original spawn is accepted. Do not cancel natural spawn attempts or retry failed ones.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (themed) replace(mob, selected, eclipse);
+            else clothe(mob, selected);
+        });
+    }
+
+    private static final Set<String> BURIED = Set.of("earthquake", "volcanic_eruption", "global_volcanic_eruption");
+
+    /** Inside a cave biome, or in the dark well under the surface. A roof or a cellar is not a cave. */
+    private boolean underground(Location at, String biome) {
+        if (roster.cave(biome)) return true;
+        return at.getBlock().getLightFromSky() == 0
+                && at.getBlockY() < at.getWorld().getHighestBlockYAt(at, HeightMap.OCEAN_FLOOR) - 8;
+    }
+
+    /** Dress the natural mob itself. It keeps its strength, its drops and its place in the mob cap. */
+    private void clothe(Mob mob, Variant v) {
+        if (!untouched(mob) || BetterModel.modelOrNull(v.model()) == null
+                || bodies.clothed(mob.getLocation(), 96) >= plugin.getConfig().getInt("everyday-cap", 24)) return;
+        // Clothes would hide real armour and weapons, which players need to see.
+        var gear = mob.getEquipment();
+        for (var piece : gear.getArmorContents()) if (piece != null && !piece.isEmpty()) return;
+        if (!gear.getItemInOffHand().isEmpty()) return;
+        boolean archer = mob instanceof AbstractSkeleton;
+        if (archer ? gear.getItemInMainHand().getType() != Material.BOW : !gear.getItemInMainHand().isEmpty()) return;
+        if (!bodies.dress(mob, v, true)) return;
+        mob.setCanPickupItems(false);
+        mob.getPersistentDataContainer().set(identity, PersistentDataType.STRING, v.slug());
+        bodies.arrive(mob);
+    }
+
+    /** BetterMob reloads its own mobs. Clothed natural ones are ours to dress again. */
+    @EventHandler
+    public void onReturn(EntitiesLoadEvent event) {
+        boolean fresh = fauna.generated(event.getChunk());
+        for (Entity entity : event.getEntities()) {
+            if (fresh && entity instanceof Animals animal && roster.animal(animal.getType().name())
+                    && !animal.getPersistentDataContainer().has(identity)) fauna.generated(animal);
+            if (!(entity instanceof Mob mob) || !mob.getPersistentDataContainer().has(identity, PersistentDataType.STRING)) continue;
+            var v = variant(mob);
+            if (v != null && v.fauna() && mob instanceof Animals animal && !engine.isBetterMob(mob))
+                fauna.restore(animal, v);
+            if (v != null && v.plain() && !engine.isBetterMob(mob)) bodies.dress(mob, v);
+        }
+    }
+
+    private boolean untouched(Mob mob) {
+        return mob.isValid() && !mob.isDead() && mob.customName() == null && mob.getVehicle() == null
+                && mob.getPassengers().isEmpty() && !mob.isLeashed() && mob.getLastDamageCause() == null
+                && !(mob instanceof Ageable age && !age.isAdult()) && !engine.isBetterMob(mob);
+    }
+
+    private void replace(Mob original, Variant v, boolean eclipse) {
+        if (!untouched(original) || !installed(v)) return;
+        // Plugin spawns do not count toward the natural mob cap, so without this each swap would free a slot.
+        if (bodies.near(original.getLocation(), 128) >= plugin.getConfig().getInt("variant-cap", 35)) return;
+        LivingEntity next = guard.spawn(engine, v.id(), original.getLocation(), MobTags.Origin.VARIANT);
+        if (next == null) return;
+        next.addPotionEffects(original.getActivePotionEffects());
+        if (eclipse) next.getPersistentDataContainer().set(ECLIPSE, PersistentDataType.BYTE, (byte) 1);
+        original.remove();
+    }
+
+    @EventHandler
+    public void onModel(BetterMobSpawnEvent event) {
+        Variant v = roster.byId.get(event.getMob().id());
+        if (v == null || !event.getMob().modelId().isEmpty()) return;
+        var entity = event.getEntity();
+        if (v.mount()) {
+            // A mount is an animal of our own. The one from the mob engine only marks the place.
+            Location at = entity.getLocation();
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (entity.isValid()) entity.remove();
+                if (stables != null) stables.hatch(net.ucucraft.mobs.companion.Steed.of(v.slug()), at, true);
+            });
+            return;
+        }
+        entity.getPersistentDataContainer().set(identity, PersistentDataType.STRING, v.slug());
+        if (entity instanceof Enemy) {
+            entity.setRemoveWhenFarAway(true);
+        }
+        if (entity instanceof Ageable age) age.setAdult();
+        if (bodies.dress(entity, v, true)) bodies.arrive(entity);
+        if (v.fauna() && entity instanceof Animals animal) fauna.show(animal, v);
+        moves.enlist(entity, v);
+        if (v.sea()) voyages.adopt(entity, v, true);
+    }
+
+    @EventHandler
+    public void onLoad(BetterMobLoadEvent event) {
+        Variant v = roster.byId.get(event.getMob().id());
+        if (v == null || !event.getMob().modelId().isEmpty()) return;
+        LivingEntity entity = event.getEntity();
+        if (v.mount()) return;
+        // BetterModel hides the body per viewer. An older build saved the real invisibility flag in the world.
+        if (entity.isInvisible() && !entity.hasPotionEffect(PotionEffectType.INVISIBILITY)
+                && v.slug().equals(entity.getPersistentDataContainer().get(identity, PersistentDataType.STRING))) {
+            entity.setInvisible(false);
+        }
+        bodies.dress(entity, v);
+        if (v.fauna() && entity instanceof Animals animal) fauna.show(animal, v);
+        moves.enlist(entity, v);
+        if (v.sea()) voyages.adopt(entity, v, false);
+    }
+
+    Moves moves() { return moves; }
+    Bodies bodies() { return bodies; }
+
+    @Override public LivingEntity enlist(String slug, Location at) {
+        var v = roster.byId.get("sea_" + slug);
+        return v == null || !installed(v) ? null : guard.spawn(engine, v.id(), at, MobTags.Origin.VARIANT);
+    }
+    @Override public void play(LivingEntity mob, String clip) { bodies.play(mob, clip); }
+    @Override public void hold(LivingEntity mob, String clip, boolean on) { bodies.hold(mob, clip, on); }
+    @Override public void carried(LivingEntity mob, double dx, double dz) { bodies.carried(mob, dx, dz); }
+
+    /** Every 20 seconds. Wildlife and raiders that meet players on the open sea. */
+    public void voyages() { voyages.encounters(roster, this::installed); }
+
+    public void stop() {
+        fauna.stop();
+        voyages.stop();
+        moves.stop();
+        bodies.stop();
+    }
+
+    private Variant variant(Entity mob) {
+        String slug = mob.getPersistentDataContainer().get(identity, PersistentDataType.STRING);
+        if (slug == null) return null;
+        Variant v = roster.byId.get("sea_" + slug);
+        return v != null ? v : engine.getMobInfo(mob).map(info -> roster.byId.get(info.id())).orElse(null);
+    }
+
+    /** Half out of the ground is no time to bite or draw a bow. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void early(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Mob mob && bodies.arriving(mob)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void early(ExplosionPrimeEvent event) {
+        if (event.getEntity() instanceof Creeper creeper && bodies.arriving(creeper)) {
+            creeper.setIgnited(false);
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlink(EntityTeleportEvent event) {
+        if (event.getEntity() instanceof Enderman tall && variant(tall) != null)
+            Bukkit.getScheduler().runTask(plugin, () -> bodies.blink(tall));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void hit(EntityDamageByEntityEvent event) {
+        Entity source = event.getDamager();
+        if (source instanceof Projectile shot && shot.getShooter() instanceof Entity shooter) source = shooter;
+        if (source instanceof Creeper || !(source instanceof Mob)) return;
+        var v = variant(source);
+        if (v == null) return;
+        // Sea life and throwers animate when they strike, not when the hit lands. A shield still sees the swing.
+        if (event.getDamager() == source && !v.sea() && !v.elemental() && !moves.busy(source)) bodies.strike(source);
+        if (event.getEntity() instanceof Player player && event.getFinalDamage() > 0)
+            Traits.apply(v.trait(), source.getLocation(), player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHurt(EntityDamageEvent event) {
+        if (event.getFinalDamage() > 0 && event.getEntity() instanceof LivingEntity entity) {
+            bodies.hurt(entity);
+            voyages.hurt(entity, event);
+        }
+    }
+
+    /** Elementals reuse the stray's strafing bow AI. The arrow becomes a clump of their element. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onShoot(EntityShootBowEvent event) {
+        var v = variant(event.getEntity());
+        if (v == null) return;
+        if (bodies.arriving(event.getEntity())) {
+            event.setCancelled(true);
+            return;
+        }
+        bodies.shoot(event.getEntity());
+        if (!v.elemental()) return;
+        var arrow = event.getProjectile();
+        event.setProjectile(Throws.launch(event.getEntity(), arrow.getLocation(), arrow.getVelocity().multiply(.8),
+                new ItemStack(Throws.matter(v.slug()))));
+        arrow.getWorld().playSound(arrow.getLocation(), v.trait().equals("ember") ? Sound.ENTITY_BLAZE_SHOOT
+                : Sound.ENTITY_BREEZE_SHOOT, SoundCategory.HOSTILE, 1, 1.1f);
+    }
+
+    private boolean wild(Entity entity) {
+        var v = variant(entity);
+        return v != null && v.sea();
+    }
+
+    // The hidden animal must not be fed, ridden or scooped into a bucket.
+    @EventHandler(ignoreCancelled = true)
+    public void onTouch(PlayerInteractEntityEvent event) {
+        if (!wild(event.getRightClicked())) return;
+        event.setCancelled(true);
+        if (stables != null && event.getRightClicked() instanceof LivingEntity animal && event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND)
+            stables.court(event.getPlayer(), animal);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBucket(PlayerBucketEntityEvent event) {
+        if (wild(event.getEntity())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void burst(EntityExplodeEvent event) {
+        if (!(event.getEntity() instanceof Creeper creeper)) return;
+        var v = variant(creeper);
+        // Ordinary creepers in a scarf are still ordinary creepers.
+        if (v == null || v.plain()) return;
+        event.blockList().clear();
+        Location at = event.getLocation();
+        for (Player player : at.getNearbyPlayers(4)) {
+            if (player.getLocation().distanceSquared(at) <= 16 && player.hasLineOfSight(creeper))
+                Traits.apply(v.trait(), at, player);
+        }
+    }
+
+    /** One chance per exposed player per 30 s. Daylight normally suppresses desert monsters. */
+    public void patrols() {
+        if (!plugin.getConfig().getBoolean("sandstorm-patrols", true)) return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            var world = player.getWorld();
+            if (world.getEnvironment() != World.Environment.NORMAL || !world.isDayTime()
+                    || world.getDifficulty() == Difficulty.PEACEFUL || !Boolean.TRUE.equals(world.getGameRuleValue(GameRules.SPAWN_MOBS))
+                    || player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) continue;
+            Location at = player.getLocation();
+            if (!WorldHooks.events(at).contains("sandstorm") || at.getBlockY() < world.getHighestBlockYAt(at)
+                    || random.nextDouble() >= plugin.getConfig().getDouble("event-variant-chance", .65)
+                    || at.getNearbyEntitiesByType(Monster.class, 48).size() >= 8) continue;
+            double angle = random.nextDouble(2 * Math.PI);
+            int x = at.getBlockX() + (int) Math.round(26 * Math.cos(angle));
+            int z = at.getBlockZ() + (int) Math.round(26 * Math.sin(angle));
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+            var ground = world.getHighestBlockAt(x, z);
+            var spawn = ground.getLocation().add(.5, 1, .5);
+            if (!ground.getType().isSolid() || !spawn.getBlock().getType().isAir()
+                    || !spawn.clone().add(0,1,0).getBlock().getType().isAir()
+                    || !world.getWorldBorder().isInside(spawn) || !spawn.getNearbyPlayers(16).isEmpty()
+                    || !WorldHooks.events(spawn).contains("sandstorm")) continue;
+            var pool = roster.options("sandstorm", random.nextBoolean() ? "HUSK" : "SKELETON");
+            if (pool.isEmpty()) continue;
+            Variant v = Roster.pick(pool, random);
+            if (installed(v)) guard.spawn(engine, v.id(), spawn, MobTags.Origin.VARIANT);
+        }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onDeath(EntityDeathEvent event) {
         var entity = event.getEntity();
-        if (entity.getKiller() == null || tags.origin(entity) != MobTags.Origin.NATURAL) return;
+        var origin = tags.origin(entity);
+        bodies.death(entity);
+        var v = variant(entity);
+        if (v != null && (v.sea() || v.kin() != null)) {
+            // Bones, rotten flesh and raw cod belong to the hidden animal.
+            event.getDrops().clear();
+            Kin kin = v.kin();
+            if (kin != null && kin.loot != null && origin != MobTags.Origin.TEST && random.nextDouble() < .6)
+                event.getDrops().add(new ItemStack(Material.valueOf(kin.loot), random.nextInt(1, kin == Kin.MIMIC || kin == Kin.GOLEM ? 5 : 3)));
+            if (v.sea() && origin != MobTags.Origin.TEST) {
+                var life = SeaLife.of(v.slug());
+                boolean rare = !v.morphs().isEmpty() && bodies.model(entity, v).equals(v.model() + "__" + v.morphs().getLast());
+                int count = life.drops(bodies.size(entity, v), rare, random.nextDouble(), life.mood.hostile() ? random.nextInt(1, 4) : 1);
+                if (life.loot != null && count > 0) event.getDrops().add(new ItemStack(Material.valueOf(life.loot), count));
+                if (life == SeaLife.TIDECOIL_SERPENT) {
+                    event.setDroppedExp(60);
+                    if (random.nextDouble() < .2) event.getDrops().add(new ItemStack(Material.HEART_OF_THE_SEA));
+                }
+            }
+        }
+        if (entity.getKiller() == null || (origin != MobTags.Origin.NATURAL && origin != MobTags.Origin.VARIANT)) return;
         var find = finds.get(entity.getPersistentDataContainer().get(identity, PersistentDataType.STRING));
         if (find == null) return;
         double multiplier = 1.0 + Math.clamp(tags.difficulty(entity), 0, 100) / 100.0;
@@ -123,21 +467,4 @@ public final class RegionalVariants implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onTrack(PlayerTrackEntityEvent event) {
-        if (!(event.getEntity() instanceof Mob mob)) return;
-        String id = mob.getPersistentDataContainer().get(identity, PersistentDataType.STRING);
-        Material icon = icons.get(id);
-        if (icon == null) return;
-        var viewer = event.getPlayer();
-        // Send after the initial spawn/equipment packets. Never touch the server-side equipment.
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (!mob.isValid() || !mob.getTrackedBy().contains(viewer)) return;
-            var equipment = mob.getEquipment();
-            var helmet = equipment == null ? null : equipment.getHelmet();
-            if (helmet == null || helmet.getType().isAir()) {
-                viewer.sendEquipmentChange(mob, EquipmentSlot.HEAD, new ItemStack(icon));
-            }
-        });
-    }
 }
