@@ -16,7 +16,7 @@ The model rides on the hidden mob. When the mob's scale jumps, the model sinks f
 
 - Let it run with players online (skip players near spawn), or say clearly in its output that it stopped and why.
 
-### `verifyContent` fails on `bloom_creeper`, so `sh gradlew build` fails
+### `verifyContent` fails on `bloom_creeper`, so `sh gradlew build` fails · #10
 
 On main at d2f0311, `tools/test_content.py` fails `test_builds_and_fuses_show` with `AssertionError: False is not true : bloom_creeper`: the mob is not `plain` and has no entry in `fuses.FUSES`. `sh gradlew jar` still builds the plugin.
 
@@ -79,7 +79,7 @@ Raids were tested with a scripted player only.
 - [ ] Riding over rough ground and into water, and dismounting, keep the model attached
 - [ ] A quick rejoin doesn't leave a mount's model invisible
 
-### War bands in game
+### War bands in game · #11
 
 **Kind:** Needs testing · **Environment:** real client on the Sundered Sea world, ideally two players
 
