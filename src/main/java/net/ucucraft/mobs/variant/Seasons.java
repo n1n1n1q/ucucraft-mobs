@@ -47,6 +47,15 @@ final class Seasons {
         return random.nextDouble() < c.getDouble("variant-chance", .12) ? options : List.of();
     }
 
+    /** The season whose kinds belong here now, or null: none, out of its temperature band or turned off. */
+    String here(Location at) {
+        if (!enabled()) return null;
+        String season = WorldHooks.season(at.getWorld());
+        if (season == null) return null;
+        var c = config();
+        return felt(c == null ? null : c.getConfigurationSection("pools." + season), at) ? season : null;
+    }
+
     /** Within the season's temperature band, when it has one. */
     private static boolean felt(ConfigurationSection band, Location at) {
         if (band == null) return true;

@@ -3,15 +3,16 @@ package net.ucucraft.mobs.swarm;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import eu.northsoft.bettermob.api.BetterMobAPI;
 import net.ucucraft.mobs.cluster.ClusterFinder;
 import net.ucucraft.mobs.cluster.PlayerCluster;
-import eu.northsoft.bettermob.api.BetterMobAPI;
-import net.ucucraft.mobs.lang.LangManager;
-import net.ucucraft.mobs.lang.Msg;
+import net.ucucraft.mobs.difficulty.DifficultyService;
 import net.ucucraft.mobs.mob.MobTags;
 import net.ucucraft.mobs.mob.MobTags.Origin;
 import net.ucucraft.mobs.scaling.SpawnGuard;
+import net.ucucraft.mobs.variant.Warbands;
+import org.bukkit.Difficulty;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
@@ -21,75 +22,59 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 /**
- * The swarm event: on a fixed interval it looks for clusters of nearby players and spawns a pack of
- * BetterMobs around each one. Those mobs are tagged {@link Origin#SWARM} and carry a reward table so
- * killing them drops class scrolls and runesmith runes.
+ * Encounters: on a fixed interval each cluster of nearby players may meet a war band of the land's own
+ * mobs (see {@link Warbands}). Its size follows the number of players, the world's difficulty and the
+ * local difficulty, which comes from the era and gear of the players nearby. Nobody is told it is
+ * coming. Its mobs are tagged {@link Origin#SWARM} and carry a reward table, so killing them drops
+ * class scrolls and runesmith runes. Where the land has no mobs of its own the configured types come.
  */
-public final class SwarmService implements org.bukkit.event.Listener {
+public final class SwarmService {
 
     private final JavaPlugin plugin;
     private final ClusterFinder clusters;
     private final BetterMobAPI engine;
     private final MobTags tags;
     private final SpawnGuard guard;
-    private final LangManager lang;
+    private final DifficultyService difficulty;
     private final RandomGenerator random;
+    private Warbands warbands;
 
     private BukkitTask task;
+    private ConfigurationSection config;
     private boolean enabled = true;
     private long intervalTicks = 20L * 600;
     private double linkRadius = 160.0;
-    private int minPlayers = 2;
+    private int minPlayers = 1;
     private double perClusterChance = 1.0;
     private List<String> mobs = List.of();
-    private int baseCount = 4;
-    private int perPlayerCount = 2;
-    private int maxCount = 30;
     private double spawnRadius = 12.0;
     private String rewardTable = "swarm";
-    private boolean announce = true;
 
     public SwarmService(JavaPlugin plugin, ClusterFinder clusters, BetterMobAPI engine, MobTags tags,
-                        SpawnGuard guard, LangManager lang, RandomGenerator random) {
+                        SpawnGuard guard, DifficultyService difficulty, RandomGenerator random) {
         this.plugin = plugin;
         this.clusters = clusters;
         this.engine = engine;
         this.tags = tags;
         this.guard = guard;
-        this.lang = lang;
+        this.difficulty = difficulty;
         this.random = random;
     }
 
+    public void warbands(Warbands warbands) { this.warbands = warbands; }
+
     public void reload(ConfigurationSection section) {
+        config = section;
         enabled = section.getBoolean("enabled", true);
         intervalTicks = Math.max(1L, section.getLong("interval-seconds", 600)) * 20L;
         ConfigurationSection cluster = section.getConfigurationSection("cluster");
         linkRadius = (cluster != null ? cluster.getDouble("radius-chunks", 10) : 10) * 16.0;
-        minPlayers = cluster != null ? cluster.getInt("min-players", 2) : 2;
+        minPlayers = Math.max(1, cluster != null ? cluster.getInt("min-players", 1) : 1);
         perClusterChance = section.getDouble("per-cluster-chance", 1.0);
         mobs = section.getStringList("mobs");
-        baseCount = section.getInt("base-count", 4);
-        perPlayerCount = section.getInt("per-player-count", 2);
-        maxCount = section.getInt("max-count", 30);
         spawnRadius = section.getDouble("spawn-radius", 12.0);
         rewardTable = section.getString("reward-table", "swarm");
-        announce = section.getBoolean("announce", true);
         reschedule();
-    }
-
-    @org.bukkit.event.EventHandler
-    public void onJoin(org.bukkit.event.player.PlayerJoinEvent join) {
-        Player player = join.getPlayer();
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (!player.isOnline()) return;
-            double radius = Math.clamp(linkRadius, 1, 160);
-            var center = player.getLocation();
-            var nearby = player.getWorld().getNearbyEntitiesByType(org.bukkit.entity.LivingEntity.class, center, radius,
-                    mob -> !mob.isDead() && mob.getLocation().distanceSquared(center) <= radius * radius
-                            && tags.rewardTable(mob) != null);
-            if (!nearby.isEmpty()) lang.send(player, Msg.SWARM_NEARBY,
-                    Placeholder.unparsed("count", Integer.toString(nearby.size())));
-        });
     }
 
     public void stop() {
@@ -101,56 +86,57 @@ public final class SwarmService implements org.bukkit.event.Listener {
 
     private void reschedule() {
         stop();
-        if (enabled && !mobs.isEmpty()) {
-            task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, intervalTicks, intervalTicks);
-        }
+        if (enabled) task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, intervalTicks, intervalTicks);
     }
 
     private void tick() {
         for (World world : plugin.getServer().getWorlds()) {
+            if (world.getDifficulty() == Difficulty.PEACEFUL || !Boolean.TRUE.equals(world.getGameRuleValue(GameRules.SPAWN_MOBS))) continue;
             for (PlayerCluster cluster : clusters.find(world, linkRadius, minPlayers)) {
-                if (random.nextDouble() < perClusterChance) {
-                    spawn(cluster);
-                }
+                var fighters = cluster.members().stream().filter(SwarmService::fighting).toList();
+                if (!fighters.isEmpty() && random.nextDouble() < perClusterChance) raise(fighters, cluster.centroid());
             }
         }
     }
 
-    /** Forces a swarm on the cluster the player belongs to. Returns false when they are not in one. */
+    private static boolean fighting(Player player) {
+        return switch (player.getGameMode()) {
+            case SURVIVAL, ADVENTURE -> !player.isDead();
+            default -> false;
+        };
+    }
+
+    /** Forces an encounter on the cluster the player belongs to. Returns false when nothing could come. */
     public boolean forceAt(Player player) {
-        for (PlayerCluster cluster : clusters.find(player.getWorld(), linkRadius, minPlayers)) {
-            if (cluster.members().contains(player)) {
-                spawn(cluster);
-                return true;
-            }
+        for (PlayerCluster cluster : clusters.find(player.getWorld(), linkRadius, 1)) {
+            if (cluster.members().contains(player)) return raise(cluster.members(), cluster.centroid()) > 0;
         }
         return false;
     }
 
-    private void spawn(PlayerCluster cluster) {
-        if (mobs.isEmpty()) {
-            return;
-        }
-        int count = Math.min(maxCount, baseCount + perPlayerCount * cluster.size());
+    private int raise(List<Player> players, Location centroid) {
+        double local = difficulty.localDifficulty(centroid);
+        double points = Warbands.size(config, players.size(), local, centroid.getWorld().getDifficulty());
+        if (points < 1) return 0;
+        String captainTable = config.getString("captain-reward-table", rewardTable);
+        int coming = warbands == null ? 0 : warbands.raise(players, points, local, config,
+                (mob, captain) -> tags.setRewardTable(mob, captain ? captainTable : rewardTable));
+        return coming > 0 ? coming : fallback(centroid, (int) Math.round(points));
+    }
+
+    /** The configured types around the players, where the land has no mobs of its own. */
+    private int fallback(Location centre, int count) {
+        if (mobs.isEmpty()) return 0;
         int spawned = 0;
         for (int i = 0; i < count; i++) {
             String type = mobs.get(random.nextInt(mobs.size()));
-            Entity entity = guard.spawn(engine, type, scatter(cluster.centroid()), Origin.SWARM);
+            double angle = random.nextDouble() * Math.PI * 2, distance = spawnRadius * (.6 + .4 * random.nextDouble());
+            Entity entity = guard.spawn(engine, type, centre.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance), Origin.SWARM);
             if (entity != null) {
                 spawned++;
                 tags.setRewardTable(entity, rewardTable);
             }
         }
-        if (announce && spawned > 0) {
-            for (Player member : cluster.members()) {
-                lang.send(member, Msg.SWARM_SPAWNED, Placeholder.unparsed("count", Integer.toString(spawned)));
-            }
-        }
-    }
-
-    private Location scatter(Location center) {
-        double angle = random.nextDouble() * Math.PI * 2;
-        double distance = random.nextDouble() * spawnRadius;
-        return center.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
+        return spawned;
     }
 }

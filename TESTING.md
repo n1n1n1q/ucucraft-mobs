@@ -78,3 +78,17 @@ Raids were tested with a scripted player only.
 - [ ] `/mobs mounts <animal>` spawns a wild one; taming, saddling and chests use the vanilla behaviour
 - [ ] Riding over rough ground and into water, and dismounting, keep the model attached
 - [ ] A quick rejoin doesn't leave a mount's model invisible
+
+### War bands in game
+
+**Kind:** Needs testing · **Environment:** real client on the Sundered Sea world, ideally two players
+
+War bands replaced swarms. Only the unit tests have run them so far.
+
+- [ ] `/mobs swarm` sends a band of local mobs, in squads from more than one side, with no chat message
+- [ ] Squads arrive out of sight, at least 12 blocks away, and later squads come a few seconds after the first
+- [ ] A captain has more health and gives the reward from `captain-reward-table`
+- [ ] Leaders make nearby monsters faster and stronger, and menders heal them
+- [ ] The 16 new leader and mender mobs show their models
+- [ ] Bands in caves come from cave pools, and bands during events or seasons use those mobs
+

@@ -58,9 +58,10 @@ public final class MobsPlugin extends JavaPlugin {
         ScalingService scaling = new ScalingService(tags);
         spawnScaling = new SpawnScalingListener(difficulty, scaling, engine, tags, guard, random);
         rewards = new RewardService(random);
-        swarm = new SwarmService(this, new ClusterFinder(), engine, tags, guard, lang, random);
+        swarm = new SwarmService(this, new ClusterFinder(), engine, tags, guard, difficulty, random);
 
         variants = new RegionalVariants(this, random, tags, engine, guard);
+        swarm.warbands(variants.warbands());
         showcase = new MobShowcase(this, engine, guard, tags, variants);
         getServer().getPluginManager().registerEvents(showcase, this);
         reloadAll();
@@ -72,7 +73,6 @@ public final class MobsPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, variants::voyages, 400, 400);
 
         getServer().getPluginManager().registerEvents(variants, this);
-        getServer().getPluginManager().registerEvents(swarm, this);
         getServer().getPluginManager().registerEvents(spawnScaling, this);
         getServer().getPluginManager().registerEvents(new IgnoreTargetListener(difficulty, tags), this);
         getServer().getPluginManager().registerEvents(new SwarmDeathListener(tags, rewards), this);

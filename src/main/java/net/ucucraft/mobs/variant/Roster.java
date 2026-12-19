@@ -67,6 +67,8 @@ final class Roster {
     final Map<String, Variant> byId = new LinkedHashMap<>();
     private final Set<String> species = new HashSet<>();
     private final Set<String> events = new LinkedHashSet<>();
+    /** Every fighting mob of a land, cave, event or season pool, whatever it replaces. */
+    private final Map<String, List<Variant>> members = new HashMap<>();
 
     Roster(InputStream source) {
         try (var reader = new BufferedReader(new InputStreamReader(source, StandardCharsets.UTF_8))) {
@@ -98,6 +100,7 @@ final class Roster {
                     species.add(replaced);
                     pools.computeIfAbsent(new Key(v.pool(), replaced), k -> new ArrayList<>()).add(v);
                 }
+                members.computeIfAbsent(v.pool(), k -> new ArrayList<>()).add(v);
                 if (row[2].equals("*")) { if (!SEASONS.contains(v.pool())) events.add(v.pool()); }
                 else if (row[2].startsWith("^")) caves.put(row[2].substring(1), v.pool());
                 else for (String region : row[2].split(",")) regions.put(region, v.pool());
@@ -144,6 +147,32 @@ final class Roster {
         if (own != null) found.addAll(options(own, type));
         if (y < 0 || biome.equals("minecraft:deep_dark")) found.addAll(options(caves.get("deep"), type));
         if ("geodehaven".equals(regions.get(region))) found.addAll(options("geodehaven", type));
+        return found;
+    }
+
+    /** All the mobs of a pool, of every species. */
+    List<Variant> members(String pool) {
+        return pool == null ? List.of() : members.getOrDefault(pool, List.of());
+    }
+
+    /** The pools that hold mobs at this place underground, as in {@link #underground}. */
+    List<String> cavePools(String region, String biome, int y) {
+        var found = new ArrayList<String>();
+        if (caves.get("any") != null) found.add(caves.get("any"));
+        String own = caves.get(biome.substring(biome.indexOf(':') + 1));
+        if (own != null) found.add(own);
+        if ((y < 0 || biome.equals("minecraft:deep_dark")) && caves.get("deep") != null) found.add(caves.get("deep"));
+        if ("geodehaven".equals(regions.get(region))) found.add("geodehaven");
+        return found;
+    }
+
+    /** The pools of the events running here, in roster order. */
+    List<String> eventPools(Collection<String> active, boolean moon) {
+        var found = new ArrayList<String>();
+        for (String key : events) {
+            if (active.contains(key) || (key.equals("blood_moon") && moon)
+                    || (key.equals("volcanic_eruption") && active.contains("global_volcanic_eruption"))) found.add(key);
+        }
         return found;
     }
 

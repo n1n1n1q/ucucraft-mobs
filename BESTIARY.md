@@ -1,6 +1,6 @@
 # Sundered Sea bestiary
 
-373 mobs and 425 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/mobs test <ID>` to inspect one in game and `/mobs test act` to play its clips.
+389 mobs and 441 models. Colour morphs share the same mob ID. The last colour listed is rare. Use `/mobs test <ID>` to inspect one in game and `/mobs test act` to play its clips.
 
 Land pools use map regions and fall back to local biomes. Event pools take priority. Effects trigger on a successful hit against a player, including arrows. Creepers affect players within four blocks when they burst. Their bursts leave terrain intact.
 
@@ -20,6 +20,7 @@ heartland
 | Thistle Creeper | Creeper | Slowness III for 1s |  |  | `sea_thistle_creeper` |
 | Firefly Creeper | Creeper | Glowing for 6s |  | 11 | `sea_firefly_creeper` |
 | Amber Wasp | Wasp (spider, zombie spawns) | Poison for 3s | Climbs, then dives |  | `sea_amber_wasp` |
+| Harvest Reeve | Zombie | Resists knockback | Makes nearby monsters faster and stronger |  | `sea_harvest_reeve` |
 
 ## Westwood
 
@@ -35,6 +36,7 @@ westwood, mirewood
 | Briar Regent | Zombie | Weakness for 4s | Makes nearby monsters faster and stronger |  | `sea_briar_regent` |
 | Moss Strider | Enderman | Slowness III for 1s | Appears behind its target |  | `sea_moss_strider` |
 | Puffcap Sporeling | Sporeling (spider, creeper spawns) | Poison for 3s | Breathes out a cloud in front of it |  | `sea_puffcap_sporeling` |
+| Hedge Witch | Zombie | Slowness III for 1s | Heals nearby monsters | 10 | `sea_hedge_witch` |
 
 ## Silverbirch
 
@@ -48,6 +50,7 @@ silverbirch
 | Birch Moth | Spider | Slowness for 3s |  |  | `sea_birch_moth` |
 | Sapwell Creeper | Creeper | Slowness III for 1s |  | 8 | `sea_sapwell_creeper` |
 | Charcoal Burner | Zombie | Resists knockback | Throws a bomb with a short fuse | 8 | `sea_charcoal_burner` |
+| Barkhorn Warden | Skeleton | Glowing for 6s | Makes nearby monsters faster and stronger |  | `sea_barkhorn_warden` |
 
 ## Stormcrown
 
@@ -78,6 +81,8 @@ blackmere
 | Leech Creeper | Creeper | Weakness for 4s |  |  | `sea_leech_creeper` |
 | Fen Lamplighter | Bogged | Glowing for 6s |  | 13 | `sea_fen_lamplighter` |
 | Marsh Newt | Newtfolk (zombie, skeleton spawns) | Poison for 3s | Pulls its target closer | 12 | `sea_marsh_newt` |
+| Mire Chieftain | Zombie | Slowness III for 1s | Makes nearby monsters faster and stronger |  | `sea_mire_chieftain` |
+| Leech Doctor | Zombie | Weakness for 4s | Heals nearby monsters |  | `sea_leech_doctor` |
 
 ## Glacier
 
@@ -94,6 +99,7 @@ glacier
 | Rime Sprite | Elemental (stray, skeleton, zombie spawns) | Freezing and a 2s chill |  | 6 | `sea_rime_sprite` |
 | Frost Strider | Enderman | Freezing and a 2s chill | Appears behind its target | 5 | `sea_frost_strider` |
 | Frostshell Tortoise | Tortoise (spider, creeper spawns) | Freezing and a 2s chill | Blocks every hit from the front for a while. Rolls and bounces off walls, hard to hurt until it stops | 5 | `sea_frostshell_tortoise` |
+| Rime Jarl | Stray | Freezing and a 2s chill | Makes nearby monsters faster and stronger |  | `sea_rime_jarl` |
 
 ## Snowpine
 
@@ -107,6 +113,8 @@ snowpine
 | Pitch Creeper | Creeper | Slowness for 3s |  |  | `sea_pitch_creeper` |
 | Elkhide Walker | Zombie | Resists knockback | Charges in a straight line. A wall stuns it |  | `sea_elkhide_walker` |
 | Snowshoe Hunter | Skeleton | Freezing and a 2s chill |  |  | `sea_snowshoe_hunter` |
+| Elkhorn Chief | Zombie | Resists knockback | Makes nearby monsters faster and stronger |  | `sea_elkhorn_chief` |
+| Pinesap Healer | Zombie | Freezing and a 2s chill | Heals nearby monsters | 10 | `sea_pinesap_healer` |
 
 ## Shiverfjord
 
@@ -136,6 +144,8 @@ dunesea, sunscar
 | Dune Zephyr | Elemental (husk, zombie, skeleton spawns) | Pushes away |  |  | `sea_dune_zephyr` |
 | Dune Strider | Enderman | Blindness for 2s | Appears behind its target |  | `sea_dune_strider` |
 | Pitjaw Antlion | Antlion (spider, creeper spawns) | Blindness for 2s | Digs in and comes up under its target. Spits or throws from a distance |  | `sea_pitjaw_antlion` |
+| Caravan Master | Husk | Resists knockback | Makes nearby monsters faster and stronger |  | `sea_caravan_master` |
+| Oasis Tender | Husk | Resists knockback | Heals nearby monsters | 9 | `sea_oasis_tender` |
 
 ## Aurum
 
@@ -149,6 +159,7 @@ aurum, rustreach, pyre
 | Terracotta Crab | Crab | 35% more health, 12% slower | Blocks every hit from the front for a while |  | `sea_terracotta_crab` |
 | Copper Assayer | Skeleton | Glowing for 6s |  | 10 | `sea_copper_assayer` |
 | Bullhide Drifter | Zombie | Pushes away | Charges in a straight line. A wall stuns it |  | `sea_bullhide_drifter` |
+| Mesa Standardbearer | Skeleton | Glowing for 6s | Makes nearby monsters faster and stronger |  | `sea_mesa_standardbearer` |
 
 ## Verdhollow
 
@@ -167,6 +178,8 @@ verdhollow, emberleaf
 | Mossback Tortoise | Tortoise (spider, creeper spawns) | Resists knockback | Rolls and bounces off walls, hard to hurt until it stops |  | `sea_mossback_tortoise` |
 | Snapjaw Vine | Snapping plant (zombie, creeper spawns) | Slowness III for 1s | Thrusts forward and reaches four blocks. Pulls its target closer |  | `sea_snapjaw_vine` |
 | Orchid Hornet | Wasp (spider, zombie spawns) | Poison for 3s | Climbs, then dives. Spits or throws from a distance |  | `sea_orchid_hornet` |
+| Canopy Drummer | Zombie | Slowness III for 1s | Makes nearby monsters faster and stronger |  | `sea_canopy_drummer` |
+| Root Shaman | Zombie | Poison for 3s | Heals nearby monsters | 10 | `sea_root_shaman` |
 
 ## Wreckers
 
@@ -183,6 +196,7 @@ wreckers, coralmere, lanternport
 | Cask Hermit | Crab | Resists knockback | Blocks every hit from the front for a while |  | `sea_cask_hermit` |
 | Salt Strider | Enderman | Slowness for 3s | Appears behind its target |  | `sea_salt_strider` |
 | Sunken Coffer | Mimic (spider, creeper spawns) | Weakness for 4s | Crouches and leaps. Waits without moving until someone comes close |  | `sea_sunken_coffer` |
+| Conch Bosun | Drowned | Pushes away | Makes nearby monsters faster and stronger |  | `sea_conch_bosun` |
 
 ## Palehollow
 
@@ -197,6 +211,7 @@ palehollow, whisperdeep
 | Wax Mourner | Zombie | Slowness for 3s | Breathes out a cloud in front of it | 14 | `sea_wax_mourner` |
 | Knotted Archer | Skeleton | Slowness III for 1s |  |  | `sea_knotted_archer` |
 | Pale Strider | Enderman | Darkness for 3s | Appears behind its target |  | `sea_pale_strider` |
+| Pale Bellringer | Skeleton | Darkness for 3s | Makes nearby monsters faster and stronger |  | `sea_pale_bellringer` |
 
 ## Geodehaven
 
@@ -213,6 +228,7 @@ geodehaven, deepeye, beryl, marblehold, verdigris, starfall
 | Geode Strider | Enderman | Glowing for 6s | Appears behind its target | 8 | `sea_geode_strider` |
 | Geode Tortoise | Tortoise (spider, creeper spawns) | Glowing for 6s | Blocks every hit from the front for a while. Rolls and bounces off walls, hard to hurt until it stops | 8 | `sea_geode_tortoise` |
 | Crystal Golem | Golem (zombie spawns) | Glowing for 6s | Raises a line of spikes from the ground. Shakes the ground around it. Jump to avoid the wave | 9 | `sea_crystal_golem` |
+| Shard Foreman | Zombie | Resists knockback | Makes nearby monsters faster and stronger | 10 | `sea_shard_foreman` |
 
 ## Mooshroom
 

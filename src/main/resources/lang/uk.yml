@@ -5,7 +5,7 @@ command:
   help:
     header: "<red>Команди мобів"
     info: "<white>/mobs info</white> <gray>· місцева складність там, де ви стоїте"
-    swarm: "<white>/mobs swarm</white> <gray>· примусово викликати рій біля вашої групи"
+    swarm: "<white>/mobs swarm</white> <gray>· надіслати загін на вашу групу"
     test: "<white>/mobs test</white> <gray>· вітрина моделей і тестові появи"
     pirates: "<white>/mobs pirates <назви>|info|clear|win</white> <gray>· викликати піратські кораблі чи керувати ними"
     mounts: "<white>/mobs mounts</white> <gray>· викликати тестових скакунів і керувати ними"
@@ -22,15 +22,10 @@ command:
     tier: "<gray>Рівень: <white><tier></white>"
     metric: "<gray>Ваш показник: <white><value></white>"
   swarm:
-    forced: "<green>На вашу групу призвано рій."
-    no-cluster: "<yellow>Ви зараз не в кластері гравців."
+    forced: "<green>До вашої групи вирушив загін."
+    no-cluster: "<yellow>Сюди зараз не може прийти жоден загін."
 
 event:
-  swarm:
-    nearby: '<gold>Поблизу досі триває навала · живих мобів: <count>.</gold>'
-    spawned: "<red>Рій з <white><count></white> істот насувається на вашу групу!"
-    cleared: "<green>Рій переможено."
-
   pirates:
     sloop: "<white>шлюп Чорних Вітрил</white>"
     brig: "<white>бриг капітана Чорноприпливного</white>"

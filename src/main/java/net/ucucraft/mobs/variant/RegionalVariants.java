@@ -45,6 +45,7 @@ public final class RegionalVariants implements Listener, Stage {
     private final Fauna fauna;
     private final Harness harness;
     private final Seasons seasons;
+    private final Warbands warbands;
     private Stables stables;
     private Roster roster;
 
@@ -60,6 +61,7 @@ public final class RegionalVariants implements Listener, Stage {
         fauna = new Fauna(plugin, bodies, engine, random, identity);
         moves = new Moves(plugin, random, bodies);
         seasons = new Seasons(plugin, random);
+        warbands = new Warbands(plugin, this, seasons, random);
         new SeasonAnimals(plugin, random, seasons);
         harness = new Harness(bodies, id -> roster.byId.get(id), this::variant, this::land, at -> underground(at, at.getBlock().getBiome().getKey().toString()));
         bodies.lamps(harness::lamps);
@@ -113,7 +115,7 @@ public final class RegionalVariants implements Listener, Stage {
         return url.matches("https?://[^\\s]+") && sha1.matches("[a-f0-9]{40}");
     }
 
-    private boolean installed(Variant v) {
+    boolean installed(Variant v) {
         return defined(v) && BetterModel.modelOrNull(v.model()) != null;
     }
 
@@ -175,10 +177,10 @@ public final class RegionalVariants implements Listener, Stage {
         });
     }
 
-    private static final Set<String> BURIED = Set.of("earthquake", "volcanic_eruption", "global_volcanic_eruption");
+    static final Set<String> BURIED = Set.of("earthquake", "volcanic_eruption", "global_volcanic_eruption");
 
     /** Inside a cave biome, or in the dark well under the surface. A roof or a cellar is not a cave. */
-    private boolean underground(Location at, String biome) {
+    boolean underground(Location at, String biome) {
         if (roster.cave(biome)) return true;
         return at.getBlock().getLightFromSky() == 0
                 && at.getBlockY() < at.getWorld().getHighestBlockYAt(at, HeightMap.OCEAN_FLOOR) - 8;
@@ -275,6 +277,14 @@ public final class RegionalVariants implements Listener, Stage {
     }
 
     Moves moves() { return moves; }
+    Roster roster() { return roster; }
+    /** War bands drawn from these pools, for the encounter event. */
+    public Warbands warbands() { return warbands; }
+
+    /** Spawn one mob of a band. Bands are planned, so they ignore the cap on themed mobs. */
+    LivingEntity raise(Variant v, Location at) {
+        return installed(v) ? guard.spawn(engine, v.id(), at, MobTags.Origin.SWARM) : null;
+    }
     Bodies bodies() { return bodies; }
 
     @Override public LivingEntity enlist(String slug, Location at) {

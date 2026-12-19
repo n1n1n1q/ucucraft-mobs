@@ -5,7 +5,7 @@ command:
   help:
     header: "<red>Mobs commands"
     info: "<white>/mobs info</white> <gray>· local difficulty where you stand"
-    swarm: "<white>/mobs swarm</white> <gray>· force a swarm at your cluster"
+    swarm: "<white>/mobs swarm</white> <gray>· send a war band at your group"
     test: "<white>/mobs test</white> <gray>· model showcase and test spawns"
     pirates: "<white>/mobs pirates <names>|info|clear|win</white> <gray>· spawn or manage pirate ships"
     mounts: "<white>/mobs mounts</white> <gray>· spawn and command test mounts"
@@ -22,15 +22,10 @@ command:
     tier: "<gray>Tier: <white><tier></white>"
     metric: "<gray>Your score: <white><value></white>"
   swarm:
-    forced: "<green>A swarm has been summoned on your group."
-    no-cluster: "<yellow>You are not in a player cluster right now."
+    forced: "<green>A war band is on its way to your group."
+    no-cluster: "<yellow>No war band can reach you here."
 
 event:
-  swarm:
-    nearby: '<gold>A swarm is still nearby · <count> living swarm mobs.</gold>'
-    spawned: "<red>A swarm of <white><count></white> creatures descends on your group!"
-    cleared: "<green>The swarm has been defeated."
-
   pirates:
     sloop: "<white>Black Sail sloop</white>"
     brig: "<white>brig of Captain Blacktide</white>"

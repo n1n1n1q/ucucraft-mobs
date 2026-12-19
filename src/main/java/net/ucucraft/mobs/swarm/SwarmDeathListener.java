@@ -7,7 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
-/** Hands out a swarm mob's reward table to its killer when it dies. */
+/** Hands out a band mob's reward table to its killer when it dies, and keeps band mobs from burning in daylight. */
 public final class SwarmDeathListener implements Listener {
 
     private final MobTags tags;
@@ -16,6 +16,13 @@ public final class SwarmDeathListener implements Listener {
     public SwarmDeathListener(MobTags tags, RewardService rewards) {
         this.tags = tags;
         this.rewards = rewards;
+    }
+
+    /** A war band marches by day as well, so the sun does not burn its undead. */
+    @EventHandler(ignoreCancelled = true)
+    public void onSunburn(org.bukkit.event.entity.EntityCombustEvent event) {
+        if (event.getClass() == org.bukkit.event.entity.EntityCombustEvent.class
+                && tags.origin(event.getEntity()) == MobTags.Origin.SWARM) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)

@@ -25,10 +25,6 @@ public enum Msg {
     SWARM_FORCED("command.swarm.forced"),
     SWARM_NO_CLUSTER("command.swarm.no-cluster"),
 
-    SWARM_NEARBY("event.swarm.nearby"),
-    SWARM_SPAWNED("event.swarm.spawned"),
-    SWARM_CLEARED("event.swarm.cleared"),
-
     PIRATES_SLOOP("event.pirates.sloop"),
     PIRATES_BRIG("event.pirates.brig"),
     PIRATES_CUTTER("event.pirates.cutter"),

@@ -49,7 +49,7 @@ difficulty:
     era:
       enabled: true
       weight: 0.4
-      scale: 7.0    # Stone through Netherite have indices 0 through 7.
+      scale: 11.0   # Stone through Netherite have indices 0 through 11.
     gear:
       enabled: true
       weight: 0.6
@@ -107,24 +107,60 @@ scaling:
   extra-radius: 4.0   # Blocks around the origin mob where extra mobs appear.
 
 # ---------------------------------------------------------------------------
-# Swarm event: on an interval, clusters of nearby players get a pack of mobs
-# spawned on them. Killing swarm mobs rolls the "swarm" reward table below.
+# Encounters: on an interval each group of nearby players may meet a war band
+# of the land's own mobs. Nobody is told it is coming. A band follows a plan
+# and comes in squads from different sides, out of sight: fighters, archers,
+# flankers, creepers and big brutes, drawn from the land underfoot, the cave
+# pools underground, a running event (event-share) or the season (season-share).
+# Killing band mobs rolls the "swarm" reward table below.
 # ---------------------------------------------------------------------------
 events:
   swarm:
     enabled: true
     interval-seconds: 600
     cluster:
-      radius-chunks: 10    # Players within this range are linked into one cluster.
-      min-players: 2       # Smallest cluster that triggers a swarm.
+      radius-chunks: 10    # Players within this range are linked into one group.
+      min-players: 1       # Smallest group that meets bands.
     per-cluster-chance: 1.0
-    mobs: [SwarmWraith]    # BetterMob types spawned by the swarm (must exist in BetterMob).
-    base-count: 4
-    per-player-count: 2
+    # Size in points: a fighter, archer or flanker costs 1, a creeper 1.5, a mender 2,
+    # a leader or brute 2.5. (base-size + per-player x each player after the first)
+    # x a scale from least-scale at local difficulty 0 to most-scale at 100
+    # x easy or hard on those world difficulties. None on peaceful.
+    base-size: 3
+    per-player: 2
+    least-scale: 0.7
+    most-scale: 2.0
+    easy: 0.7
+    hard: 1.3
+    max-size: 30
     max-count: 30
+    # Local difficulty from which a band brings a leader with a war horn, a mender
+    # who heals the others, a captain (the leader, tougher) and reinforcements
+    # from behind the players.
+    leader-from: 30
+    mender-from: 50
+    captain-from: 70
+    captain-health: 1.6
+    reinforcements-from: 85
+    reinforcement-share: 0.35
+    reinforcement-delay: 25
+    # Relative odds of each plan. A plan whose main role the land lacks is skipped.
+    plans:
+      warband: 4      # fighters in front, archers behind, creepers last
+      ambush: 3       # two flanks from the sides, archers behind the players
+      pack: 2         # fast hunters with a brute behind them
+      siege: 2        # creepers under escort
+      skirmish: 2     # a line of archers behind a screen
+    # Chance that a squad comes from a running event or the season instead of the land.
+    event-share: 0.5
+    season-share: 0.2
+    distance: 24           # Blocks from the players where squads appear; farther squads add to it.
+    cave-distance: 16
+    min-player-distance: 12
+    # Where a place has no mobs of its own (other dimensions), these BetterMob types come instead.
+    mobs: [SwarmWraith]
     spawn-radius: 12.0
     reward-table: swarm
-    announce: true
 
 # Seasons, from UCUCraft Weather's calendar. Without Weather nothing here happens.
 seasons:

@@ -2,7 +2,7 @@
 
 [Browse the 373 mobs](BESTIARY.md) · [Spawn rules and drops](REGIONAL_VARIANTS.md) · [Design a mob](MOB_DESIGN.md)
 
-Targets Paper 26.4 build 61 and Java 25. BetterMob manages the native Minecraft mobs. UCUCraft puts a full animated BetterModel body over each one, hides the vanilla body, selects pools, applies combat traits, steers sea creatures, sends pirate ships, scales difficulty and runs swarms.
+Targets Paper 26.4 build 61 and Java 25. BetterMob manages the native Minecraft mobs. UCUCraft puts a full animated BetterModel body over each one, hides the vanilla body, selects pools, applies combat traits, steers sea creatures, sends pirate ships, scales difficulty and sends war bands.
 
 ## Visual design
 
@@ -131,7 +131,7 @@ To send the BetterModel pack on join, publish the generated client ZIP and set `
 |---|---|
 | `/mobs help` | List the commands |
 | `/mobs info` | Local difficulty, tier and your score where you stand |
-| `/mobs swarm` | Force a swarm on your player cluster |
+| `/mobs swarm` | Send a war band to your group of players |
 | `/mobs test …`, `/mobs pirates …`, `/mobs mounts …` | Test tools, see [Testing in game](#testing-in-game) |
 | `/mobs reload` | Reload the configuration and language |
 
@@ -147,4 +147,4 @@ To send the BetterModel pack on join, publish the generated client ZIP and set `
 
 ## Messages
 
-Chat messages use the `[Mobs]` prefix in red (`[Моби]` in Ukrainian); swarm and pirate news is broadcast in chat. A pirate raid shows a boss bar to players near it, which the [plugin conventions](https://github.com/ucucraft/ucucraft-map/blob/main/CONVENTIONS.md) reserve for raids. The model showcase under `/mobs test` prints English-only diagnostics, the conventions' exception for admin tools. `lang/en.yml` and `lang/uk.yml` hold the rest; pick one with `language` in `config.yml`. New keys are added to an existing file on startup and edited values are kept.
+Chat messages use the `[Mobs]` prefix in red (`[Моби]` in Ukrainian); pirate news is broadcast in chat. War bands arrive without a message. A pirate raid shows a boss bar to players near it, which the [plugin conventions](https://github.com/ucucraft/ucucraft-map/blob/main/CONVENTIONS.md) reserve for raids. The model showcase under `/mobs test` prints English-only diagnostics, the conventions' exception for admin tools. `lang/en.yml` and `lang/uk.yml` hold the rest; pick one with `language` in `config.yml`. New keys are added to an existing file on startup and edited values are kept.

@@ -46,7 +46,7 @@ class RosterTest {
     }
 
     @Test void completeness() {
-        assertEquals(373, roster.byId.size());
+        assertEquals(389, roster.byId.size());
         assertEquals(9, roster.byId.values().stream().filter(Roster.Variant::elemental).count());
         assertEquals(14, roster.byId.values().stream().filter(Roster.Variant::sea).count());
         assertEquals(52, roster.byId.values().stream().filter(v -> v.species().equals("CREEPER")).count());
@@ -54,7 +54,7 @@ class RosterTest {
             assertEquals(pool.equals("blood_moon") ? 17 : 16, roster.byId.values().stream().filter(v -> v.pool().equals(pool) && v.kin() == null).count());
         for (String key : List.of("SkeletalMinion", "SwarmWraith", "InfernalArcher", "VoidStalker"))
             assertTrue(roster.byId.containsKey(key));
-        assertEquals(373, roster.byId.values().stream().map(Roster.Variant::slug).distinct().count());
+        assertEquals(389, roster.byId.values().stream().map(Roster.Variant::slug).distinct().count());
     }
 
     @Test void caves() {
